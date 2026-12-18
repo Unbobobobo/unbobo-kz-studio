@@ -7,6 +7,8 @@ listen('geometry',()=>{
   cmd10('3D 轮廓拉伸','在平面或斜面上逐点描边，闭合后向外拉伸',()=>directTool.open('poly'),'1'),
   cmd10('3D 顶点与边','拖动顶点或边中点，按住 Shift 调整高度',()=>directTool.open('vertex'),'2'),
   cmd10('3D 面上切割','在固体表面画切线，预览并选择保留侧',()=>directTool.open('cut'),'3'),
+  cmd10('3D 材质刷','取材、连续刷面、整块换材、贴合和沿边对齐',()=>directTool.open('paint'),'4'),
+  cmd10('3D 折线建造','依次放点，沿折线生成平台、立柱或连续墙',()=>directTool.open('path'),'5'),
   cmd10('变换选区','任意角旋转、镜像、倾斜、缩放及自定中心',SolidUI.transform),
   Repeat112.command(),
   cmd10('切割设置','拖线预览并微调，切换保留侧，按 Enter 应用',SolidUI.cutOptions,toolLabel('c')),

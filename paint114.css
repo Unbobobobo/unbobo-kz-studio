@@ -1,0 +1,9 @@
+#bench #bpaintSwatch{width:24px;height:24px;border:1px solid var(--border);border-radius:5px;flex:none}
+#bench .directRow:has(#bpaintSwatch){flex:none}
+#bench #bpaintSample{margin-right:4px}
+#bench .directPanel:has(#bpaintSample){pointer-events:auto}
+#bench .directPanel:has(#bpaintSample) .surfaceStatus{overflow-wrap:anywhere}
+@container(max-width:530px){
+ #bench #bpaintSwatch{width:21px;height:21px}
+ #bench #bpaintSample{margin-right:1px}
+}

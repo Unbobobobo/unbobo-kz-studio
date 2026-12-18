@@ -39,7 +39,18 @@ function edit(fn,notice,fit=false,after){
  if(isolated){if(file!==prev.file||items.length!==prev.doc.reduce((n,e,i)=>n+Math.max(e.solids.length,i?1:0),0)||isolated.some((id,j)=>items[id]?.e!==iso[j]))isolated=null}history.push(prev);if(history.length>60)history.shift();next=[];revision++;dirty=true;Backup.changed('edit');JumpView.clear();BuildView.clear();cleanPlan();inspection=null;drag=poly=null;refreshAll(fit);msg(notice)
 }
 function travel2(back){directTool?.cancel();surfaceTool?.cancel();let a=back?history:next,c=back?next:history;if(!a.length)return;let s=a.pop(),fit=s.file!==file;c.push(snapState());isolated=null;loadState(s);revision++;dirty=true;Backup.changed('edit');JumpView.clear();BuildView.clear();cleanPlan();drag=poly=inspection=null;refreshAll(fit);msg(back?'已撤销上一步。':'已重做。')}
-listen('undo',()=>travel2(true));listen('redo',()=>travel2(false));
+function syncHistory(){
+ const draft=directTool?.historyState;
+ for(const [id,stack,label] of [['undo',history,'撤销'],['redo',next,'重做']]){
+  b(id).disabled=draft?!draft[id]:!stack.length;
+  b(id).title=label+(draft?'折线预览':'')+(id==='undo'?' Ctrl+Z':' Ctrl+Shift+Z')
+ }
+}
+function stepHistory(back){
+ if(directTool?.historyState)directTool.travelDraft(back);
+ else travel2(back)
+}
+listen('undo',()=>stepHistory(true));listen('redo',()=>stepHistory(false));
 function setMode2(k){directTool?.stop();surfaceTool?.stop();Snap110UI.clear();FaceDrag.stop();Cut107.clear();mode=k;poly=drag=null;q('[data-mode]').forEach(n=>n.classList.toggle('active',n.dataset.mode===k));b('point').hidden=k!=='point';b('thickLabel').hidden=k==='point';
  msg(({vertex:'紫色圆点拖顶点，橙色方块拖整边。多选联动共用顶点。Alt 取高层，Shift 取低层。',hole:'在所选物体上拖出矩形，沿当前视图方向贯穿挖孔。',select:'拖动可移动物体，Shift 多选，右键平移，滚轮缩放。',block:'在三视图中拖出矩形。起面和厚度控制垂直于画面的第三轴。',poly:'单击描出轮廓，按 Enter 闭合并挤出。Backspace 回退一个点，Esc 取消。',cut:'拖线预览，拖端点微调。'+toolLabel('c')+' 切换保留侧，Enter 应用，Esc 取消。',point:'选择实体种类，单击视图放置，第三轴使用起面值。'})[k]);
  views.forEach(v=>v.c.style.cursor=k==='select'?'default':'crosshair');draw()
@@ -83,7 +94,7 @@ function inspect(){
  for(const id of ['dup','delete','rot','focus'])b(id).disabled=!a.length;
  b('convert').disabled=!a.length||a.some(i=>i.point);b('face').disabled=b('uv').disabled=!f;b('face').title=f?f.tex:'请在 3D 视口中点击一个面';b('all').disabled=!a.some(i=>!i.point);
  b('material').textContent=mat;b('material').title=mat+'　'+material(mat)?.w+' × '+material(mat)?.h;
- q('#btiles button').forEach(n=>n.classList.toggle('active',n.title===mat));b('undo').disabled=!history.length;b('redo').disabled=!next.length;
+ q('#btiles button').forEach(n=>n.classList.toggle('active',n.title===mat));syncHistory();
  b('count').textContent=items.filter(it=>!it.point).length+' 块几何　'+doc.length+' 实体（含世界）';
 }
 const entityTypes={
@@ -215,7 +226,7 @@ function thumb(t){if(!thumbs.has(t)){let c=canvas(t.w,t.h);c.getContext('2d').pu
 function tiles(){
  const filter=b('search').value.trim().toUpperCase(),list=texNames().filter(n=>n.includes(filter)),grid=b('tiles');b('texnum').textContent=list.length+' 张';
  const front=[...custom.keys(),mat,'UKS_SHALE','UKS_PAVER','UKS_AMBER','UKS_ALLOY','UKS_LIME','UKS_SANDSTONE','UKS_TERRA','UKS_DECK','KB_ROCK','KB_TILE','KB_SIDE','KB_TRIM','UKS_SLIDE','UKS_HOP','UKS_LIGHT'];let all=[...new Set([...front.filter(n=>list.includes(n)),...list])];
- grid.replaceChildren(...all.slice(0,240).map(name=>{let h=el('button');h.title=name;let c=canvas(112,82);c.getContext('2d').drawImage(thumb(material(name)),0,0,112,82);h.append(c,document.createTextNode(name));h.classList.toggle('active',mat===name);h.onclick=()=>{if(mat!==name)invalidatePlan();mat=name;inspect();surfaceTool?.materialChanged();directTool?.materialChanged();msg('当前材质 '+mat+'。双击缩略图可直接贴到所选面或物体。')};h.ondblclick=()=>guard(()=>paint2(fi>=0));return h}));
+ grid.replaceChildren(...all.slice(0,240).map(name=>{let h=el('button');h.title=name;let c=canvas(112,82);c.getContext('2d').drawImage(thumb(material(name)),0,0,112,82);h.append(c,document.createTextNode(name));h.classList.toggle('active',mat===name);h.onclick=()=>{if(mat!==name)invalidatePlan();mat=name;inspect();surfaceTool?.materialChanged();directTool?.materialChanged();msg('当前材质 '+mat+(directTool?.painting?'。在 3D 视口中点涂或拖刷。':directTool?.pathActive?'。确认建造后应用到整条路径。':'。双击缩略图可直接贴到所选面或物体。'))};h.ondblclick=()=>{if(!directTool?.painting&&!directTool?.pathActive)guard(()=>paint2(fi>=0))};return h}));
  if(all.length>240)grid.append(el('span','请搜索其他纹理','note'));
 }
 b('search').oninput=tiles;
@@ -318,7 +329,7 @@ function endOrbit(){
  const id=orbitPointer;orbitPointer=null;orbit2=null;cancelBox();
  if(id!=null&&v3.hasPointerCapture?.(id))v3.releasePointerCapture(id)
 }
-function cancelGesture(){directTool?.cancel();surfaceTool?.cancel();releasePlane();FaceDrag.cancel();endOrbit()}
+function cancelGesture(){directTool?.interrupt();surfaceTool?.cancel();releasePlane();FaceDrag.cancel();endOrbit()}
 function startPointer(c,e){
  c.focus({preventScroll:true});
  try{c.setPointerCapture(e.pointerId)}catch{}
@@ -418,7 +429,7 @@ v3.onpointerdown=e=>{if(inspection||!ren||e.button>1||drag||orbitPointer!=null)r
 v3.onpointermove=e=>{if(directTool?.move(e)||surfaceTool?.move(e))return;if(orbitPointer!==e.pointerId)return;if(FaceDrag.move(e))return;if(boxDrag){moveBox(e);return}if(!orbit2||inspection)return;let {x,y,btn,pose:p}=orbit2,dx=e.clientX-x,dy=e.clientY-y;
  if(!btn){pose.angle=p.angle-dx*.009;pose.pitch=ct(p.pitch+dy*.009,-1.55,1.55)}
  else{let m=cam2.matrixWorld.elements;pose.center=p.center.map((v,i)=>v+(-dx*m[i]+dy*m[i+4])*.9*p.dist/v3.clientHeight)}render()};
-v3.onpointercancel=v3.onlostpointercapture=e=>{if(orbitPointer===e.pointerId){directTool?.cancel();surfaceTool?.cancel();FaceDrag.cancel();endOrbit()}};
+v3.onpointercancel=v3.onlostpointercapture=e=>{if(orbitPointer===e.pointerId){directTool?.interrupt();surfaceTool?.cancel();FaceDrag.cancel();endOrbit()}};
 v3.onpointerup=e=>{if(orbitPointer!==e.pointerId)return;orbitPointer=null;if(directTool?.finish(e)||surfaceTool?.finish(e)||FaceDrag.finish(e))return;if(boxDrag&&finishBox(e))return;let o=orbit2;orbit2=null;if(!o||o.btn||inspection||Math.hypot(o.x-e.clientX,o.y-e.clientY)>4)return;
  let p=loc(e,v3),ray=new T.Raycaster();ray.setFromCamera({x:p[0]/v3.clientWidth*2-1,y:1-p[1]/v3.clientHeight*2},cam2);
  let hit=ray.intersectObjects(model.children.filter(m=>m.userData.ids||m.userData.assetId!=null))[0];if(!hit){choose(null);return}if(hit.object.userData.assetId!=null){choose(hit.object.userData.assetId,e.shiftKey||e.ctrlKey,-1);return}let [id,j]=hit.object.userData.ids[hit.faceIndex];choose(id,e.shiftKey||e.ctrlKey,j);msg('已选中第 '+(id+1)+' 个对象的第 '+(j+1)+' 面 · '+items[id].g.fs[j].tex)};
@@ -736,7 +747,7 @@ listen('render',genTex);listen('variation',()=>{b('seed').value=Math.floor(Math.
 listen('twad',()=>{try{let t=textureResult();saveBlob(t.name+'.wad',S.wad([t]))}catch(e){b('tinfo').textContent=e.message}});
 listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm('同名纹理将会更新整张地图。是否继续？'))return;
  edit(()=>{custom.set(t.name,t);mat=t.name;b('search').value=''},'已加入 '+t.name+'，可贴到当前面或所选物体。');b('tiles').scrollTop=0;b('tex').close()}catch(e){b('tinfo').textContent=e.message}});
-listen('help',()=>popup('建造与视口快捷操作',Object.keys(UKSPrefs.toolNames).map(k=>toolLabel(k)+' '+UKSPrefs.toolNames[k]).join('　')+'\n\n3D 表面建造　按 '+toolLabel('r')+' 后在可见面拖出矩形，松开预览。再向上或向下拖动调整厚度，松开建造。也可滚轮微调或输入宽、深、厚，按 Enter 确认。Alt 从水平起面画，Shift 单击复用上次尺寸。Esc 取消或退出。设置中可调整建模快捷键。\n\n3D 直接编辑　按 1 画轮廓，左键放点，Backspace 回退，点首点或按 Enter 闭合，调好厚度后再按 Enter 建造。按 2 编辑顶点与边，拖紫色圆点移顶点、橙色方块移整边，按住 Shift 开始拖动可只调高度。按 3 在面上拖线切割，按 '+toolLabel('c')+' 切换保留侧，Enter 确认。Esc 取消预览或退出工具。放大 3D 为单视图时，工具栏的方块、轮廓、顶点和切割也会在 3D 中操作。\n\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。'+toolLabel('c')+' 拖线预览切割，拖端点微调，'+toolLabel('c')+' 切换保留侧，Enter 确认，Esc 取消。'+toolLabel('x')+' 拖圆点移动顶点、拖方块移动整边。多选联动共用顶点，Alt 取高层，Shift 取低层。Ctrl+Alt+W 焊接单块顶点。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Shift+D 重复上一次平移、复制或旋转，Ctrl+Z 撤销。\n\n选中固体点“岩石化”，或在底栏输入“把选中的方块变成不规则岩石，保留顶部平面”。快速建模可等分、倒角、挤出、内缩与阵列。按 '+toolLabel('t')+' 切换面推拉，3D 拖面改变形状，Shift 拖面挤出。点“吸附”可对齐顶点、边、中点、面中心及平行面。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n纹理工坊　单张制作可送入批量处理。多图支持框选取材、融合拼缝、分类命名和整包 WAD 导出。成套生成共用同一风格，可选本机或图像 API。\n智能建造示例　向右 6 级台阶，每级升 16。\n参考图建造　底栏打开，可离线识别俯视轮廓'+(kzMode()?'、红点跳台或':'或')+'灰度高度图。复杂场景可选用自己的视觉 API。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n'+(kzMode()?'空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。':'普通 CS 1.6 地图　'+toolLabel('e')+' 放置两队出生点和任务点。选中区域后按 Ctrl+T 绑定任务区域。用“地图检查”核对出生点与几何。')));
+listen('help',()=>popup('建造与视口快捷操作',Object.keys(UKSPrefs.toolNames).map(k=>toolLabel(k)+' '+UKSPrefs.toolNames[k]).join('　')+'\n\n3D 表面建造　按 '+toolLabel('r')+' 后在可见面拖出矩形，松开预览。再向上或向下拖动调整厚度，松开建造。也可滚轮微调或输入宽、深、厚，按 Enter 确认。Alt 从水平起面画，Shift 单击复用上次尺寸。Esc 取消或退出。设置中可调整建模快捷键。\n\n3D 直接编辑　按 1 画轮廓，左键放点，Backspace 回退，点首点或按 Enter 闭合，调好厚度后再按 Enter 建造。按 2 编辑顶点与边，拖紫色圆点移顶点、橙色方块移整边，按住 Shift 开始拖动可只调高度。按 3 在面上拖线切割，按 '+toolLabel('c')+' 切换保留侧，Enter 确认。Esc 取消预览或退出工具。放大 3D 为单视图时，工具栏的方块、轮廓、顶点和切割也会在 3D 中操作。\n\n3D 材质刷　按 4 在视口中点涂或拖刷，松开后可整笔撤销。Alt 单击取材，按住 Shift 起笔刷整块。可保留 UV、单面贴合，或取样后沿共面和相邻面续贴。\n\n3D 折线建造　按 5 点出路线，首点取可见表面高度，Alt 从水平起面画。拖动节点平移，Shift 拖动升降。右侧可改坐标、类型和尺寸。Backspace 退一点，Enter 整批建造，Esc 取消。\n\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。'+toolLabel('c')+' 拖线预览切割，拖端点微调，'+toolLabel('c')+' 切换保留侧，Enter 确认，Esc 取消。'+toolLabel('x')+' 拖圆点移动顶点、拖方块移动整边。多选联动共用顶点，Alt 取高层，Shift 取低层。Ctrl+Alt+W 焊接单块顶点。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Shift+D 重复上一次平移、复制或旋转，Ctrl+Z 撤销。\n\n选中固体点“岩石化”，或在底栏输入“把选中的方块变成不规则岩石，保留顶部平面”。快速建模可等分、倒角、挤出、内缩与阵列。按 '+toolLabel('t')+' 切换面推拉，3D 拖面改变形状，Shift 拖面挤出。点“吸附”可对齐顶点、边、中点、面中心及平行面。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n纹理工坊　单张制作可送入批量处理。多图支持框选取材、融合拼缝、分类命名和整包 WAD 导出。成套生成共用同一风格，可选本机或图像 API。\n智能建造示例　向右 6 级台阶，每级升 16。\n参考图建造　底栏打开，可离线识别俯视轮廓'+(kzMode()?'、红点跳台或':'或')+'灰度高度图。复杂场景可选用自己的视觉 API。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n'+(kzMode()?'空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。':'普通 CS 1.6 地图　'+toolLabel('e')+' 放置两队出生点和任务点。选中区域后按 Ctrl+T 绑定任务区域。用“地图检查”核对出生点与几何。')));
 document.addEventListener('keydown',e=>{
  if($('bench').hidden||uksModalKey(e))return;
  let k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;

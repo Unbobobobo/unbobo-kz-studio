@@ -1,0 +1,23 @@
+#bench #binspector.pathEditing>div:not(.matb),#bench #binspector.txExpanded #bpathPanel,
+#bench .pathEditing .matb .rowb:has(#bface),#bench .pathEditing .matb #buv{display:none}
+#bench #bpathPanel{flex:none;padding:12px 13px;display:grid;gap:10px}
+#bench #bpathPanel .hd{margin:0}
+#bench #bpathPanel button,#bench #bpathPanel select{font-size:12px;padding:4px 6px;white-space:nowrap}
+#bench .pathTabs,#bench .pathCoords,#bench .pathSizes{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#bench .pathTabs button.active,#bench #bpathClose[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,var(--surf))}
+#bench .pathSizes:has(label[hidden]){grid-template-columns:1fr 1fr}
+#bench #bpathPanel label{display:grid;gap:3px;min-width:0;line-height:17px}
+#bench #bpathPanel input[type=number]{width:100%;padding:4px 6px}
+#bench #bpathPanel input::-webkit-inner-spin-button{display:none}
+#bench #bpathPanel input:invalid{border-color:#df745c}
+#bench #bpathPanel .pathOrient{display:flex;flex-direction:row;align-items:center;gap:4px;align-self:end;padding:5px 0}
+#bench #bpathPanel .pathKnots{display:flex;align-items:center;gap:4px;border-top:1px solid var(--border);padding-top:10px}
+#bench #bpathPoint{flex:1;min-width:0}
+#bench #bpathPanel .pathCoords label{display:flex;flex-direction:row;align-items:center;gap:4px}
+#bench #bpathPanel .pathHint{font-size:12px;line-height:1.55;color:var(--light)}
+#bench #bpathPanel button:disabled{opacity:.48}
+#bench .directPanel:has(#bpathApply) .directRow{flex:none}
+@media(max-height:760px){
+ #bench #bpathPanel{gap:7px;padding:9px 11px}
+ #bench #bpathPanel .pathKnots{padding-top:7px}
+}

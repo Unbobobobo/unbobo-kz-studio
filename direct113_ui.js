@@ -1,11 +1,11 @@
-// The three direct tools share one pointer owner, selected face, status strip
+// The direct tools share one pointer owner, selected face, status strip
 // and transparent overlay. Neither navigation nor an interrupted drag commits.
 directTool=(()=>{
  'use strict';
  const pane=panes[3],strip=el('div',null,'directStrip'),tools=el('div',null,'directTools');
  const menu=wbtn('编辑 ▾',()=>expand(!strip.classList.contains('expanded')),'smallb');
  const panel=el('div',null,'surfacePanel directPanel'),readout=el('div',null,'surfaceStatus'),row=el('div',null,'directRow');
- menu.id='bdirectMenu';menu.title='3D 编辑 · 1 轮廓、2 顶点与边、3 面上切割';
+ menu.id='bdirectMenu';menu.title='3D 编辑 · 1 轮廓、2 顶点与边、3 面上切割、4 材质、5 折线';
  menu.setAttribute('aria-controls','bdirectTools');menu.setAttribute('aria-expanded','false');
  tools.id='bdirectTools';tools.setAttribute('role','group');tools.setAttribute('aria-label','3D 直接编辑');
  strip.append(menu,tools);b('push3').after(strip);
@@ -14,7 +14,9 @@ directTool=(()=>{
  let name='',tool=null,pointer=null,layer=null,queued=0,latest=null;
  const kinds={poly:['轮廓','在同一面上点出多边形，闭合后拉伸',createPolygon113],
   vertex:['顶点','拖动顶点或边中点，按住 Shift 开始拖动可调高度',createVertex113],
-  cut:['切割','在一个面上画线，沿面法线贯穿切割',createCut113]};
+  cut:['切割','在一个面上画线，沿面法线贯穿切割',createCut113],
+  paint:['材质','左键刷面，Alt 单击取材，按住 Shift 起笔刷整块',createPaint114],
+  path:['折线','依次放点，沿折线生成平台、立柱或连续墙',createPath114]};
  const ids=Object.keys(kinds),buttons={},instances={};
  function expand(on){
   strip.classList.toggle('expanded',on);
@@ -81,10 +83,14 @@ directTool=(()=>{
   if(!tool)return;
   tool.cancel();refresh();repaint()
  }
+ function interrupt(){
+  if(!tool?.interrupt){cancel();return}
+  expand(false);stopQueue();pointer=null;tool.interrupt();repaint()
+ }
  function stop(){
   expand(false);stopQueue();if(!tool)return;
-  const wasPoly=name==='poly';
-  tool.cancel();tool=null;name='';pointer=null;layer=null;
+  const wasPoly=name==='poly'||name==='path';
+  tool.cancel();tool.stop?.();tool=null;name='';pointer=null;layer=null;
   controls();showActive();v3.style.cursor='';
   if(!items.length&&wasPoly)world3();else highlight();dragPaint()
  }
@@ -150,7 +156,7 @@ directTool=(()=>{
  function key(e){
   const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
   if(k==='escape'&&strip.classList.contains('expanded')){expand(false);v3.focus({preventScroll:true});e.preventDefault();return true}
-  if(!mod&&!e.altKey&&!e.shiftKey&&/^[123]$/.test(k)){
+  if(!mod&&!e.altKey&&!e.shiftKey&&/^[12345]$/.test(k)){
    e.preventDefault();if(!e.repeat)guard(()=>toggle(ids[+k-1]));return true
   }
   if(isMax===3&&!inspection&&!mod&&!e.altKey&&e.shiftKey&&k==='x'){
@@ -173,7 +179,9 @@ directTool=(()=>{
   if(!Object.hasOwn(kinds,id))return false;
   if(name!==id)guard(()=>open(id));return true
  }
- return {open,stop,cancel,refresh,syncBar,start,move,finish,wheel,navigate,key,solo,draw3,draw2:(v,c)=>tool?.draw2?.(v,c),
-  materialChanged:()=>tool?.materialChanged?.(),get enabled(){return !!tool},get polygon(){return name==='poly'},
+ return {open,stop,cancel,interrupt,refresh,syncBar,start,move,finish,wheel,navigate,key,solo,draw3,draw2:(v,c)=>tool?.draw2?.(v,c),
+  materialChanged:()=>tool?.materialChanged?.(),get enabled(){return !!tool},get polygon(){return name==='poly'||name==='path'},
+  get historyState(){return tool?.historyState},travelDraft:back=>tool?.travelDraft?.(back),
+  get painting(){return name==='paint'},get pathActive(){return name==='path'},
   get dragging(){return pointer!=null},get pending(){return !!tool?.pending}}
 })();

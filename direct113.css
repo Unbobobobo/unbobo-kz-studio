@@ -18,7 +18,7 @@
 @container(max-width:690px){
  #bench #bdirectMenu{display:inline-flex;white-space:nowrap}
  #bench .directStrip .directTools{display:none;position:absolute;right:0;top:calc(100% + 4px);box-shadow:0 4px 14px #08131f4d;z-index:3}
- #bench .directStrip.expanded .directTools{display:flex}
+ #bench .directStrip.expanded .directTools{display:grid;grid-template-columns:repeat(3,max-content)}
  #bench .directStrip .directTools button{padding:5px 8px}
  #bench .ph:has(.directStrip){left:6px;right:6px;gap:3px}
  #bench .ph:has(.directStrip)>button,#bench #bdirectMenu{padding:4px;font-size:11px}

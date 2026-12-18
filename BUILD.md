@@ -1,6 +1,6 @@
-# Unbobo KZ Studio V1.1.3 evo 桌面版源码
+# Unbobo KZ Studio V1.1.4 evo 桌面版源码
 
-## V1.1.3 evo 本机开发与试跳
+## V1.1.4 evo 本机开发与试跳
 
 本次开发版使用 `node build-desktop.cjs --personal`。准备下文“本地开发版”列出的 VHLT 原始缓存，再执行这条命令。开发版位于 `personal/`，解压后可直接启动。源码包保留两种构建方式，第三方二进制缓存单独存放。直接运行 `build.cmd` 会使用不内置 VHLT 的默认配置。
 
@@ -44,9 +44,9 @@ VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实
 ## 桌面入口
 
 - build-desktop.cjs 是 Windows 本机与跨平台的统一入口。make.js 生成 UKS.html 中间文件，Go 用 embed 嵌入 uks-core.exe。windowsgui 只用于最外层的启动器。后台程序由桌面进程在隐藏窗口下以匿名管道启动。
-- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本和应用清单将 desktop/package.json 中的 1.1.3 补零为 1.1.3.0。产品版本文本带有后缀，显示为 1.1.3.0 evo。
+- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本和应用清单将 desktop/package.json 中的 1.1.4 补零为 1.1.4.0。产品版本文本带有后缀，显示为 1.1.4.0 evo。
 - launcher 作为完整 Go 包编译以链接 .syso。首次启动先解压至用户缓存的临时子目录，核验每个文件后才使用。后续运行按清单校验已有副本。缓存异常时会从 EXE 释放干净副本。程序旁的 paths.ini、uks-preferences.json、recovery 和 builds 独立于组件缓存。
-- desktop/package.json 中的 `version` 为 `1.1.3`，`edition` 为 `evo`。desktop/main.cjs 与 make.js 将两者组合为显示版本，窗口标题为“Unbobo KZ Studio V1.1.3 evo”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 只写 `1.1.3`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
+- desktop/package.json 中的 `version` 为 `1.1.4`，`edition` 为 `evo`。desktop/main.cjs 与 make.js 将两者组合为显示版本，窗口标题为“Unbobo KZ Studio V1.1.4 evo”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 只写 `1.1.4`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
 - desktop/main.cjs 创建沙盒窗口并处理 uks://editor/ 私有协议、系统另存为、快捷键和退出提示。preload.cjs 通过受限接口向编辑器提供保存文件和选择编译器目录等操作。desktop/bridge.cjs 和 desktop_io.go 用匿名管道交换带编号的请求与响应。Windows 发行版不启动 HTTP 监听器。仅非 Windows 的本机开发程序在无 --pipe 参数时保留旧版回归测试入口。
 - flight_ui.js 和 flight.css 供两个 3D 视口共用，处理右键飞行、Z 切换、鼠标锁定与捕获回退、按键清理和滚轮调速。设置由 onboarding.js 维护，经 preferences.go 校验后保存。
 
@@ -82,11 +82,17 @@ workbench.js 区分两种启动内容并按偏好切换工具、建造提示和�
 - formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
 - ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图和配套贴图，package/build 目录含 Three.js 离线构建。
 - reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
-- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 的第 01 节“欢迎来到 UKS”与开屏共用同一份介绍和鸣谢，修改时请同步更新 welcome.json。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.1.3。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 的第 01 节“欢迎来到 UKS”与开屏共用同一份介绍和鸣谢，修改时请同步更新 welcome.json。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.1.4。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
 - studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
 - compiler_ui.js 显示四项编译程序的状态、简短免责声明和许可链接。studio.go 按版本和本机设置检查工具，仅在生成 BSP 时调用编译器。自用版用编译时标记选择已校验的运行库目录，恢复内置时只清空 VHLT 的路径。
 
 ## 验证范围
+
+V1.1.4 evo 的两种工具接入 direct113_ui.js，由第一行数字键 4 和 5 启动。paint114.js 处理取样快照、原 UV 保留、按实际纹理尺寸贴合与沿共边对齐。paint114_ui.js 在独立图层预览，松手前检查文档和纹理，整笔最多处理 256 面。预览只展示静态贴图，整块环绕可能有闭合接缝。
+
+path114.js 按水平弧长采样，生成静态平台、立柱和斜接墙体。path114_ui.js 保留草稿节点和独立的撤销记录，预览及确认时使用 SpatialIndex 检查已有实心固体。应用时调用一次 edit，将整批几何写入 worldspawn。每条路径最多 64 个节点，最多生成 256 件。节点属于临时建造参数，保存的地图沿用原工程格式。
+
+运行 `node paint114.test.js` 和 `node path114.test.js` 检查几何、UV、特殊材质、边界和 MAP/JMF/RMF 回读。两条命令均可追加 `--vhlt <编译器所在目录>`，编译并回读 BSP v30。运行 `node make.js` 后用 Electron 分别执行 `qa09/paint114.cjs` 和 `qa09/path114.cjs`，覆盖原生鼠标、取消整笔、材质与实体关系、坐标和尺寸、编辑节点、预览历史、交叠拦截、模式切换与空白工程。请另外在 Windows 和 CS 1.6 内检查实际操作与跳跃距离。
 
 V1.1.3 evo 的 direct113_ui.js 负责 3D 编辑工具的切换、单指针捕获、拾取、投影、取消和快捷键。polygon113.js 和 polygon113_ui.js 处理局部轮廓、凹形拆分和凸体生成。vertex113_ui.js 复用 Vertex107，沿 XY 或 Z 拖动一块固体的点或边。cut113.js 和 cut113_ui.js 沿拾取面的外法线建立切割面，保留原有纹理和实体关系。direct113.css 管理大小视口的工具入口和预览栏。
 
