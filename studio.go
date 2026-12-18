@@ -348,11 +348,15 @@ func serve(w http.ResponseWriter, r *http.Request) {
 	if path == "" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; worker-src blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
-		w.Write(ui)
+		w.Write(loadPage(prefFile))
 		return
 	}
 	if r.Method != "POST" || r.Header.Get("Origin") != origin || r.Header.Get("X-UKS") != "local" {
 		http.Error(w, "Invalid local request", 403)
+		return
+	}
+	if path == "preferences" {
+		handlePrefs(w, r)
 		return
 	}
 	if !mu.TryLock() {
@@ -407,7 +411,7 @@ func main() {
 	}
 	origin = "http://" + ln.Addr().String()
 	url := origin + "/" + key + "/"
-	fmt.Println("Unbobo KZ Studio 0.8 (UKS) | 编辑器已启动，使用时请保留此窗口。关闭窗口即可停止服务。")
+	fmt.Println("Unbobo KZ Studio 0.9 (UKS) | 编辑器已启动，使用时请保留此窗口。关闭窗口即可停止服务。")
 	fmt.Println(url)
 	if runtime.GOOS == "windows" {
 		sys := os.Getenv("SystemRoot")

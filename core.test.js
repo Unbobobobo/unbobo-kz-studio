@@ -17,4 +17,4 @@ B.split(it,[0,1,2],[0,0],[128,128],'KB_SIDE');assert.deepEqual(B.flatten(doc).ma
 const tex=Starter.library();assert.equal(I.readWAD(S.wad(tex)).items.length,8);
 assert.equal(E.readFGD(fs.readFileSync('UKS-KZ.fgd','utf8')).roots.find(t=>t.name==='func_door').fields.find(f=>f.key==='spawnflags').options.length,4);
 for(let path of process.argv.slice(2)){let r=I.parseFile(path,new Uint8Array(fs.readFileSync(path)));if(r.all)assert.equal(I.readMAP(I.rawMap(r.all)).count,r.count);console.log(path,r.format||'WAD3',r.count||r.items.length)}
-console.log('UKS 0.8 core checks passed')
+console.log('UKS 0.9 core checks passed')

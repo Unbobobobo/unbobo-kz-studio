@@ -1,4 +1,4 @@
-// Unbobo KZ Studio 0.8 · 常用 GoldSrc 制图属性
+// Unbobo KZ Studio 0.9 · 常用 GoldSrc 制图属性
 @BaseClass = NameAndTarget
 [
  targetname(target_source) : "名称"

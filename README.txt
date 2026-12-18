@@ -1,12 +1,22 @@
-﻿Unbobo KZ Studio 0.8　｜　Windows x64　｜　GoldSrc 地图编辑器
+﻿Unbobo KZ Studio 0.9　｜　Windows x64　｜　GoldSrc 地图编辑器
 
 第一次使用
 把整个 ZIP 解压到可写的短英文目录，如 D:\UKS。双击 UKS.exe，保留程序窗口。界面通过默认浏览器打开，推荐新版 Edge 或 Chrome。如果没有弹出页面，把窗口显示的本机网址复制到浏览器。
 本机编译器已经放在 tools 内。编辑和生成 BSP 不需要另装 J.A.C.K.、Hammer、Node.js、Go 或配置 API。关闭程序窗口将停止服务，关闭网页前请先保存工程。
 默认示例是 ubo_hb_lidu 的编辑副本。新建默认名为 untitled，选择“完全空白”从零开始。双击工程名可改名。Ctrl+S 保存 .uks.json，下次用“打开”继续。浏览器可能按下载设置给文件名自动编号。
 
+外观和欢迎页
+首次启动会显示作者介绍。勾选“下次不再显示”再点“进入 UKS”，以后直接进入编辑器。右上角的“设置”里可以重新查看作者介绍，取消勾选再进入即可恢复启动时显示。
+首次使用默认跟随系统。可在“设置”中切换深色模式、浅色模式和跟随系统，选择后立即生效。三视图、路线画布和工具栏随主题切换，地图贴图、灯光和 BSP 不受影响。
+上述两项偏好存放在 UKS.exe 旁的 uks-preferences.json，换浏览器或重启仍有效。同一目录中的程序共用设置，分享时请使用原始 ZIP。此文件只保存外观和欢迎页选择，不包含地图、账号或密钥。
+
 KZ 速查
 点击右上角“KZ 路线”旁的“KZ 速查”，可按关键词查询人物尺寸、净空、跳高、板距、切固体、滑坡角度、机关和编译建议。选中一个面或两块跳台后打开，顶部会显示所选面的角度或两台净距。“滑坡角度”页可输入水平跑长和垂直升高，实时换算角度。速查内可保存完整 TXT，资料来源页列出参考链接。
+
+空中加速与转弯
+在“KZ 速查”里打开“空中加速与转弯”。输入入弯水平速度、引擎限速后的输入速度、走廊净宽、输入夹角、帧率、sv_airaccelerate 和摩擦乘数，俯视图会显示保速圆弧。选择两块平行墙体可直接带入水平最短净距。保存 TXT 会一并记录最近一组有效参数及结果。
+默认两种速度均为 250 u/s，100 FPS，sv_airaccelerate 10，摩擦乘数 1。最大增速输入夹角约为 88.854°，保速转弯输入夹角约为 92.866°，后者每帧改变速度方向约 5.732°。输入角指移动输入与当前速度的夹角。鼠标实际转角还取决于按键和视角。30 u/s 限制的是输入方向的目标投影。
+转弯估算假设空中水平保速、步长固定、直角走廊两臂等宽且墙面沿世界轴。初算用玩家宽度 32 u 修正活动空间，半径由每帧位移和速度转角求得。未模拟起落、重力、碰撞、插件及实际帧时长波动。示意图和净宽下限用于试做，通关仍需在目标环境里验证。
 
 直接生成 BSP
 1　点右上角“生成 BSP”，选择“编译当前地图”或“选文件直接转换”。
@@ -37,6 +47,16 @@ MAP 支持 Valve 220 与常见旧式平面格式，JMF 121/122、RMF 1.6/1.8/2.2
 程序和源码都含 ubo_hb_lidu 底图与配套纹理。分享任一份即同时分享这些数据。内置编辑副本保留原图的单个 CT 出生点。原始包中缺少 dm_skygarden_light01.mdl，内置示例去掉六盏灯对该模型的引用，保留灯光。直接导入其他地图不会自动删掉模型。
 本版未覆盖 J.A.C.K. 全部功能。Windows 程序未做代码签名。编译验证使用 macOS 上的本地 VHLT，未在 Windows、真实 CS 1.6 客户端或收费云端模型中实测。程序不含游戏和插件。
 
+与 J.A.C.K. 的主要差距　｜　仅比较 CS 1.6 常用工作
+· 工程与恢复　支持手动存档、撤销和关闭提醒。没有自动备份、崩溃恢复、增量版本保存。浏览器自动给下载文件编号也不会替你定时保存。
+· 大图管理　可多选和隔离，尚无持久分组、多重 VisGroups、分组颜色和用户相机。JMF、RMF 请保留原件，UKS 无法按原格式无损写回。
+· 地形与建筑　可做单块双侧切割、顶点拖动、轮廓挤出、挖孔、挖空和两块间 CSG 相减。尚缺多块同切、选择保留侧、Brush 合并、自由角旋转、非共面面片三角化和多点精细变换。
+· 贴图　有单面 UV 和基础移动、旋转补偿。仍缺顶点编辑时完整的 UV 锁定、多面贴合、复制整套纹理轴、批量刷 NULL 和按比例替换纹理。
+· 实体　可创建点实体、绑定 func 或 trigger、编辑 FGD 属性。尚缺完整实体报表、路径工具和复制时自动重连。复制传送区和落点后，请为新落点设置独立的 targetname，再修改新传送区的 target。
+· 资源与预览　暂不读取 PAK 里的模型和精灵，缺少 MDL、SPR、真实天空盒、贴花、透明材质和滚动动画的完整预览。路线页可用参考图描点，三视图还不能分别设置底图并随工程保存。
+· 编译排错　支持内置编译器、基础问题定位和日志提示，尚无 J.A.C.K. 式可自定义编译命令、可中止进程窗口、PRT 可见区和碰撞 Hull 叠加显示。
+J.A.C.K. 官方功能页　https://jack.hlfx.ru/en/features.html
+
 组件与资料
 Windows 编译器采用 TWHL 收录的 Vluzacn’s ZHLT v34，原始说明、条款及其源码压缩包在 licenses 内。工具的配置与 FGD 在 tools 内。
 https://github.com/twhl-community/VHLT-V34/releases/tag/V34
@@ -46,3 +66,22 @@ https://github.com/LogicAndTrick/sledge-formats
 OpenAI 图片与结构化输出参考资料
 https://developers.openai.com/api/docs/guides/image-generation
 https://developers.openai.com/api/docs/guides/structured-outputs
+空中运动参考
+Jiangwei Chong，Half-Life Physics Reference，第 6 章 Strafing
+https://jwchong.com/hl/strafing.html
+ReGameDLL_CS，PM_AirAccelerate
+https://github.com/rehlds/ReGameDLL_CS/blob/master/regamedll/pm_shared/pm_shared.cpp#L1268-L1302
+
+欢迎来到 UKS
+
+大家好，我是 Unbobo，也叫波宝，一名喜欢做地图的 KZ 菜鸟。
+
+感谢科技的进步！在 GPT-6.3 Astra Ultra 的帮助下，我终于手搓出了这款软件。
+
+比 J.A.C.K. 更中文，比 Hammer 更现代，用起来更有手感的 UKS，堂堂登场！
+
+AI 加手搓，难免会出错。UKS 会持续更新，免费使用。欢迎大家指出不足，也欢迎给我提建议。
+
+联系邮箱　eezzcsgo@gmail.com
+
+感谢 xiaodu 和大萌新奈奈！

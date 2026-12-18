@@ -1,4 +1,4 @@
-# UKS 0.8 源码
+# UKS 0.9 源码
 
 ## 生成 Windows 程序
 
@@ -8,13 +8,16 @@
 
     node make.js
     node core.test.js
-    go test studio.go ai.go delivery.go tools_extra.go ai_test.go
-    CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o UKS.exe studio.go ai.go delivery.go tools_extra.go
+    node strafe.test.js
+    go test studio.go ai.go delivery.go tools_extra.go preferences.go ai_test.go preferences_test.go
+    CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o UKS.exe studio.go ai.go delivery.go tools_extra.go preferences.go
 
 ## 目录与数据
 
 - workbench.html 和 workbench.js 管理三视图、透视图、文档、历史、属性表、材质工坊和预览。
-- reference.html 和 reference.js 管理中文 KZ 速查、搜索、坡角换算和文本导出。
+- reference.html 和 reference.js 管理中文 KZ 速查、搜索、坡角换算和文本导出。airguide.js 提供空中转弯试算界面，strafe.js 提供无依赖的数学函数。node strafe.test.js 覆盖边界输入及 210 组逐角扫描。
+- start.js 在首次绘制前应用主题，theme.css、onboarding.html、onboarding.js 和 welcome.json 提供外观设置与欢迎页。发行包中的 README.txt 末尾与 welcome.json 使用同一份文案。
+- preferences.go 读写程序旁的 uks-preferences.json。preferences_test.go 验证 6 组偏好、损坏文件、来源检查和编译忙碌时保存。
 - model.js 和 geometry_tools.js 实现几何编辑、程序材质、凸包重建、CSG 与 FGD 解析。UKS-KZ.fgd 是内置的基础中文定义。
 - formats.js 读取 MAP、JMF、RMF 和 WAD3。sample.js 提供八种程序纹理和可选的 KZ 模板。
 - ui.html、app.js 和 engine.js 保留路线生成器、签名与打包功能。geometry.js、kit.js、rock.js、plate.js 分别提供构件、贴图、岩石纹理和署名资源。

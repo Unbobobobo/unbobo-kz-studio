@@ -154,9 +154,14 @@ function vertexStart(e,v,p,d){
  let it=oneBrush(),pts=E.vertices(it.g),ids=h.ids.slice().sort((a,b)=>pts[b][v.ax[2]]-pts[a][v.ax[2]]);
  if(e.altKey)ids=[ids[0]];if(e.shiftKey)ids=[ids.at(-1)];drag={...d,type:'vertex',ids,it,from:h.pos}
 }
+const editorColors={
+ dark:{vertex:'#bd9deb',vertexEdge:'#2e2142',vertexLine:'#ffc687',vertexTip:'#ffce8a',axisX:'#73474c',axisY:'#28645a',gridMajor:'#263344',gridMinor:'#192431',label:'#576b80',ghost:'#c5a0ff',selected:'#80ffcf',lamp:'#ffd18b',point:'#89b8fb',trigger:'#a581c5',shell:'#517086',entity:'#f2b67b',rock:'#688d9d',pad:'#e1b574',brush:'#7db5cf',corner:'#74edc5',size:'#b1f8da',measure:'#ffc26a',measureTip:'#ffd188',handle:'#12252b',handleEdge:'#8dffdb',resize:'#e9b1ff',cut:'#ff997c',draw:'#73ebc6',fill:'#6ce5bf24',tip:'#87ffdb'},
+ light:{vertex:'#8651bb',vertexEdge:'#4c256b',vertexLine:'#a9550b',vertexTip:'#b6640d',axisX:'#c27c79',axisY:'#60a78e',gridMajor:'#c8d9e3',gridMinor:'#e1eaf0',label:'#5e7586',ghost:'#8242b9',selected:'#007858',lamp:'#b56000',point:'#2969ba',trigger:'#764da5',shell:'#8ba1b1',entity:'#a85713',rock:'#55798b',pad:'#975409',brush:'#396986',corner:'#017758',size:'#005742',measure:'#994e0a',measureTip:'#b45804',handle:'#f7fffc',handleEdge:'#007656',resize:'#8538ae',cut:'#bf402d',draw:'#08745c',fill:'#00785924',tip:'#006b51'}
+};
 function vertexDraw(v,ctx){
- for(let h of vertexHandles(v)){let [x,y]=h.xy;ctx.fillStyle='#bd9deb';ctx.strokeStyle='#2e2142';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.stroke()}
- if(drag?.type==='vertex'&&drag.v===v){let [x,y]=xy(v,drag.from),[X,Y]=xy(v,drag.b);ctx.strokeStyle='#ffc687';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke();ctx.fillStyle='#ffce8a';ctx.fillRect(X-4,Y-4,8,8)}
+ const pal=uksLightCanvas()?editorColors.light:editorColors.dark;
+ for(let h of vertexHandles(v)){let [x,y]=h.xy;ctx.fillStyle=pal.vertex;ctx.strokeStyle=pal.vertexEdge;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.stroke()}
+ if(drag?.type==='vertex'&&drag.v===v){let [x,y]=xy(v,drag.from),[X,Y]=xy(v,drag.b);ctx.strokeStyle=pal.vertexLine;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke();ctx.fillStyle=pal.vertexTip;ctx.fillRect(X-4,Y-4,8,8)}
 }
 listen('hollow',()=>{let i=oneBrush(),[lab,f]=field('向内壁厚 / u',16);popup('实体挖空','保留外轮廓，把内部挖空。生成的每一片内壁都可继续编辑。',[['取消'],['向内挖空',()=>{let r=E.hollow(i,+f.value,mat);edit(()=>pieces(i,r),'已挖空，生成 '+r.length+' 块内壁。')}]],[lab])});
 listen('csg',()=>{let a=selected();if(a.length!==2||a.some(i=>i.point))bad('先选要挖的物体，再按 Shift 选切刀。矩形门窗也可直接用「挖孔」。');
@@ -259,34 +264,35 @@ function handles(v){
  for(let x of [-1,0,1])for(let z of [-1,0,1])if(x||z)pts.push({dirs:[x,z],xy:xy(v,[g.center[u]+x*g.size[u]/2,g.center[y]+z*g.size[y]/2])});return pts
 }
 function plan2(v){
+ const pal=uksLightCanvas()?editorColors.light:editorColors.dark;
  if(!v.w||!v.c.clientWidth)return;
  const {c,w,h,z,j,ax:[u,y]}=v,ctx=c.getContext('2d');ctx.setTransform(c.width/w,0,0,c.height/h,0,0);ctx.clearRect(0,0,w,h);
  let step=+b('snap').value;while(step*z<10)step*=2;
  let min=coord(v,[0,h]),max=coord(v,[w,0]);ctx.lineWidth=1;ctx.font='10px Consolas, monospace';
  for(let k of [0,1])for(let i=Math.ceil(min[k]/step);i<=Math.floor(max[k]/step);i++){
  let n=Math.floor(k?v.h/2+(v.y-i*step)*z:v.w/2+(i*step-v.x)*z)+.5;
- ctx.strokeStyle=i===0?(k?'#73474c':'#28645a'):i%4===0?'#263344':'#192431';ctx.beginPath();ctx.moveTo(k?0:n,k?n:0);ctx.lineTo(k?w:n,k?n:h);ctx.stroke();
- if(!(i%8)&&n>45){ctx.fillStyle='#576b80';ctx.fillText(i*step,k?5:n+3,k?n-3:h-6)}
+ ctx.strokeStyle=i===0?(k?pal.axisX:pal.axisY):i%4===0?pal.gridMajor:pal.gridMinor;ctx.beginPath();ctx.moveTo(k?0:n,k?n:0);ctx.lineTo(k?w:n,k?n:h);ctx.stroke();
+ if(!(i%8)&&n>45){ctx.fillStyle=pal.label;ctx.fillText(i*step,k?5:n+3,k?n-3:h-6)}
  }
  function path(arr,close=true){if(!arr.length)return;ctx.beginPath();arr.forEach((q,k)=>ctx[k?'lineTo':'moveTo'](...xy(v,q)));if(close)ctx.closePath()}
  function display(it,sel,ghost=false,offset=[0,0]){
  const g=it.g;if(g.hi[u]+offset[0]<min[0]-20||g.lo[u]+offset[0]>max[0]+20||g.hi[y]+offset[1]<min[1]-20||g.lo[y]+offset[1]>max[1]+20)return;
- let pos=xy(v,[g.center[u]+offset[0],g.center[y]+offset[1]]),trig=!it.point&&isTrigger(it),name=g.fs[0]?.tex||'',rock=name==='KB_ROCK'&&g.fs.length<6,outer=shell(it),color=ghost?'#c5a0ff':sel?'#80ffcf':it.point?it.cls.startsWith('light')?'#ffd18b':'#89b8fb':trig?'#a581c5':outer?'#517086':it.ei?'#f2b67b':rock?'#688d9d':name==='SL_PAD'||name==='SL_GOLD'?'#e1b574':'#7db5cf';
+ let pos=xy(v,[g.center[u]+offset[0],g.center[y]+offset[1]]),trig=!it.point&&isTrigger(it),name=g.fs[0]?.tex||'',rock=name==='KB_ROCK'&&g.fs.length<6,outer=shell(it),color=ghost?pal.ghost:sel?pal.selected:it.point?it.cls.startsWith('light')?pal.lamp:pal.point:trig?pal.trigger:outer?pal.shell:it.ei?pal.entity:rock?pal.rock:name==='SL_PAD'||name==='SL_GOLD'?pal.pad:pal.brush;
  ctx.lineWidth=sel?2:ghost?1.6:1;ctx.strokeStyle=color;ctx.fillStyle=color+(sel?'38':ghost?'29':it.point?'66':outer||trig?'04':rock?'0b':'10');
  if(it.point){let [x,y]=pos,r=sel?6:3.4;ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.closePath()}else path(hull(it,j).map(p=>[p[0]+offset[0],p[1]+offset[1]]));ctx.fill();ctx.stroke();
- if(sel&&!it.point&&!ghost&&selIds.length===1){ctx.fillStyle='#74edc5';for(let p of hull(it,j)){let [x,y]=xy(v,p);ctx.fillRect(x-2.3,y-2.3,4.6,4.6)}
- let [x,y0]=xy(v,[g.hi[u],g.hi[y]]),tag=round(g.size[u])+' × '+round(g.size[y]);ctx.fillStyle='#b1f8da';ctx.font='11px Consolas,monospace';ctx.fillText(tag,Math.min(x+6,w-92),Math.max(52,y0-6))}
+ if(sel&&!it.point&&!ghost&&selIds.length===1){ctx.fillStyle=pal.corner;for(let p of hull(it,j)){let [x,y]=xy(v,p);ctx.fillRect(x-2.3,y-2.3,4.6,4.6)}
+ let [x,y0]=xy(v,[g.hi[u],g.hi[y]]),tag=round(g.size[u])+' × '+round(g.size[y]);ctx.fillStyle=pal.size;ctx.font='11px Consolas,monospace';ctx.fillText(tag,Math.min(x+6,w-92),Math.max(52,y0-6))}
  }
  let ids=new Set(selIds);for(let it of items)if(!ids.has(it.id)&&(!isolated||isolated.includes(it.id)))display(it,false);for(let it of selected())display(it,true);
- if(j===0&&selIds.length===2&&selected().every(i=>!i.point)){let [a,b]=selected(),m=measure(a.g,b.g);if(m.from&&m.to){ctx.save();path([m.from,m.to],false);ctx.lineWidth=2;ctx.strokeStyle='#ffc26a';ctx.stroke();ctx.fillStyle='#ffd188';for(let p of [m.from,m.to]){let [x,y]=xy(v,p);ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}ctx.restore()}}
- if(mode==='select'&&selIds.length===1&&!selected()[0].point){for(let h0 of handles(v)){let [x,y]=h0.xy;ctx.fillStyle='#12252b';ctx.strokeStyle='#8dffdb';ctx.lineWidth=1.4;ctx.fillRect(x-3.5,y-3.5,7,7);ctx.strokeRect(x-3.5,y-3.5,7,7)}}
- if(drag?.type==='stretch'&&drag.box){let {lo,hi}=drag.box;path([[lo[u],lo[y]],[hi[u],lo[y]],[hi[u],hi[y]],[lo[u],hi[y]]]);ctx.strokeStyle='#e9b1ff';ctx.lineWidth=2;ctx.stroke()}
+ if(j===0&&selIds.length===2&&selected().every(i=>!i.point)){let [a,b]=selected(),m=measure(a.g,b.g);if(m.from&&m.to){ctx.save();path([m.from,m.to],false);ctx.lineWidth=2;ctx.strokeStyle=pal.measure;ctx.stroke();ctx.fillStyle=pal.measureTip;for(let p of [m.from,m.to]){let [x,y]=xy(v,p);ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}ctx.restore()}}
+ if(mode==='select'&&selIds.length===1&&!selected()[0].point){for(let h0 of handles(v)){let [x,y]=h0.xy;ctx.fillStyle=pal.handle;ctx.strokeStyle=pal.handleEdge;ctx.lineWidth=1.4;ctx.fillRect(x-3.5,y-3.5,7,7);ctx.strokeRect(x-3.5,y-3.5,7,7)}}
+ if(drag?.type==='stretch'&&drag.box){let {lo,hi}=drag.box;path([[lo[u],lo[y]],[hi[u],lo[y]],[hi[u],hi[y]],[lo[u],hi[y]]]);ctx.strokeStyle=pal.resize;ctx.lineWidth=2;ctx.stroke()}
  if(pending)for(let it of pending.items)display(it,false,true);
  if(drag?.type==='move'&&drag.delta)for(let it of selected())display(it,false,true,[drag.delta[u],drag.delta[y]]);
  vertexDraw(v,ctx);let line,closed=false;
  if(drag?.v===v){let [x,y]=drag.a,[X,Y]=drag.b;if(['block','hole'].includes(drag.type)){line=[[x,y],[X,y],[X,Y],[x,Y]];closed=true}else if(drag.type==='cut')line=[[x,y],[X,Y]]}
  if(poly?.v===v)line=poly.pts.concat([poly.cursor||poly.pts.at(-1)]);
- if(line){ctx.lineWidth=2;ctx.strokeStyle=mode==='cut'?'#ff997c':'#73ebc6';ctx.fillStyle='#6ce5bf24';path(line,closed);if(closed)ctx.fill();ctx.stroke();ctx.fillStyle='#87ffdb';for(let p of line){let [x,y]=xy(v,p);ctx.fillRect(x-2,y-2,4,4)}}
+ if(line){ctx.lineWidth=2;ctx.strokeStyle=mode==='cut'?pal.cut:pal.draw;ctx.fillStyle=pal.fill;path(line,closed);if(closed)ctx.fill();ctx.stroke();ctx.fillStyle=pal.tip;for(let p of line){let [x,y]=xy(v,p);ctx.fillRect(x-2,y-2,4,4)}}
  v.hint.textContent='每格 '+step+' u'
 }
 function draw(){views.forEach(plan2)}
@@ -332,7 +338,7 @@ for(let v of views){let c=v.c;
 }
 // One mesh per material with per-triangle object and face indices.
 let ren,cam2,world,model,over,orbit2=null,pose={center:[0,0,0],angle:-1.96,pitch:.54,dist:1060};
-function init3d(){try{ren=new T.WebGLRenderer({canvas:v3,antialias:true,alpha:false});ren.setPixelRatio(Math.min(devicePixelRatio,2));world=new T.Scene();world.background=new T.Color(0x15202c);cam2=new T.PerspectiveCamera(48,1,.5,48000);world.add(new T.HemisphereLight(0xffffff,0xb5c2e1,1.85));let sun=new T.DirectionalLight(0xfff4da,2.3);sun.position.set(-.45,-.4,1);world.add(sun);let fill=new T.DirectionalLight(0xaddbff,.7);fill.position.set(1,.5,.35);world.add(fill)}catch(e){ren=null;panes[3].querySelector('.viewhint').textContent='3D 需要开启 WebGL　'+e.message}}
+function init3d(){try{ren=new T.WebGLRenderer({canvas:v3,antialias:true,alpha:false});ren.setPixelRatio(Math.min(devicePixelRatio,2));world=new T.Scene();world.background=new T.Color(uksLightCanvas()?0xdce7ef:0x15202c);cam2=new T.PerspectiveCamera(48,1,.5,48000);world.add(new T.HemisphereLight(0xffffff,0xb5c2e1,1.85));let sun=new T.DirectionalLight(0xfff4da,2.3);sun.position.set(-.45,-.4,1);world.add(sun);let fill=new T.DirectionalLight(0xaddbff,.7);fill.position.set(1,.5,.35);world.add(fill)}catch(e){ren=null;panes[3].querySelector('.viewhint').textContent='3D 需要开启 WebGL　'+e.message}}
 function clear3(o){if(!o)return;world.remove(o);o.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})}
 function geom3(vertices){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));return g}
 function world3(){
@@ -348,7 +354,7 @@ function world3(){
  for(let [name,{t,vs,uv,ids}] of batches){let g=geom3(vs);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();let map=null;
  if(t){map=new T.CanvasTexture(thumb(t));map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4}
  let M=inspection||/LIGHT/.test(name)?T.MeshBasicMaterial:T.MeshLambertMaterial,mesh=new T.Mesh(g,new M({map,color:t?0xffffff:0xef60a0,side:T.FrontSide}));mesh.userData={ids};model.add(mesh)}
- if(!inspection&&!items.length){let grid=new T.GridHelper(1280,40,0x5b8995,0x334455);grid.rotation.x=Math.PI/2;model.add(grid)}
+ if(!inspection&&!items.length){let grid=new T.GridHelper(1280,40,uksLightCanvas()?0x4e8f95:0x5b8995,uksLightCanvas()?0x9db6c6:0x334455);grid.rotation.x=Math.PI/2;model.add(grid)}
  highlight()
 }
 function highlight(){
@@ -410,7 +416,7 @@ function importContent(files,quiet=false){
 async function readFiles(list){try{let a=[];for(let f of list){if(f.size>128*1024*1024)bad('单个文件上限 128 MB。');a.push({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})}importContent(a)}catch(e){popup('未导入',e.message)}}
 for(let [button,input]of [['open','files'],['wad','wfile']]){listen(button,()=>b(input).click());b(input).onchange=e=>{let a=[...e.target.files];e.target.value='';readFiles(a)}}
 b('views').ondragover=e=>e.preventDefault();b('views').ondrop=e=>{e.preventDefault();readFiles([...e.dataTransfer.files])};
-function project2(){return JSON.stringify({editor:'UKS',appVersion:'0.8',schemaVersion:2,name:file,source:I.rawMap(doc),library:custom.size?S.bytesTo64(S.wad([...custom.values()])):''})}
+function project2(){return JSON.stringify({editor:'UKS',appVersion:'0.9',schemaVersion:2,name:file,source:I.rawMap(doc),library:custom.size?S.bytesTo64(S.wad([...custom.values()])):''})}
 function pack(){
  const m=missing();if(m.length)bad('请先补齐贴图。缺少 '+m.slice(0,6).join('、')+(m.length>6?' 等':''));
  const set=used();set.add('KB_SIDE');if(set.has(S.MARK))bad('署名纹理为保留名称。');
@@ -541,7 +547,7 @@ listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm('同�
  edit(()=>{custom.set(t.name,t);mat=t.name;b('search').value=''},'已加入 '+t.name+'，可贴到当前面或所选物体。');b('tiles').scrollTop=0;b('tex').close()}catch(e){b('tinfo').textContent=e.message}});
 listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n左拖建造或移动，右拖平移，滚轮缩放。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。切割前先选一个 Brush，拖线切开后保留两侧。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n3D 单击选面，双击材质贴图。打开时可同时选 MAP、JMF 或 RMF 以及配套 WAD。工程存为 JSON，导出为 MAP + WAD。\n\n智能建造示例　岩壁，宽 640，高 320，起伏 96；向右 6 级台阶，每级升 16；石拱门，宽 320。'));
 document.addEventListener('keydown',e=>{
- if($('bench').hidden||document.querySelector('dialog[open]'))return;
+ if($('bench').hidden||uksModalKey(e))return;
  let k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
  if(mod&&k==='s'){e.preventDefault();b('save').click();return}
  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
@@ -556,9 +562,14 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 /*GUIDE*/
+window.addEventListener('uks-theme',()=>{
+ if(world?.background)world.background.setHex(uksLightCanvas()?0xdce7ef:0x15202c);
+ draw();
+ if(ren){if(!inspection&&!items.length)world3();else render()}
+});
 init3d();resizeAll();refreshAll(true);pose.center=[-1275,865,-1380];pose.dist=620;pose.angle=1.72;pose.pitch=.52;render();
 new ResizeObserver(()=>{if(!$('bench').hidden)resizeAll()}).observe(b('views'));
 msg('三视图联动 · 点击选面，右键平移，滚轮缩放。按 F 聚焦选区。');
 status().then(()=>b('conn').textContent=features?(features.ai?'本机 · AI 已配置':'本机已连接'):'离线编辑');
-window.UKS={QuickRef,version:'0.8',resolveLocal,loadFGD,audit,payload,pack,project:project2,importContent,localPlan,makePlan,preview,selected,views,choose,get doc(){return doc},get items(){return items},get webgl(){return !!ren},get texture(){return prepared},get mat(){return mat},get plan(){return pending}};
+window.UKS={QuickRef,version:'0.9',resolveLocal,loadFGD,audit,payload,pack,project:project2,importContent,localPlan,makePlan,preview,selected,views,choose,get doc(){return doc},get items(){return items},get webgl(){return !!ren},get texture(){return prepared},get mat(){return mat},get plan(){return pending}};
 })();

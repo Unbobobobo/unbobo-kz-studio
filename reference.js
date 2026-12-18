@@ -52,6 +52,17 @@ const groups=[
  ['编译提示','漏点先查世界外壳与外部点实体。混合内容先查同块 SKY、液体和普通材质。贴图轴报错查 UV 和比例。缺贴图先导入配套 WAD。编译器日志保留原始信息。'],
  ['投稿前 · 依你提供的规则','至少 16 个 CT 出生点、一个起点与一个终点、补血设施或无补血通关证明。常规图以 60 秒以上为目标，特殊短图最低 20 秒，Slide 最低 30 秒。检查关闭 mpbhop 时的通关、回程、标距、稳定 100 FPS 及资源包。'],
  ['贴图与交付','UKS 生成 256 × 256 的 WAD3 贴图，名称最多 15 个 ASCII 字符。BSP 自动内嵌使用的贴图。模型、声音、精灵和自定义天空仍需随地图分发并检查 .res。']
+]],
+['空中加速与转弯',[
+ ['Strafe 怎么看','把玩家当前的水平速度画成一支箭，把视角和移动键合成另一支输入箭，两箭的夹角才是下面的输入角。它和鼠标每帧要转几度是两回事。按 A 或 D 时，输入方向通常在视角左或右 90°。[7]'],
+ ['为什么能超过 30','GoldSrc 把空中输入方向的目标投影限制在 min(wishspeed, 30) u/s。已有投影达到这个值时，本帧不再沿该方向加速，原有速度仍保留。总水平速度可以远大于 30 u/s。[7][8]'],
+ ['最大增速与保速','入弯 250 u/s、输入 250 u/s、100 FPS、AA 10、摩擦乘数 1 时，约 88.854° 输入使下一帧速度达到 251.744 u/s。换成 92.866° 输入，水平速度保持 250 u/s，速度方向每帧改变约 5.732°。做连续弯时要随速度方向更新输入。'],
+ ['逐帧怎么算','每帧可用的加速量约为 sv_airaccelerate × wishspeed × 摩擦乘数 ÷ FPS。先从目标投影减去已有投影，再把差值限制到 0 和可用加速量之间。沿输入方向把结果加到当前速度向量上。[8]'],
+ ['反向减速','把输入角改到 180°，观察下一帧速度。默认例子从 250 降到 225 u/s。通道太紧时可把减速空间留在弯前，避免迫使玩家先撞墙。'],
+ ['弯道留宽','这里按世界轴对齐、两臂同宽的 90° 转角估算。玩家宽 32 u，可供中心横移的宽度是净宽减 32。理想圆弧半径上限约为横移宽度的 3.414 倍。圆弧贴外墙，临界时还会擦过内角。实际作图请另留余量。[1][7]'],
+ ['保速半径','UKS 把每帧位移当作圆的弦，用每帧位移 ÷ [2 × sin(每帧转角 ÷ 2)] 求半径。结果只描述恒定水平速度的转弯。加速飞行时半径会变。斜墙、立柱、坡面和台阶须单独测试。'],
+ ['空中与地面','Strafing 指利用输入方向控制速度和转向，Bhop 指连续起跳。地面有摩擦，落地、再次起跳和服务器限速都可能改变入弯速度。FPS 会改变每步加速量，实际移动帧时长也会取整，不能直接把高帧率当作更宽松的通关条件。[7][8]'],
+ ['在当前图里试','选中同一条走廊的两侧平行墙体，打开本页，点击“用所选净距”。先按目标入弯速度估算，再看能否有足够长的腾空时间完成转向。用目标服设置从进弯前两跳开始连测。']
 ]]
 ];
 const refs=[
@@ -60,9 +71,11 @@ const refs=[
  ['KZ-Rush · 滑坡物理与角度','https://kz-rush.ru/en/page/slide-physics'],
  ['ReGameDLL_CS · 移动与起跳实现','https://github.com/rehlds/ReGameDLL_CS/blob/master/regamedll/pm_shared/pm_shared.cpp'],
  ['Kreedz · 2026 年 260 板 LJ 公告','https://kreedz.com/news/2841'],
- ['KZ-Rush · HJ 与边缘摩擦','https://kz-rush.ru/en/page/highjump-physics']
+ ['KZ-Rush · HJ 与边缘摩擦','https://kz-rush.ru/en/page/highjump-physics'],
+ ['Jiangwei Chong · Half-Life Physics Reference 第 6 章 Strafing','https://jwchong.com/hl/strafing.html'],
+ ['ReGameDLL_CS · PM_AirAccelerate 空中加速实现','https://github.com/rehlds/ReGameDLL_CS/blob/master/regamedll/pm_shared/pm_shared.cpp#L1268-L1302']
 ];
-const toText=()=>['Unbobo KZ Studio 0.8 · CS 1.6 KZ 制图速查　｜　单位 u','物理条件与制作建议须区分。数据按 2026-12-14 核对。',...groups.map(([n,rows])=>'\n【'+n+'】\n'+rows.map(([k,v])=>k+'\n'+v).join('\n\n')),'\n【资料】\n'+refs.map(([name,url],j)=>'['+(j+1)+'] '+name+'\n'+url).join('\n')].join('\n').replace(/\n/g,'\r\n');
+const toText=()=>['Unbobo KZ Studio 0.9 · CS 1.6 KZ 制图速查　｜　单位 u','物理条件与制作建议须区分。数据按 2026-12-14 核对。',...groups.map(([n,rows])=>'\n【'+n+'】\n'+rows.map(([k,v])=>k+'\n'+v).join('\n\n')),'\n'+airRecord(),'\n【资料】\n'+refs.map(([name,url],j)=>'['+(j+1)+'] '+name+'\n'+url).join('\n')].join('\n').replace(/\n/g,'\r\n');
 let tab=0;
 function selectedHint(){
  const a=selected();if(a.length===1&&fi>=0&&a[0].g.fs[fi]){
@@ -79,13 +92,14 @@ function calc(){
  let d=Math.atan2(h,r)*180/Math.PI;deg.textContent=d.toFixed(3)+'°';hint.textContent=(Math.cos(d*Math.PI/180)>=.7?'可站坡角':h/r>=25/8?'陡滑区间':'滑坡区间')+'　·　斜长 '+Math.hypot(r,h).toFixed(2)+' u'}
  x.oninput=y.oninput=recalc;wrap.append(l1,l2,deg,hint);recalc();return wrap
 }
+/*AIRGUIDE*/
 function drawRef(){
  const root=b('guideScroll'),search=b('guideSearch').value.trim().toLowerCase(),tabs=b('guideTabs');tabs.replaceChildren();root.replaceChildren();
  [...groups.map(t=>t[0]),'资料来源'].forEach((t,i)=>{let n=el('button',t,!search&&tab===i?'active':'ghost');n.onclick=()=>{b('guideSearch').value='';tab=i;drawRef()};tabs.append(n)});
  let tip=el('div',selectedHint());tip.id='bguideSel';tip.style.marginTop='10px';root.append(tip);
  let hits=0;
  for(let [j,[title,rows]] of groups.entries()){if(!search&&tab!==j)continue;let found=rows.filter(r=>!search||(title+r.join(' ')).toLowerCase().includes(search));if(!found.length)continue;
- root.append(el('h3',title));if(j===2)root.append(calc());for(let [key,t] of found){let row=el('div',null,'gRow');row.append(el('b',key),el('span',t));root.append(row);hits++}}
+ root.append(el('h3',title));if(j===2)root.append(calc());if(j===5)root.append(airCalc());for(let [key,t] of found){let row=el('div',null,'gRow');row.append(el('b',key),el('span',t));root.append(row);hits++}}
  if(tab===groups.length&&!search){root.append(el('h3','资料来源 · 2026-12-14 核对'),el('p','物理数据以经典 CS 1.6 条件为基准。标有建议的尺寸为 UKS 试做值，具体难度需在目标服务器实测。链接需联网打开。'));
  refs.forEach(([name,url],i)=>{let p=el('p'),a=el('a','['+(i+1)+']　'+name);a.href=url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);root.append(p)})}
  if(!hits&&search)root.append(el('p','没有匹配项。试试“碰撞”“滑坡”“挖孔”“板距”或“传送”。'));

@@ -1,0 +1,98 @@
+<style>
+#bench .topb button{flex-shrink:0}
+#bench .topb #bfileName{min-width:0}
+@media(max-width:1370px){#bench .topb{gap:4px;padding-inline:11px}#bench .topb button{padding-inline:7px}}
+@media(max-width:1230px){#bench .topb #bfileName{max-width:113px}#bench .topb .word small{display:none}#bench .topb button{padding-inline:6px}}
+@media(max-width:1050px){#bench .topb{padding-inline:7px;gap:2px}#bench .topb .vr{margin:0 3px}#bench .topb .word{font-size:18px}#bench .topb button{padding-inline:5px}}
+.uksDialog{
+ --surface:#18212c;--copy:#cdd9e5;--subtle:#9aaec1;--heading:#f4f8fc;
+ --stroke:#344453;--soft:#131b24;--fine:#75e8c0;--cta:#76e8bf;--ctatext:#092f26;
+ color:var(--copy);background:var(--surface);border:1px solid var(--stroke);border-radius:17px;
+ padding:0;margin:auto;box-shadow:0 30px 90px #0006,0 4px 18px #0002;overflow:hidden;
+ max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);font-size:14px
+}
+html[data-theme="light"] .uksDialog{
+ --surface:#fff;--copy:#364f60;--heading:#102e3d;--subtle:#516b7b;--stroke:#cfdee6;--soft:#f4f8fa;
+ --fine:#06765d;--cta:#06765d;--ctatext:white;box-shadow:0 25px 90px #16374947,0 4px 16px #16374918
+}
+.uksDialog[open]{display:flex;flex-direction:column}
+.uksDialog::backdrop{background:#07111dcc;backdrop-filter:blur(4px)}
+html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
+.uksDialog :is(button,input,a):focus-visible{outline:2px solid var(--fine);outline-offset:3px}
+.uksDialog h2{letter-spacing:.1px;color:var(--heading)}
+.uksDialog p{font-size:14px;line-height:1.8;margin:0 0 10px;color:var(--copy)}
+.uksDialog button{padding:9px 19px;border-radius:8px;color:var(--copy);border:1px solid var(--stroke);background:var(--surface)}
+.uksDialog button:hover{background:var(--soft)}
+.uksDialog .go{font-weight:650;font-size:14px;display:inline-flex;align-items:center;gap:16px;justify-content:center;color:var(--ctatext);background:var(--cta);border:1px solid transparent;min-width:122px}
+.uksDialog .go:hover{filter:brightness(1.08);background:var(--cta)}
+.uksDialog .actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:16px 28px;background:var(--soft);gap:12px;border-top:1px solid var(--stroke)}
+.uksDialog label{flex-direction:row;align-items:center;gap:8px;color:var(--copy);font-size:13px;cursor:pointer}
+.uksDialog :is(input[type=checkbox],input[type=radio]){accent-color:var(--fine);width:16px;height:16px;margin:0;cursor:pointer}
+#welcomeDialog{width:596px}
+#welcomeDialog .welcomeHead{position:relative;overflow:hidden;background:linear-gradient(118deg,#122c36 2%,#104340 100%);flex:0 0 auto;padding:23px 30px 25px;isolation:isolate}
+#welcomeDialog .level{height:100%;width:auto;position:absolute;right:0;top:0;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 22%)}
+#welcomeDialog .brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:550;color:#b9eddb}
+#welcomeDialog .brand svg{width:26px;height:26px}
+#welcomeDialog .version{font:600 11px/17px ui-monospace,Consolas,monospace;color:#aaefd7;border:1px solid #7df6ca59;letter-spacing:1px;padding-inline:5px;border-radius:5px}
+#welcomeDialog h2{color:#f4fffc;font-size:28px;line-height:1.15;letter-spacing:.2px;margin-top:13px;font-weight:700}
+#welcomeCopy{padding:22px 30px;overflow:auto;min-height:0;overscroll-behavior:contain}
+#welcomeCopy p:first-child{font-size:15px;color:var(--heading);font-weight:550}
+#welcomeCopy p:nth-child(3){color:var(--heading);font-weight:600}
+#welcomeCopy .contact{display:flex;align-items:center;gap:12px;color:var(--subtle);font-size:13px;margin:16px 0 11px}
+#welcomeCopy .contact a{font-size:14px;font-weight:550;color:var(--fine);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb, currentColor 42%, transparent)}
+#welcomeCopy .thanks{color:var(--subtle);font-size:13px;margin:0}
+#settingsDialog{width:526px}
+#settingsDialog .settingsBody{padding:24px 26px;overflow:auto;min-height:0}
+#settingsDialog h2{font-size:20px;margin:0 0 19px}
+#settingsDialog fieldset{padding:0;margin:0;min-width:0;border:none}
+#settingsDialog legend{padding:0 0 9px;font-size:14px;font-weight:600}
+#settingsDialog .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+#settingsDialog .themes label{padding:8px 8px 10px;display:grid;grid-template-columns:16px auto;gap:10px 8px;border:1px solid var(--stroke);border-radius:10px;background:var(--soft)}
+#settingsDialog .themes label:has(input:checked){border-color:var(--fine);box-shadow:inset 0 0 0 1px var(--fine);color:var(--fine);font-weight:650}
+#settingsDialog .mini{grid-column:1/-1;height:67px;display:block;border-radius:5px;overflow:hidden;border:1px solid #8598a459}
+#settingsDialog .mini svg{width:100%;height:100%;display:block}
+#settingsDialog #settingsStatus{margin:11px 0 0;font-size:12px;color:var(--subtle)}
+#settingsDialog .actions>button:first-child{padding-left:0;border:none;background:none;color:var(--fine)}
+@media(max-height:610px){#welcomeDialog .welcomeHead{padding:15px 24px}#welcomeDialog h2{font-size:24px;margin-top:6px}#welcomeCopy{padding:16px 24px}.uksDialog .actions{padding:12px 24px}}
+@media(max-width:525px){#welcomeDialog .level{opacity:.4}#welcomeCopy{padding:17px}#settingsDialog .themes{grid-template-columns:1fr}#settingsDialog .mini{display:none}.uksDialog .actions{padding-inline:17px}}
+</style>
+<dialog class="uksDialog" id="welcomeDialog" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
+<div class="welcomeHead">
+  <svg class="level" aria-hidden="true" viewBox="0 0 312 128" fill="none">
+    <defs>
+      <pattern id="uksGrid" width="44" height="24" patternUnits="userSpaceOnUse"><path d="M0 0 44 24M44 0 0 24" stroke="#7dddb8" stroke-width=".6" opacity=".27"/></pattern>
+      <linearGradient id="uksFade"><stop stop-color="#122f37"/><stop offset="1" stop-color="#123136" stop-opacity="0"/></linearGradient>
+      <linearGradient id="uksStone" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#227368"/><stop offset="1" stop-color="#164a45"/></linearGradient>
+    </defs>
+    <path fill="url(#uksGrid)" d="M0 0H312V128H0z"/><path fill="url(#uksFade)" d="M0 0H130V128H0z"/>
+    <g stroke="#7ab9a8" stroke-width=".8" opacity=".36"><path d="m28 70 57-31 32 17v22L60 109 28 92Zm0 0 32 17 57-31M60 87v22M205 11l32-17m-32 17 44 24 66-36m-66 36v32l66-36M205 11v32l44 24"/></g>
+    <g stroke="#83e8c5" stroke-linejoin="round" stroke-width=".85">
+      <path fill="url(#uksStone)" d="m195 52 45 24v73l-45-24z"/><path fill="#113a3e" d="m240 76 50-27v74l-50 26z"/>
+      <path fill="#49ac91" d="m195 52 50-27 45 24-50 27z"/><path stroke="#bbf4d8" d="m203 52 42-22 36 19-41 22z"/>
+      <path fill="url(#uksStone)" d="m114 83 33 18v43l-33-18z"/><path fill="#134343" d="m147 101 40-22v44l-40 21z"/>
+      <path fill="#71d5ae" d="m114 83 40-22 33 18-40 22z"/>
+      <path fill="#1c605b" d="m32 119 37 20v19l-37-20z"/><path fill="#164841" d="m69 139 37-20v19l-37 20z"/>
+      <path fill="#308979" d="m32 119 37-20 37 20-37 20z"/>
+    </g>
+    <path d="M68 115 Q114 42 150 80 Q193 -2 242 48" stroke="#e3ffcb" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 4"/>
+    <circle cx="150" cy="80" r="3.2" fill="#f3ffdb" stroke="#27836c"/>
+    <path d="M242 48V11" stroke="#e1ffe8" stroke-width="1.8" stroke-linecap="round"/><path d="m243 11 23 6-23 7z" fill="#ffdc91"/>
+    <ellipse cx="242" cy="48" rx="6" ry="2.7" stroke="#d0ffd9"/>
+  </svg>
+  <div class="brand"><!--LOGO-->Unbobo KZ Studio <span class="version">0.9</span></div>
+  <h2 id="welcomeTitle"><!--TITLE--></h2>
+</div>
+<div id="welcomeCopy"><!--INTRO--></div>
+<div class="actions">
+  <label><input type="checkbox" id="welcomeSkip">下次不再显示</label>
+  <button class="go" id="welcomeEnter" autofocus>进入 UKS<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
+</div>
+</dialog>
+<dialog class="uksDialog" id="settingsDialog" aria-labelledby="settingsTitle">
+ <div class="settingsBody">
+  <h2 id="settingsTitle">设置</h2>
+  <fieldset><legend>界面外观</legend><div class="themes"><!--THEMES--></div></fieldset>
+  <p id="settingsStatus" role="status"></p>
+ </div>
+ <div class="actions"><button id="settingsAbout">查看作者介绍</button><button class="go" id="settingsClose">完成</button></div>
+</dialog>
