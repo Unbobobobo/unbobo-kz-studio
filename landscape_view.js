@@ -248,5 +248,5 @@ const LandView=(()=>{
   }
   return {draw,dispose}
  }
- return {create}
+ return {create,buffer}
 })();

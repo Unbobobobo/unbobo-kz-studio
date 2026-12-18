@@ -150,15 +150,22 @@ const Advanced=(()=>{
   }
   return validAxes(r,normal(dst))?r:null
  }
- function makeHull(pts,originals,faces,locked,strict){
+ function makeHull(pts,originals,faces,locked,strict,welded=null){
   const out=facets(pts).map(f=>{
    const tri=f.id.map(i=>pts[i]),before=f.id.map(i=>originals[i]);
+   const wi=welded?f.id.indexOf(pts.length-1):-1;
    // Shared input vertices are stronger evidence than similar normals after a rotation.
    let stamp=null,best=-Infinity;
    for(const src of faces){
-    const count=before.filter(p=>Math.abs(dot(src.n,p)-src.d)<.02).length;
+    const onFace=p=>Math.abs(dot(src.n,p)-src.d)<.02;
+    const count=before.filter((p,i)=>i===wi?welded.some(onFace):onFace(p)).length;
     const score=count*3+dot(src.n,f.n);
     if(score>best){stamp=src;best=score}
+   }
+   if(wi>=0){
+    // Different faces can meet the weld at different source texels.
+    const anchors=welded.filter(p=>Math.abs(dot(stamp.n,p)-stamp.d)<.02);
+    if(anchors.length)before[wi]=anchors.find(p=>len(sub(p,tri[wi]))<.001)||K.avg(anchors)
    }
    let axes=stamp.axes;
    if(locked&&before.some((p,j)=>len(sub(p,tri[j]))>.00001))axes=fitAnchors(axes,before,tri)||axes;
@@ -179,6 +186,21 @@ const Advanced=(()=>{
   const pts=prev.map((p,j)=>moved.has(j)?fn(p.slice(),j):p);
   if(pts.some((p,j)=>pts.some((q,k)=>k<j&&len(sub(p,q))<.05)))fail('两个顶点重合，请保留间距。');
   return makeHull(pts,prev,it.g.fs,locked,true)
+ }
+ function weld(it,ids,target=null,locked=api.uvLock){
+  if(!it||it.point||!Array.isArray(ids))fail('请选择一个实体固体，再勾选至少两个顶点。');
+  const prev=E.vertices(it.g),pick=new Set(ids);
+  if(prev.length>96)fail('此物体超过 96 个顶点，请先分块。');
+  if(pick.size<2)fail('焊接至少需要两个不同的顶点。');
+  if([...pick].some(i=>!Number.isInteger(i)||i<0||i>=prev.length))fail('顶点编号无效，请重新选择。');
+  if(target!==null&&!pick.has(target))fail('请选择已勾选的顶点作为焊接位置。');
+  const sources=[...pick].map(i=>prev[i]),retained=prev.filter((_,i)=>!pick.has(i));
+  if(retained.length<3)fail('焊接后至少需要四个不共面的顶点，请少选几个。');
+  const dest=target===null?K.avg(sources):prev[target];
+  if(retained.some(p=>len(sub(p,dest))<.05))fail('焊接位置与未选顶点重合，请调整所选顶点。');
+  const pts=[...retained,dest];
+  const rows=makeHull(pts,pts,it.g.fs,locked,true,sources);
+  return {rows,dest,count:pts.length}
  }
  function volume(g){
   let sum=0;const inside=K.avg(E.vertices(g));
@@ -271,6 +293,6 @@ const Advanced=(()=>{
   }
   return {count,jobs}
  }
- const api={matrix,affine,cut,applyCuts,merge,applyMerge,vertices,volume,uv,fitFace,wrapAxes,scaleTexture,validAxes,textures,uvLock:true};
+ const api={matrix,affine,cut,applyCuts,merge,applyMerge,vertices,weld,volume,uv,fitFace,wrapAxes,scaleTexture,validAxes,textures,uvLock:true};
  return api
 })();

@@ -1,7 +1,9 @@
 listen('geometry',()=>{
  popup('几何工具','对当前选区操作，所有几何修改可通过 Ctrl+Z 撤销。',[['关闭']],[wrap10(
   cmd10('变换选区','任意角旋转、镜像、倾斜、缩放及自定中心',SolidUI.transform),
-  cmd10('切割设置','按画线方向留左、留右，或同时保留两侧',SolidUI.cutOptions,'C'),
+  cmd10('切割设置','拖线预览并微调，切换保留侧，按 Enter 应用',SolidUI.cutOptions,'C'),
+  cmd10('批量 CSG 挖孔','用一块凸固体给其他选中固体挖孔，预览后确认',CarveUI.open),
+  cmd10('顶点焊接','选中一个固体，合并两个或多个顶点',Vertex107UI.weld,'Ctrl+Alt+W'),
   cmd10('多顶点编辑','精确移动、旋转与缩放，自动重建非共面表面',SolidUI.vertices,'X'),
   cmd10('凸包合并','合并同一实体内的凸体，先检查填补的空间',SolidUI.merge),
   cmd10('组合建造','用多行描述一次生成岩壁、拱门、台阶和跳台',layoutEditor)

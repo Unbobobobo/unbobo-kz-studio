@@ -14,7 +14,7 @@ const Refine=(()=>{
  const profiles={'山峰':'peak','山脊':'ridge','丘陵':'hills','台地':'mesa','平顶山':'mesa','山谷':'valley','峡谷':'valley',
   '层状岩壁':'layered','分层岩壁':'layered','碎裂岩壁':'broken','破碎岩壁':'broken'};
  const dirs={'左':'-X','右':'+X','前':'+Y','后':'-Y'};
- const subject=/^(?:它们|它|这些|这组|这1组|这批|这个|当前|上次|刚才|刚刚|上1个|上1组|上组|原来|选中|选区|所选|预览中|已有|生成的|做的|的)*(?:层状岩壁|碎裂岩壁|破碎岩壁|分层岩壁|岩壁|岩墙|山壁|石壁|墙体|墙壁|墙|山体|地形|山峰|山脊|丘陵|平顶山|台地|峡谷|山谷|拱门|台阶|阶梯|楼梯|跳台|平台|跳板|板子|构件|普通固体|固体|物体|预览|方案)?(?:的)?/;
+ const subject=/^(?:它们|它|这些|这几[块个]|这组|这1组|这批|这个|当前|上次|刚才|刚刚|上1个|上1组|上组|原来|所选中|已选中|选中|选区|所选|预览中|已有|生成的|做的|的)*(?:层状岩壁|碎裂岩壁|破碎岩壁|分层岩壁|岩壁|岩墙|山壁|石壁|墙体|墙壁|墙|山体|地形|山峰|山脊|丘陵|平顶山|台地|峡谷|山谷|拱门|台阶|阶梯|楼梯|跳台|平台|跳板|板子|构件|普通固体|固体|物体|预览|方案)?(?:的)?/;
  const fields=[
   ['air',/^(?:上方净空|垂直净空|净空高度|净空|保护高度|上方预留)/],
   ['clearance',/^(?:水平预留|预留(?:距离|空间|间距)?|退让距离)/],
@@ -24,10 +24,18 @@ const Refine=(()=>{
   ['seed',/^(?:随机种子|种子)/],['width',/^(?:外框宽|台宽|板宽|总宽|宽度?)/],
   ['depth',/^(?:进深|踏步深|深度?)/],['height',/^(?:外框高|总高|高度?)/],['thickness',/^(?:基厚|板厚|厚度?)/]
  ];
+ // These operations have a single local interpretation, including when entered
+ // in the main prompt with an online planning engine selected.
+ function selectionRequest(text){
+  const s=String(text??'').normalize('NFKC').replace(/\s+/g,'');
+  return /复制|挖空|掏空|(?:顶面|顶部|上表面).*(?:对齐|齐平)|(?:对齐|齐平).*(?:顶面|顶部|上表面)/.test(s)||
+   /(?:加厚|增厚|变厚|减薄|变薄)/.test(s)&&!/生成|新建|建造|创建|放置/.test(s)
+ }
  function requested(text){
   const s=String(text??'').normalize('NFKC').replace(/\s+/g,'')
    .replace(/第[零〇一二两三四五六七八九十百千\d]+(?:跳|台|块)?(?:后|处)?(?:向)?[左右]转/g,'');
   if(!s)return false;
+  if(selectionRequest(s))return true;
   if(/^(?:(?:只|仅)(?:改|选|要)?|先改)?(?:左侧|右侧|前方|后方|全部|两侧)(?:的?岩壁)?[。！!]*$/.test(s))return true;
   if(/修改|调到|调成|改[成到为回]|换[成为到]|变[成为]|移动(?!板|台)|平移|挪|移到|[上下左右前后]移|移除|删除|删掉|去掉|复制|缩放|旋转|翻转|拉伸|改一下|只改|压低|下压|调整为|放到|移至|保持(?:其[它他]|别的)|第[零〇一二两三四五六七八九十百千\d]+|换.{0,6}种子|再(?:往|向|加|减|多|少|升|降|抬|调|宽|窄|厚|薄|高|矮|低|深|浅|大|小)|加[高宽厚深](?!山)|增[加宽厚]|拉大|调低|提高|减[少小薄]|调[高低宽窄大小]|缩[短小窄]|扩大|变[宽窄高低厚薄深浅]|[高低矮宽窄厚薄深浅大少小]一?点/.test(s))return true;
   if(/^(?:请|帮我|给我|把|将|只把|只将|仅把|仅将|仅改|调整|全部|整体|全都|所有|上次|刚才|刚刚|这些|这组|这个|再|继续|换|改|加(?=(?:上)?[零〇一二两三四五六七八九十百千\d]+(?:个|级|阶|跳|台|块|步|$))|减少|减|往[上下]|向[上下]|抬高|抬升|升高|降低|下降|下调|上调|调低|调高|放低)/.test(s.replace(/^(?:请|帮我|给我)+/,'')))return true;
@@ -43,7 +51,7 @@ const Refine=(()=>{
    .replace(/(\d)\s+(?=\d)/g,'$1,').replace(/\s+/g,'')
    .replace(/一点(?:点|儿)?|一些/g,'点').replace(/两(?=[侧边])/g,'双')
    .replace(/[零〇一二两三四五六七八九十百千万]+/g,n=>Wish.normalize(n))
-   .replace(/双边/g,'双侧').replace(/负(?=\d)/g,'-').replace(/正(?=\d)/g,'+')
+   .replace(/统1/g,'统一').replace(/双边/g,'双侧').replace(/负(?=\d)/g,'-').replace(/正(?=\d)/g,'+')
    .replace(/(?:吧|就好|即可)(?=[。!]*$)/,'')
    .replace(/(?:保持)?(?:其[他它]|别的|剩下的)(?:的)?(?:部分|参数|地方|位置|尺寸|内容|跳台|台阶|岩壁)?(?:保持)?(?:不变|不动|原样|照旧|别动|不用改)/g,',')
  }
@@ -51,8 +59,8 @@ const Refine=(()=>{
   if(!requested(text))return null;
   if(String(text).length>1600||/[@;；\n]/.test(text))fail('一次只修改一组预览，请将多行、分号和 @ 偏移拆开。');
   let s=normalize(text);
-  if(/删除|删掉|移除|去掉|清空|销毁|撤销|挖孔|切割|复制|旋转|翻转|缩放/.test(s))
-   fail('追改不支持删除、复制、切割或旋转。请使用编辑工具，或直接指定要修改的尺寸和位置。');
+  if(/删除|删掉|移除|去掉|清空|销毁|撤销|挖孔|切割|旋转|翻转|缩放/.test(s))
+   fail('追改不支持删除、切割或旋转。请使用对应的编辑工具。');
   const cmd={target:'all',explicitTarget:false,ops:[]};
   let relativeWord=false;
   const trim=()=>{s=s.replace(/^(?:[,、。!！:]|请|帮我|给我|给|让|稍微|更(?=[高矮宽窄厚薄深浅低])|只把|只将|只改|仅将|仅把|仅改|只选|仅选|先改|只要|仅要|只(?=第|左侧|右侧|前方|后方)|把|将|修改|调整(?!到|为)|继续|之后|后(?=向|往|再)|然后|同时|并且|并|再|都|1起|也|的|和|且|就|1下)+/,word=>{if(word.includes('再'))relativeWord=true;return ''})};
@@ -66,7 +74,7 @@ const Refine=(()=>{
    s=s.slice(m[0].length);cmd.explicitTarget=true;
    if(/^第/.test(m[0])){
     const first=+m[1],last=m[2]===undefined?first:+m[2];
-    if(first<1||last>40||first>last)fail('跳台或台阶编号应在 1 到 40 之间，起始编号不能大于结束编号。');
+    if(first<1||last>256||first>last)fail('编号应在 1 到 256 之间，起始编号不能大于结束编号。');
     cmd.target='indices';cmd.indices=Array.from({length:last-first+1},(_,i)=>first+i)
    }else cmd.target=sides[m[1]]&&sides[m[1]]!=='both'?sides[m[1]]:'all';
    trim()
@@ -75,6 +83,35 @@ const Refine=(()=>{
   if(/^(?:整体|整组|全部|全都)/.test(s)){
    if(cmd.explicitTarget&&/^(?:全部|全都)/.test(s))fail('本句有多个修改范围，请只指定一个目标。');
    cmd.explicitTarget=true;s=s.slice(2);trim()
+  }
+  // Consume the complete instruction so an incomplete axis, conflicting spacing,
+  // or a second operation can never silently turn into a destructive first one.
+  const action=s.replace(/[,、。!]+$/,'');
+  if(/复制/.test(action)){
+   const copy=action.match(/^(?:沿着?|往|朝|向)?([+\-正负]?)([XYZ])轴?(正向|负向|正方向|负方向|方向)?[,、]?(?:等距)?复制(?:出)?(\d+)(?:个|份|组|次|块)?(?:副本)?[,、]?(间隔|间距|中心距|步距|净距|净间距)(?:为|=|:)?(\d+)(?:个?单位|u)?$/i);
+   if(!copy)fail('请写明轴向、份数和距离，例如“沿 X 轴等距复制 8 个，间隔 128”。间隔指步距，留出空隙请写“净距”。');
+   const [,prefix,axis,suffix,n,kind,d]=copy;
+   if(prefix&&suffix&&suffix!=='方向')fail('请只指定一个复制方向，例如“沿 -Y 轴复制 2 份，净距 64”。');
+   const gap=kind.startsWith('净');
+   if(+n<1||+n>40)fail('每次可新增 1 到 40 份副本，原件保留。');
+   if(+d<(gap?0:1)||+d>8190)fail(gap?'净距应为 0 到 8190 u。':'步距应为 1 到 8190 u。');
+   return {...cmd,selectionOp:{kind:'copy',axis:'XYZ'.indexOf(axis.toUpperCase()),sign:/[-负]/.test(prefix+(suffix||''))?-1:1,count:+n,gap,value:+d}}
+  }
+  if(/挖空|掏空/.test(action)){
+   const hole=action.match(/^(?:向内|往内|内部)?(?:挖空|掏空)[,、]?(?:保留)?(?:壁厚|墙厚|厚度|厚)?(?:为|=|:)?(\d+)(?:个?单位|u)?$/i);
+   if(!hole||+hole[1]<1||+hole[1]>4095)fail('请指定向内挖空的正整数壁厚，例如“向内挖空，壁厚 16”。');
+   return {...cmd,selectionOp:{kind:'hollow',value:+hole[1]}}
+  }
+  if(/对齐|齐平/.test(action)&&/顶面|顶部|上表面/.test(action)){
+   const top=action.match(/^(?:(?:统一)?(?:顶面|顶部|上表面)(?:高度)?(?:统一|全部)?(?:对齐|齐平)|(?:统一)?(?:对齐|齐平)(?:顶面|顶部|上表面))(?:到|至|为)?(?:(?:以)?(最高|最低|第\d+)(?:的)?(?:块|个|号)?(?:的)?(?:顶面|顶部|上表面)?(?:为准)?|(?:Z(?:坐标)?[=:]?)?([+\-]?\d+)(?:个?单位|u)?)?$/i);
+   if(!top||/(?:到|至|为)$/.test(action))fail('请写“顶面统一对齐”“顶面对齐到最高”或“顶面对齐到 Z=128”。默认按目标范围内的第一个对齐。');
+   if(top[2]!=null&&Math.abs(+top[2])>4095)fail('顶面 Z 坐标应在 ±4095 u 以内。');
+   const ref=top[1]?.startsWith('第')?+top[1].slice(1):top[1];
+   return {...cmd,selectionOp:{kind:'align',ref:ref??'first',value:top[2]!=null?+top[2]:undefined}}
+  }
+  const holdTop=/(?:保持)?(?:顶部|顶面|上表面)(?:的)?(?:高度|位置|标高)?(?:保持)?(?:不变|不动|固定)/;
+  if(holdTop.test(s)){
+   s=s.replace(holdTop,',');trim();cmd.holdTop=true
   }
   function add(key,mode,value){
    if(typeof value==='number'&&!Number.isSafeInteger(value))fail(labels[key]+'请使用整数。');
@@ -130,6 +167,7 @@ const Refine=(()=>{
    }
    relativeWord=false;trim()
   }
+  if(cmd.holdTop&&(cmd.ops.length!==1||cmd.ops[0].key!=='thickness'))fail('固定顶部时请单独指定厚度，例如“加厚 16，保持顶部高度不变”。');
   if(!cmd.ops.length&&m&&cmd.explicitTarget)return {...cmd,scopeOnly:true};
   if(!cmd.ops.length)fail('请说明需要修改的内容，例如“再高一点，其他不变”。');
   return cmd
@@ -196,5 +234,5 @@ const Refine=(()=>{
   }
   return {spec,opts}
  }
- return {requested,read,change}
+ return {requested,selectionRequest,read,change}
 })();

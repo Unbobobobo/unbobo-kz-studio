@@ -76,6 +76,43 @@ const Diagnostics=(()=>{
   if(!segments)throw Error(isLeak?'轨迹中没有可连接的点。':'文件中没有可显示的面。');
   return {kind,records,segments,batches,clipped,leak:isLeak,lines:Float32Array.from(lines),bounds:{lo,hi,size:hi.map((x,j)=>x-lo[j]),center:lo.map((x,j)=>(x+hi[j])/2)}}
  }
- return {parse}
+ // Read-only checks over the computed convex faces. Plane order, texture names
+ // and UV changes must not hide duplicate geometry belonging to the same owner.
+ function geometry(items,limit=80){
+  const seen=new Map(),issues=[];
+  const point=p=>p.length===3&&p.every(Number.isFinite);
+  const key=p=>p.map(x=>Math.round(x*1e5)).join(',');
+  for(const {g,id,ei,point:isPoint} of items){
+   if(issues.length>=limit)break;
+   if(isPoint)continue;
+   const warn=(why,fix)=>{if(issues.length<limit)issues.push({why,fix,id})};
+   if(!point(g.lo)||!point(g.hi)||g.fs.length<4||g.fs.some(f=>!point(f.n)||!Number.isFinite(f.d)||f.poly.length<3||!f.poly.every(point))){
+    warn('存在无效或冗余平面','请检查切割线是否贴边，移开重合顶点，或重新构建这块固体。');continue
+   }
+   const planes=g.fs.map(f=>key([...f.n,f.d])).sort();
+   if(planes.some((v,j)=>j&&v===planes[j-1])){
+    warn('一个固体内存在重复平面','请检查顶点和切割结果，移除重复面或重新构建固体。');continue
+   }
+   const signature=ei+'|'+planes.join('|'),prior=seen.get(signature);
+   if(prior!=null)warn('与固体 #'+(prior+1)+' 完全重合','对照两个对象的材质与分组，确认是否需要移开或删除重复的固体。');
+   else seen.set(signature,id);
+   if([...g.lo,...g.hi].some(x=>Math.abs(x)>4095.01))warn('固体超出编辑边界','请将整个固体移回 ±4095 u 以内。');
+   let shortest=Infinity,badArea=false;
+   for(const f of g.fs){
+    let area=0;
+    for(let j=0;j<f.poly.length;j++){
+     const a=f.poly[j],b=f.poly[(j+1)%f.poly.length];
+     shortest=Math.min(shortest,Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]));
+     const [x,y,z]=f.n;
+     area+=x*(a[1]*b[2]-a[2]*b[1])+y*(a[2]*b[0]-a[0]*b[2])+z*(a[0]*b[1]-a[1]*b[0])
+    }
+    if(Math.abs(area)<.0001)badArea=true
+   }
+   if(badArea)warn('有面退化成线或点','请加大相邻顶点的距离，或换个位置切割。');
+   else if(shortest<.1)warn('固体含极短边（'+(+shortest.toFixed(4))+' u）','边长小于 0.1 u，建议放大检查切口和焊接位置。细节有意保留时请用 BSP 编译复核。')
+  }
+  return issues
+ }
+ return {parse,geometry}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Diagnostics;

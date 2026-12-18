@@ -21,7 +21,7 @@ const texNames=()=>Array.from(new Set([...custom.keys(),...baseLib.keys()])),use
 function snapState(){return {meta:sceneMeta,doc:doc.map(e=>({kv:{...e.kv},solids:e.solids.slice()})),file,ids:selIds.slice(),fi,mat,custom:new Map(custom)}}
 function loadState(x){doc=x.doc;file=x.file;selIds=x.ids;fi=x.fi;mat=x.mat;custom=x.custom;items=B.flatten(doc);sceneBounds=B.bounds(items);setSceneMeta(x.meta);}
 let planRevision=0;
-function cleanPlan(){b('visionAdjust').hidden=true;planRevision++;pending=null;SpaceUI.clear();LandUI.clear();RefineUI.clear();b('spaceAdjust').hidden=true;b('planinfo').hidden=true;b('accept').hidden=true;b('planRoute').hidden=true}
+function cleanPlan(){Cut107.clear();b('visionAdjust').hidden=true;planRevision++;pending=null;SpaceUI.clear();LandUI.clear();RefineUI.clear();b('spaceAdjust').hidden=true;b('planinfo').hidden=true;b('accept').hidden=true;b('planRoute').hidden=true}
 function edit(fn,notice,fit=false,after){
  let prev=snapState(),track=startSceneEdit(),iso=isolated?.map(id=>items[id]?.e);try{fn();items=B.flatten(doc);sceneBounds=B.bounds(items);
  if(items.length>45000)bad('对象过多，已还原。');
@@ -32,12 +32,13 @@ function edit(fn,notice,fit=false,after){
 }
 function travel2(back){let a=back?history:next,c=back?next:history;if(!a.length)return;let s=a.pop(),fit=s.file!==file;c.push(snapState());isolated=null;loadState(s);revision++;dirty=true;Backup.changed('edit');JumpView.clear();BuildView.clear();cleanPlan();drag=poly=inspection=null;refreshAll(fit);msg(back?'已撤销上一步。':'已重做。')}
 listen('undo',()=>travel2(true));listen('redo',()=>travel2(false));
-function setMode2(k){mode=k;poly=drag=null;q('[data-mode]').forEach(n=>n.classList.toggle('active',n.dataset.mode===k));b('point').hidden=k!=='point';b('thickLabel').hidden=k==='point';
- msg(({vertex:'拖动紫点编辑顶点。重叠点默认一起移动，按 Alt 拖动高坐标点，按 Shift 拖动低坐标点。',hole:'在所选物体上拖出矩形，沿当前视图方向贯穿挖孔。',select:'拖动可移动物体，Shift 多选，右键平移，滚轮缩放。',block:'在三视图中拖出矩形。起面和厚度控制垂直于画面的第三轴。',poly:'单击描出轮廓，按 Enter 闭合并挤出。Backspace 回退一个点，Esc 取消。',cut:'拖线批量切割。Shift 留左，Alt 留右，也可在「切割设置」里固定保留侧。',point:'选择实体种类，单击视图放置，第三轴使用起面值。'})[k]);
+function setMode2(k){Cut107.clear();mode=k;poly=drag=null;q('[data-mode]').forEach(n=>n.classList.toggle('active',n.dataset.mode===k));b('point').hidden=k!=='point';b('thickLabel').hidden=k==='point';
+ msg(({vertex:'紫色圆点拖顶点，橙色方块拖整边。多选联动共用顶点。Alt 取高层，Shift 取低层。',hole:'在所选物体上拖出矩形，沿当前视图方向贯穿挖孔。',select:'拖动可移动物体，Shift 多选，右键平移，滚轮缩放。',block:'在三视图中拖出矩形。起面和厚度控制垂直于画面的第三轴。',poly:'单击描出轮廓，按 Enter 闭合并挤出。Backspace 回退一个点，Esc 取消。',cut:'拖线预览，拖端点微调。C 切换保留侧，Enter 应用，Esc 取消。',point:'选择实体种类，单击视图放置，第三轴使用起面值。'})[k]);
  views.forEach(v=>v.c.style.cursor=k==='select'?'default':'crosshair');draw()
 }
 q('[data-mode]').forEach(n=>n.onclick=()=>setMode2(n.dataset.mode));
 function choose(id,add=false,face=-1){
+ Cut107.clear();
  if(id!=null&&!visibleItem(items[id]))return;
  if(id!=null&&sceneGroup(id).length>1&&face<0&&!ignoreGroups){const set=sceneGroup(id);selIds=!add?set:set.every(n=>selIds.includes(n))?selIds.filter(n=>!set.includes(n)):[...new Set([...selIds,...set])]}else if(id==null){if(!add)selIds=[]}else if(add){selIds=selIds.includes(id)?selIds.filter(x=>x!==id):selIds.concat(id)}else selIds=[id];
  fi=selIds.length===1?face:-1;
@@ -139,31 +140,11 @@ function formFor(e,txt){
 }
 function oneBrush(){let a=selected();if(a.length!==1||a[0].point)bad('请先选中一个 Brush。');return a[0]}
 function pieces(it,rows){rows.forEach(row=>inheritTags(row,it.lines));it.e.solids.splice(it.bi,1,...rows);selIds=pickFrom(rows);fi=-1}
-function vertexHandles(v){
- if(mode!=='vertex'||selIds.length!==1||selected()[0].point)return [];
- let it=selected()[0],pts=E.vertices(it.g),a=[];for(let [j,p] of pts.entries()){
- let q=[p[v.ax[0]],p[v.ax[1]]],h=a.find(h=>Math.hypot(...S.sub(q,h.pos))<.02);
- if(h)h.ids.push(j);else a.push({ids:[j],pos:q,xy:xy(v,q)})
- }return a
-}
-function vertexStart(e,v,p,d){
- let a=vertexHandles(v),h=a.find(h=>Math.hypot(...S.sub(h.xy,p))<9);if(!h)bad('请拖动紫色顶点。按住 Alt 可单独拖动重叠点中靠前的一个。');
- let it=oneBrush(),pts=E.vertices(it.g),ids=h.ids.slice().sort((a,b)=>pts[b][v.ax[2]]-pts[a][v.ax[2]]);
- if(e.altKey)ids=[ids[0]];if(e.shiftKey)ids=[ids.at(-1)];drag={...d,type:'vertex',ids,it,from:h.pos}
-}
 const editorColors={
  dark:{vertex:'#bd9deb',vertexEdge:'#2e2142',vertexLine:'#ffc687',vertexTip:'#ffce8a',axisX:'#73474c',axisY:'#28645a',gridMajor:'#263344',gridMinor:'#192431',label:'#576b80',ghost:'#c5a0ff',selected:'#80ffcf',lamp:'#ffd18b',point:'#89b8fb',trigger:'#a581c5',shell:'#517086',entity:'#f2b67b',rock:'#688d9d',pad:'#e1b574',brush:'#7db5cf',corner:'#74edc5',size:'#b1f8da',measure:'#ffc26a',measureTip:'#ffd188',handle:'#12252b',handleEdge:'#8dffdb',resize:'#e9b1ff',cut:'#ff997c',draw:'#73ebc6',fill:'#6ce5bf24',tip:'#87ffdb'},
  light:{vertex:'#8651bb',vertexEdge:'#4c256b',vertexLine:'#a9550b',vertexTip:'#b6640d',axisX:'#c27c79',axisY:'#60a78e',gridMajor:'#c8d9e3',gridMinor:'#e1eaf0',label:'#5e7586',ghost:'#8242b9',selected:'#007858',lamp:'#b56000',point:'#2969ba',trigger:'#764da5',shell:'#8ba1b1',entity:'#a85713',rock:'#55798b',pad:'#975409',brush:'#396986',corner:'#017758',size:'#005742',measure:'#994e0a',measureTip:'#b45804',handle:'#f7fffc',handleEdge:'#007656',resize:'#8538ae',cut:'#bf402d',draw:'#08745c',fill:'#00785924',tip:'#006b51'}
 };
-function vertexDraw(v,ctx){
- const pal=uksLightCanvas()?editorColors.light:editorColors.dark;
- for(let h of vertexHandles(v)){let [x,y]=h.xy;ctx.fillStyle=pal.vertex;ctx.strokeStyle=pal.vertexEdge;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.stroke()}
- if(drag?.type==='vertex'&&drag.v===v){let [x,y]=xy(v,drag.from),[X,Y]=xy(v,drag.b);ctx.strokeStyle=pal.vertexLine;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke();ctx.fillStyle=pal.vertexTip;ctx.fillRect(X-4,Y-4,8,8)}
-}
 listen('hollow',()=>{let i=oneBrush(),[lab,f]=field('向内壁厚 / u',16);popup('实体挖空','保留外轮廓，把内部挖空。生成的每一片内壁都可继续编辑。',[['取消'],['向内挖空',()=>{let r=E.hollow(i,+f.value,mat);edit(()=>pieces(i,r),'已挖空，生成 '+r.length+' 块内壁。')}]],[lab])});
-listen('csg',()=>{let a=selected();if(a.length!==2||a.some(i=>i.point))bad('先选要挖的物体，再按 Shift 选切刀。矩形门窗也可直接用「挖孔」。');
- let [it,tool]=a;let r=E.subtract(it,tool,mat);
- popup('CSG 相减','从 #'+(it.id+1)+' 减去 #'+(tool.id+1)+' 的重叠部分，预计生成 '+r.length+' 个凸体。',[['取消'],['保留切刀',()=>edit(()=>pieces(it,r),'已完成相减，切刀仍在原位。')],['移除切刀',()=>edit(()=>{pieces(it,r);removeItems([tool]);selIds=pickFrom(r)},'已挖孔并移除切刀。')]])});
 listen('sky',()=>{let [lab,f]=field('天空盒名 · skyname',doc[0].kv.skyname||'desert','text'),[lab2,z]=field('天顶高出场景 / u',384);
  let a=selected();let actions=[['取消']];const validate=()=>{if(!/^[A-Za-z0-9_-]{1,32}$/.test(f.value))bad('天空盒名只填文件名前缀，不需要路径或后缀。')};
  if(a.length&&a.every(i=>i.ei===0))actions.push(['所选改为天空墙',()=>{validate();edit(()=>{B.paint(a,'SKY');doc[0].kv.skyname=f.value},'所选世界 Brush 已设为 SKY。')}]);
@@ -184,19 +165,19 @@ function audit(){
  if(!doc.some(e=>e.kv.classname==='func_button'&&/start/i.test(e.kv.target||'')))add('未发现常用起点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_start。');
  if(!doc.some(e=>e.kv.classname==='func_button'&&/stop|end|off/i.test(e.kv.target||'')))add('未发现常用终点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_off。');
  let names=new Set(doc.map(e=>e.kv.targetname).filter(Boolean));
+ issues.push(...Diagnostics.geometry(items,80-issues.length));
  for(let i of items){if(issues.length>=80)break;let k=i.e.kv,g=i.g;
   if(i.cls==='trigger_teleport'&&!names.has(k.target))add('传送区找不到目标','检查 target 和落点的 targetname 是否相同。',i.id);
   if(i.cls==='func_door'&&k.lip!==undefined&&+k.lip===0)add('移动块的 lip 为零','检查复位后是否有贴图闪烁，可先尝试 4。',i.id);
   if(i.point&&i.cls==='info_player_start'&&items.some(t=>!t.ei&&t.g.fs.every(f=>vec.dot(g.center,f.n)<f.d-.01)))add('出生点位于世界物体内部','移到可站立的地面上方，检查头顶空间。',i.id);
-  if(!i.point&&g.fs.some(f=>f.poly.length<3))add('有无效或冗余平面','重新切割或重建这块几何。',i.id);
   if(!i.point&&g.fs.some(f=>f.tex==='SKY')&&g.fs.some(f=>f.tex!=='SKY'))add('天空与普通贴图混用','整块改为 SKY，避免编译时出现混合内容。',i.id);
   if(!i.point&&g.fs.some(f=>Math.abs(vec.dot(f.n,vec.cross(f.axes.slice(0,3),f.axes.slice(4,7))))<.00001))add('贴图轴与表面方向冲突','检查该面的 UV 或重新切割。',i.id);
  }
- return issues
+ return issues.slice(0,80)
 }
 listen('check',()=>{let issues=audit(),list=el('div');list.style.cssText='display:grid;gap:8px;max-height:52vh;overflow:auto';
  for(let x of issues){let line=el('div',null,'auditline');line.append(el('b',x.why),el('div',x.fix,'note'));if(x.id!=null){let jump=el('button','定位 #'+(x.id+1));jump.onclick=()=>{if(hiddenItems.has(x.id)){b('error').textContent='对象在隐藏组中。请到“分组管理”显示对应组再定位。';return}b('modal').close();isolated=null;choose(x.id);b('focus').click()};line.append(jump)}list.append(line)}
- popup('地图检查 · '+issues.length+' 项提醒',issues.length?'点击定位可选中相关对象。投稿建议不阻止试编译。漏光和密封性以 BSP 编译日志为准。':'基础项目未发现异常。仍需编译检查泄漏并在游戏中试跳。',[['关闭']],[list])});
+ popup('地图检查 · '+issues.length+' 项提醒',issues.length?(issues.length>=80?'本次最多显示 80 项，修正后请再次检查。':'')+'点击定位可选中相关对象。投稿建议不阻止试编译。漏光和密封性以 BSP 编译日志为准。':'基础项目未发现异常。仍需编译检查泄漏并在游戏中试跳。',[['关闭']],[list])});
 
 listen('props',()=>{
  let a=selected(),e=a[0]?.e||doc[0],w=e===doc[0],txt=el('textarea');txt.style.height='168px';
@@ -289,10 +270,10 @@ function plan2(v){
  if(pending){for(let it of pending.items)display(it,false,true);SpaceUI.draw(v,ctx,pending);RefineUI.draw(v,ctx,pending)}
  if(drag?.type==='move'&&drag.delta)for(let it of selected())display(it,false,true,[drag.delta[u],drag.delta[y]]);
  vertexDraw(v,ctx);let line,closed=false;
- if(drag?.v===v){let [x,y]=drag.a,[X,Y]=drag.b;if(['block','hole'].includes(drag.type)){line=[[x,y],[X,y],[X,Y],[x,Y]];closed=true}else if(drag.type==='cut')line=[[x,y],[X,Y]]}
+ if(drag?.v===v){let [x,y]=drag.a,[X,Y]=drag.b;if(['block','hole'].includes(drag.type)){line=[[x,y],[X,y],[X,Y],[x,Y]];closed=true}}
  if(poly?.v===v)line=poly.pts.concat([poly.cursor||poly.pts.at(-1)]);
  if(line){ctx.lineWidth=2;ctx.strokeStyle=mode==='cut'?pal.cut:pal.draw;ctx.fillStyle=pal.fill;path(line,closed);if(closed)ctx.fill();ctx.stroke();ctx.fillStyle=pal.tip;for(let p of line){let [x,y]=xy(v,p);ctx.fillRect(x-2,y-2,4,4)}}
- BuildView.draw(v,ctx);JumpView.draw(v,ctx);drawPaths(v,ctx);v.hint.textContent='每格 '+step+' u'
+ BuildView.draw(v,ctx);JumpView.draw(v,ctx);drawPaths(v,ctx);Cut107.draw2(v,ctx);v.hint.textContent='每格 '+step+' u'
 }
 function draw(){views.forEach(plan2)}
 function fit2(box=sceneBounds,focus=false){for(let v of views){let [u,y]=v.ax;v.x=box.center[u];v.y=box.center[y];v.z=ct(Math.min((v.w-60)/Math.max(box.size[u]+(focus?160:0),32),(v.h-74)/Math.max(box.size[y]+(focus?160:0),32)),.01,6)}draw()}
@@ -311,6 +292,8 @@ function dragPaint(v){
 function releasePlane(){
  const d=drag;drag=null;
  if(!d)return;
+ if(d.type==='cut')Cut107.release(d);
+ if(d.type==='vertex'){msg('已结束顶点预览。');highlight()}
  d.v.c.classList.remove('uksPanning');
  if(d.v.c.hasPointerCapture?.(d.pointer))d.v.c.releasePointerCapture(d.pointer);
  draw()
@@ -342,10 +325,13 @@ for(let v of views){let c=v.c;
  if(last&&last[0]===a[0]&&last[1]===a[1])return;
  if(poly.pts.length>=3&&a.every((x,j)=>x===poly.pts[0][j])){closePoly();return}poly.pts.push(a);poly.cursor=a;draw();return}
  if(mode==='cut'&&(!selIds.length||selected().some(i=>i.point)))bad('请选择一个或多个 Brush 后再切割。');
+ if(mode==='cut'){Cut107.start(e,v,p,d);return}
  drag={...d,type:mode}
  });
  c.onpointermove=e=>{if(drag&&drag.pointer!==e.pointerId)return;let p=loc(e,c),a=coord(v,p).map(snap);b('coord').textContent=names[v.ax[0]]+' '+a[0]+'　'+names[v.ax[1]]+' '+a[1];
  if(poly?.v===v){poly.cursor=a;dragPaint(v)}if(!drag||drag.v!==v){if(mode==='select')c.style.cursor=handles(v).some(h=>Math.hypot(...S.sub(p,h.xy))<6)?'nwse-resize':'default';return}drag.b=a;drag.last=p;
+ if(drag.type==='vertex'){Vertex107UI.move(drag,a,p);dragPaint();return}
+ if(drag.type==='cut'){Cut107.move(drag,a,p,e);return}
  if(drag.type==='stretch'){let box=B.bounds(selected());drag.dirs.forEach((dir,k)=>{let j=v.ax[k];if(dir<0)box.lo[j]=Math.min(a[k],box.hi[j]-1);if(dir>0)box.hi[j]=Math.max(a[k],box.lo[j]+1)});drag.box=box;msg('尺寸预览　'+S.sub(box.hi,box.lo).map(round).join(' × ')+' u');dragPaint();return}
  if(drag.type==='pan'){v.x=drag.orig[0]-(p[0]-drag.p[0])/v.z;v.y=drag.orig[1]+(p[1]-drag.p[1])/v.z;dragPaint(v);return}
  if(drag.type==='move'){drag.delta=place(v,[snap((p[0]-drag.p[0])/v.z),snap((drag.p[1]-p[1])/v.z)],0);dragPaint()}else dragPaint(v)};
@@ -356,9 +342,9 @@ for(let v of views){let c=v.c;
  if(d.type==='move'&&d.delta?.some(Boolean))edit(()=>B.move(selected(),d.delta),'已移动 '+selIds.length+' 个对象。');
  if(d.type==='block'){if(x===X||y===Y)bad('请拖出具有宽度和高度的矩形。');let lo=place(v,[Math.min(x,X),Math.min(y,Y)]),size=place(v,[Math.abs(X-x),Math.abs(Y-y)],+b('thick').value);
  edit(()=>{let line=B.fill(doc,lo.concat(size),mat);selIds=pickFrom([line]);fi=-1},'新建 Brush　'+size.join(' × ')+' u')}
- if(d.type==='vertex'&&Math.hypot(...S.sub(d.p,loc(e,c)))>2){let delta=place(v,[X-d.from[0],Y-d.from[1]],0),r=E.vertex(d.it,d.ids,delta);edit(()=>{B.change(d.it,r);fi=-1},'顶点已移动，已重建表面并检查凸性。')}
+ if(d.type==='vertex')Vertex107UI.finish(d,[X,Y],end);
  if(d.type==='hole'){let it=oneBrush(),r=E.hole(it,v.ax,d.a,[X,Y],mat);edit(()=>pieces(it,r),'已贯穿挖孔，生成 '+r.length+' 块几何。');setMode2('select')}
- if(d.type==='cut')SolidUI.cut(v.ax,d.a,[X,Y],e);
+ if(d.type==='cut')Cut107.finish(d,[X,Y],end,e);
  });
  c.onpointercancel=c.onlostpointercapture=e=>{if(drag?.v===v&&drag.pointer===e.pointerId)releasePlane()};c.ondblclick=()=>guard(()=>{if(mode==='poly'&&poly)closePoly()})
 }
@@ -391,7 +377,7 @@ function highlight(){
  let poly=f.poly;poly.forEach((p,k)=>vs.push(...p,...poly[(k+1)%poly.length]));if(ghost||j===fi&&list.length===1)for(let k=1;k<poly.length-1;k++)face.push(...poly[0],...poly[k],...poly[k+1])}}
  if(vs.length)over.add(new T.LineSegments(geom3(vs),new T.LineBasicMaterial({color,depthTest:false,transparent:true,opacity:.94})));
  if(face.length)over.add(new T.Mesh(geom3(face),new T.MeshBasicMaterial({color,transparent:true,opacity:ghost?.24:.4,polygonOffset:true,polygonOffsetUnits:-3,polygonOffsetFactor:-1,depthWrite:false,side:T.DoubleSide})))}
- BuildView.lines(over);outline(selected().filter(i=>!pending?.replacing?.has(i.id)),0x53ffcd,false);if(pending){if(pending.landscape)LandUI.ghost(over,pending);else if(!pending.scope||pending.scope.target==='all')outline(pending.items,0xba91ff,true);
+ Cut107.draw3(over);Vertex107UI.draw3(over);BuildView.lines(over);outline(selected().filter(i=>!pending?.replacing?.has(i.id)),0x53ffcd,false);if(pending){if(pending.landscape)LandUI.ghost(over,pending);else if(!pending.scope||pending.scope.target==='all')outline(pending.items,0xba91ff,true);
  else{
   const active=[],rest=[];pending.items.forEach((it,i)=>(RefineUI.targeted(pending,i)?active:rest).push(it));
   outline(rest,0xa38aca,true);outline(active,0xedd8ff,true)
@@ -586,6 +572,7 @@ async function propose(){
  invalidatePlan();
  const prompt=b('prompt').value.trim(),request=planRevision;
  try{
+  if(RefineUI.fromPrompt(prompt))return;
   if(Refine.requested(prompt)&&/(?:第[\d一二三四五六七八九十两]+(?:个|级|块|到|至)|^(?:再(?:抬|高|宽|压|往|加高|低)|只把|只改|整体抬高|全部抬高|将第|把第))/.test(prompt))
    bad('请先预览构件，再在“继续修改”里输入要求。已有固体可在右侧点“文字修改选区”。');
   if(LandscapeText.requested(prompt)){LandUI.runText(prompt);return}
@@ -618,7 +605,7 @@ b('engine').onchange=()=>{
  invalidatePlan();
  if(b('engine').value!=='online')return;
  if(!AISettings.ready('plan'))return AISettings.open();
- popup('在线建造规划','预览单个构件时，输入的文字将发往 '+AISettings.name('plan')+'，API 费用由你承担。识别为 KZ 路线、地形工坊或空间建造的指令只在本地处理。',[['配置 API',()=>{AISettings.open()}],['知道了']])
+ popup('在线建造规划','预览单个构件时，输入的文字将发往 '+AISettings.name('plan')+'，API 费用由你承担。识别为选区修改、KZ 路线、地形工坊或空间建造的指令只在本地处理。',[['配置 API',()=>{AISettings.open()}],['知道了']])
 };
 listen('planRoute',()=>{
  const prompt=b('prompt').value.trim();
@@ -702,14 +689,16 @@ listen('render',genTex);listen('variation',()=>{b('seed').value=Math.floor(Math.
 listen('twad',()=>{try{let t=textureResult();saveBlob(t.name+'.wad',S.wad([t]))}catch(e){b('tinfo').textContent=e.message}});
 listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm('同名纹理将会更新整张地图。是否继续？'))return;
  edit(()=>{custom.set(t.name,t);mat=t.name;b('search').value=''},'已加入 '+t.name+'，可贴到当前面或所选物体。');b('tiles').scrollTop=0;b('tex').close()}catch(e){b('tinfo').textContent=e.message}});
-listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。C 可批量切割，Shift 留左，Alt 留右。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n纹理工坊　单张制作可送入批量处理。多图支持框选取材、融合拼缝、分类命名和整包 WAD 导出。成套生成共用同一风格，可选本机或图像 API。\n智能建造示例　向右 6 级台阶，每级升 16。\n参考图建造　底栏打开，可离线识别俯视轮廓、红点跳台或灰度高度图。复杂场景可选用自己的视觉 API。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。'));
+listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。C 拖线预览切割，拖端点微调，C 切换保留侧，Enter 确认，Esc 取消。X 拖圆点移动顶点、拖方块移动整边。多选联动共用顶点，Alt 取高层，Shift 取低层。Ctrl+Alt+W 焊接单块顶点。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n纹理工坊　单张制作可送入批量处理。多图支持框选取材、融合拼缝、分类命名和整包 WAD 导出。成套生成共用同一风格，可选本机或图像 API。\n智能建造示例　向右 6 级台阶，每级升 16。\n参考图建造　底栏打开，可离线识别俯视轮廓、红点跳台或灰度高度图。复杂场景可选用自己的视觉 API。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。'));
 document.addEventListener('keydown',e=>{
  if($('bench').hidden||uksModalKey(e))return;
  let k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
  if(drag||orbitPointer!=null){if(k==='escape')cancelGesture();if(mod||k==='escape')e.preventDefault();return}
  if(mod&&k==='s'){e.preventDefault();b('save').click();return}
  if(e.isComposing||e.target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(Cut107.key(e))return;
  if(mod&&k==='g'){e.preventDefault();guard(()=>e.shiftKey?ungroup():newGroup('group'));return}if(!mod&&k==='g'){openGroups();return}if(k==='escape'&&boxMode){toggleBox();return}
+ if(mod&&e.altKey&&k==='w'){e.preventDefault();guard(Vertex107UI.weld);return}
  if(mod){let key=({z:e.shiftKey?'redo':'undo',y:'redo',d:'dup',o:'open',t:'convert'})[k];if(key){e.preventDefault();b(key).click()}return}
  let action=({v:'select',b:'block',p:'poly',c:'cut',e:'point',x:'vertex',h:'hole'})[k];if(action)setMode2(action);
  if(k==='escape'){if(inspection)b('stamp').click();else if(!b('planinfo').hidden)b('cancel').click();else if(poly||mode!=='select')setMode2('select');else if(isMax!==-1)maximize(isMax);else choose(null)}

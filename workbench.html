@@ -122,14 +122,14 @@
 </div>
 <div class="subb rowb">
 <button class="ghost" id="bundo" data-ic="undo" title="撤销 Ctrl+Z"></button><button class="ghost" id="bredo" data-ic="redo" title="重做 Ctrl+Shift+Z"></button><i class="vr"></i>
-<button class="ghost active" data-mode="select" data-ic="cursor">选择<small>V</small></button><button class="ghost" data-mode="block" data-ic="box">方块<small>B</small></button><button class="ghost" data-mode="poly" data-ic="poly">轮廓<small>P</small></button><button class="ghost" data-mode="cut" data-ic="cut">切割<small>C</small></button><button class="ghost" data-mode="vertex" title="顶点编辑 X">顶点<small>X</small></button><button class="ghost" data-mode="hole" title="贯穿矩形挖孔 H">挖孔<small>H</small></button><button class="ghost" data-mode="point" data-ic="pin">实体<small>E</small></button>
+<button class="ghost active" data-mode="select" data-ic="cursor">选择<small>V</small></button><button class="ghost" data-mode="block" data-ic="box">方块<small>B</small></button><button class="ghost" data-mode="poly" data-ic="poly">轮廓<small>P</small></button><button class="ghost" data-mode="cut" data-ic="cut" title="C 拖线预览与切换保留侧，Enter 应用">切割<small>C</small></button><button class="ghost" data-mode="vertex" title="顶点与整边编辑 X · 多选可联动共用顶点">顶点<small>X</small></button><button class="ghost" data-mode="hole" title="贯穿矩形挖孔 H">挖孔<small>H</small></button><button class="ghost" data-mode="point" data-ic="pin">实体<small>E</small></button>
 <i class="vr"></i><label>网格<select id="bsnap"><option>1</option><option>2</option><option>4</option><option>8</option><option selected>16</option><option>32</option><option>64</option><option>128</option></select></label>
 <label title="俯视图为 Z，正视图为 Y，侧视图为 X">起面<input type="number" id="blevel" value="0"></label><label id="bthickLabel">厚度<input id="bthick" type="number" min="1" value="32"></label>
 <select id="bpoint" hidden><option>light</option><option>info_player_start</option><option>info_teleport_destination</option><option>info_target</option><option>ambient_generic</option><option>env_glow</option></select>
 <span class="spc"></span><button id="bisolate" class="ghost" title="只看选区 / 恢复全部　I">隔离</button><button id="bfit" class="ghost" data-ic="fit" title="适配全部视图 · A">全图</button><button id="broom" class="ghost" data-ic="room" title="包围当前场景，缺少时添加出生点和灯光">加外壳</button><button id="bhelp" class="ghost" data-ic="help" title="操作帮助"></button>
 </div>
 <div class="commandBar rowb" aria-label="编辑工具">
-<button class="ghost" id="bgeometry" title="切割保留侧、任意角旋转、镜像、倾斜、合并与多顶点编辑">几何工具 <span>⌄</span></button>
+<button class="ghost" id="bgeometry" title="切割预览、批量挖孔、顶点焊接、旋转、镜像、倾斜与凸包合并">几何工具 <span>⌄</span></button>
 <button class="ghost" id="buvPlus" title="锁定、展开、贴合及批量替换">批量贴图</button>
 <i class="vr"></i>
 <button class="ghost" id="bgroups" title="分组、可见组与颜色　G">分组管理</button>
@@ -150,12 +150,12 @@
 <div class="cardb">
 <div class="hd">对象属性<small id="bselnum"></small><button id="bprops" class="smallb ghost" data-ic="edit" title="实体键值与世界属性"></button></div>
 <div class="rowb"><span id="bclass"></span><span class="spc"></span><button class="smallb" id="bfocus" title="F 键">聚焦</button></div>
-<button id="brefineSelected" hidden title="按选择顺序编号，在预览中移动固体，确认后原位更新">文字修改选区</button>
+<button id="brefineSelected" hidden title="按选择顺序编号，预览位移、加厚、顶面对齐、等距复制和挖空">文字修改选区</button>
 <button id="blandEdit" hidden title="用完整的地形参数和笔触重新生成这组固体">重新塑形</button>
 <div class="meter" id="bmeter"  hidden></div><div id="btrans"></div>
 <div class="rowb even" style="margin-top:11px"><button id="bconvert" title="将多个 Brush 绑定为一个实体，或转回世界 · Ctrl+T">转实体</button><button id="bdup">复制</button><button id="brot">旋转 90°</button><button id="bdelete">删除</button></div>
 </div>
-<div class="rowb even" style="padding:8px 12px;border-bottom:1px solid var(--border)"><button id="bhollow">挖空</button><button id="bcsg">CSG 相减</button><button id="bsky">天空墙</button></div><div class="cardb matb">
+<div class="rowb even" style="padding:8px 12px;border-bottom:1px solid var(--border)"><button id="bhollow">挖空</button><button id="bcsg" title="批量挖孔，最后选中的凸固体默认用作切刀">CSG 相减</button><button id="bsky">天空墙</button></div><div class="cardb matb">
 <div class="hd" style="margin:0"><button id="btxExpand" class="ghost" title="展开材质库，暂时收起对象属性" aria-pressed="false">材质库 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg></button><small id="btexnum"></small><button class="smallb" id="btxQuick" title="从图片制作纹理，可多选或拖入">图片制纹理</button><button class="smallb" id="bwad">导入 WAD</button></div>
 <input type="file" id="bwfile" accept=".wad" multiple><input id="bsearch" type="search" placeholder="搜索纹理名称">
 <div class="rowb"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mint)" id="bmaterial"></span><span class="spc"></span><button id="buv" class="smallb">面 UV</button><button id="bextract" class="smallb" title="导出选中的纹理" data-ic="down">WAD</button></div>

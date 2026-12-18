@@ -240,3 +240,92 @@ assert.deepEqual(combo.items.map(i=>i.g.lo[0]),first.items.map(i=>i.g.lo[0]+16))
 reject(combination,'全部加宽16',/整组移动/);
 reject(combination,'全部向左移8190',/4095/);
 console.log('连续修改方案通过 · 跳台与台阶重排、既有固体位移及 UV、选区顺序、双轴岩壁、工程重开、手绘地形、交叠和边界');
+
+// Existing brushes and their copies are addressed as logical objects. An
+// inward shell keeps a single ordinal even though the result has six brushes.
+{
+ const d=[I.ent()];
+ for(const v of [[0,0,0,64,64,64],[0,128,16,64,64,64]])B.fill(d,v);
+ const live=B.flatten(d),e={...empty,selection:live,items:live},initial=F.selectedPlan(live);
+ const pre=I.rawMap(d);
+ const th=next(initial,'把选中的跳台加厚 16，保持顶部高度不变。',e);
+ assert.deepEqual(heights(th),[64,80]);assert.deepEqual(sizes(th,2),[80,80]);assert.deepEqual(th.changed,[0,1]);
+ const top=next(th,'把这几块板子的顶面统一对齐。',e);
+ assert.deepEqual(heights(top),[64,64]);assert.deepEqual(sizes(top,2),[80,80]);
+ assert.deepEqual(heights(next(th,'顶面对齐到最高',e)),[80,80]);
+ assert.deepEqual(heights(next(th,'顶面对齐到最低',e)),[64,64]);
+ assert.deepEqual(heights(next(th,'第一个顶面对齐到第二个',e)),[80,80]);
+ assert.deepEqual(heights(next(th,'顶面对齐到 Z=-32',e)),[-32,-32]);
+ assert.deepEqual(next(initial,'顶面对齐到第一个',e).changed,[1]);
+ assert.deepEqual(next(top,'顶面统一对齐',e).blocks,top.blocks);
+ const copies=next(top,'沿 X 轴等距复制 8 个，间隔 128。',e);
+ assert.equal(copies.slots.length,18);assert.equal(copies.items.length,18);
+ assert.match(copies.note,/步距 128 u.*净距 64 u/);
+ for(let j=0;j<18;j++)assert.deepEqual(copies.items[j].g.lo.map(n=>n+0),[128*Math.floor(j/2),128*(j%2),-16]);
+ assert.deepEqual(copies.blocks.slice(0,2),top.blocks);
+ const spaced=next(initial,'沿 -X 轴复制 2 个，净距 128',e);
+ assert.deepEqual(spaced.items.map(it=>it.g.lo[0]+0),[0,0,-192,-192,-384,-384]);
+ assert.match(spaced.note,/步距 192 u.*净距 128 u/);
+ const slack=next(initial,'沿 Z 轴复制 2 组，净距 0',e);
+ assert.deepEqual(heights(slack),[64,80,144,160,224,240]);
+ const shells=next(copies,'把选中的墙体向内挖空，壁厚 16。',e);
+ assert.equal(shells.slots.length,18);assert.equal(shells.blocks.length,108);
+ assert.equal(json(shells.boxes),json(copies.boxes));
+ assert.deepEqual(shells.slotOf.slice(0,12),[0,0,0,0,0,0,1,1,1,1,1,1]);
+ for(const s of shells.slots){
+  near(s.parts.reduce((n,p)=>n+A.volume(I.geo(p)),0),64*64*80-32*32*48);
+  assert.equal(s.parts.length,6);
+  for(let i=0;i<s.parts.length;i++)for(let j=0;j<i;j++)
+   assert.equal(X.overlap(I.geo(s.parts[i]),I.geo(s.parts[j])),false)
+ }
+ const oneMore=next(shells,'把第3个抬高8',e);
+ assert.equal(oneMore.boxes[2].hi[2],72);assert.equal(oneMore.boxes[3].hi[2],64);
+ assert.equal(oneMore.slots[2].parts.length,6);
+ assert.equal(json(next(oneMore,'第3个顶面对齐到第1个',e).boxes),json(copies.boxes));
+ reject(initial,'沿 X 轴复制 3 个，步距 60',/相交/,e);
+ reject(initial,'沿 X 轴复制 3 个，步距 2048',/4095/,e);
+ reject(initial,'向内挖空，壁厚 32',/壁厚/,e);
+ reject(shells,'再挖空，壁厚 8',/已经挖空/,e);
+ reject(shells,'加厚 16',/已挖空/,e);
+ reject(initial,'全部加厚16，向下移8',/一种操作/,e);
+ reject(initial,'全部减薄64',/厚度/,e);
+ reject(initial,'全部顶面对齐到第3个',/基准/,e);
+ reject(initial,'第1个顶面统一对齐',/至少两个/,e);
+ reject(copies,'沿 X 轴复制 40 份，步距 200',/256/,e);
+ reject(first,'顶面对齐',/已有固体/);
+ reject(first,'沿X轴复制3个，净距16',/已有固体/);
+ assert.equal(I.rawMap(d),pre);
+ F.commitSelection(oneMore,d,live);
+ assert.deepEqual(d[0].solids,oneMore.blocks);
+ assert.equal(I.readMAP(I.rawMap(d)).count,108);
+ assert.throws(()=>F.commitSelection(oneMore,d,live),/选区已变化/)
+}
+{
+ const d=[I.ent(),entity('func_button',128,{targetname:'btn',target:'door'}),entity('func_door',256,{targetname:'door',speed:'128'})];
+ B.fill(d,[0,0,-24,64,64,24]);
+ const live=B.flatten(d),e={...empty,selection:live,items:live},base=F.selectedPlan(live);
+ const row=next(base,'沿 Y 轴复制 2 组，步距 128',e);
+ assert.deepEqual(row.changed,[3,4,5,6,7,8]);
+ const shell=next(row,'把第2到3个向内挖空，壁厚8',e);
+ assert.equal(shell.slots[1].parts.length,6);
+ assert.equal(shell.slots[5].parts.length,1);
+ const chain=next(shell,'第5到6个沿 Z 轴复制 1 份，净距 32',e);
+ assert.equal(d.length,3);
+ F.commitSelection(chain,d,live);
+ assert.equal(d.length,9);assert.equal(d[0].solids.length,3);
+ assert.equal(new Set(d.slice(1).map(e=>e.kv.targetname)).size,8);
+ for(let i=1;i<d.length;i+=2){
+  assert.equal(d[i].kv.target,d[i+1].kv.targetname);assert.equal(d[i+1].kv.speed,'128');
+  assert.equal(d[i].solids.length,i===1?6:1)
+ }
+ const saved=I.readMAP(I.rawMap(d));assert.equal(saved.count,chain.blocks.length);
+ assert.equal(saved.all.length,9)
+}
+{
+ const d=[I.ent()];B.fill(d,[0,0,0,128,128,64]);
+ A.affine(B.flatten(d),A.matrix('rotate',0,15),[64,64,32]);
+ const list=B.flatten(d),e={...empty,selection:list,items:list},base=F.selectedPlan(list);
+ reject(base,'加厚 16',/水平顶面/,e);
+ reject(base,'顶面对齐到 Z=32',/水平顶面/,e)
+}
+console.log('已有几何文字追改通过 · 保持顶部、对齐、阵列、挖空、续改、实体引用、MAP 回读和越界拦截');

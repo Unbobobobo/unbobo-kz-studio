@@ -125,6 +125,49 @@ async function newProject(){
  ok(await evaluate('UKS.selected().length===0&&UKS.items.length===0&&!UKS.plan'),'new project opens without a selection or geometry');
  await capture();
 }
+// Use --selection for a short focused smoke test without the terrain scenarios.
+async function selectionGeometry(){
+ await viewport(1024,640);
+ const prompt=async(text,main=false)=>{
+  const box=main?'bprompt':'brefineInput',button=main?'bpreview':'brefineRun';
+  await evaluate("void($('"+box+"').value="+JSON.stringify(text)+")");
+  await evaluate("void($('"+button+"').click())");
+  log('INPUT',text,await planReport());
+ };
+ const button=async s=>evaluate("void($('"+s+"').click())");
+ await prompt('向前 2 个跳台，宽 64，深 64，每跳升 8，净距 64',true);
+ await button('baccept');
+ ok(await evaluate('UKS.items.length===2&&UKS.selected().length===2'),'made two brush selection');
+ await evaluate("void(document.dispatchEvent(new KeyboardEvent('keydown',{key:'g',code:'KeyG',ctrlKey:true,bubbles:true})))");
+ ok(await evaluate('UKS.meta.groups.length===1'),'grouped pads');
+ await capture();
+ await evaluate("void($('bengine').value='online')");
+ await prompt('把选中的跳台加厚 16，保持顶部高度不变。',true);
+ ok(await stable()&&await evaluate("UKS.plan?.slots.length===2&&UKS.plan.boxes.every(g=>g.size[2]===40)&&UKS.plan.boxes.map(g=>g.hi[2]).join(',')==='8,16'"),'main prompt local edit bypasses planning API');
+ await prompt('把这几块板子的顶面统一对齐。');
+ ok(await stable()&&await evaluate('UKS.plan.boxes.every(g=>g.hi[2]===8)'),'align keeps size');
+ await prompt('沿 X 轴等距复制 8 个，间隔 128。');
+ ok(await stable()&&await evaluate("UKS.plan.slots.length===18&&$('bplanDetail').textContent.includes('净距 64')"),'array count and spacing');
+ ok(await visible('#baccept')&&await visible('#brefineRun'),'compact preview controls visible');
+ await shot('07-selected-array');
+ await prompt('把选中的墙体向内挖空，壁厚 16。');
+ ok(await stable()&&await evaluate("UKS.plan.blocks.length===108&&!UKS.plan.blocked"),'inward shell no external collision');
+ await prompt('第 3 个抬高 16');
+ ok(await stable()&&await evaluate("UKS.plan.boxes[2].hi[2]===24&&UKS.plan.boxes[3].hi[2]===8"),'single shell keeps ordinal');
+ await prompt('沿 X 轴复制 2 个，间隔 2');
+ ok(await stable()&&await evaluate("!$('brefineError').hidden&&UKS.plan.slots.length===18"),'reject overlapping copies');
+ await button('brefineUndo');await button('brefineRedo');
+ ok(await stable()&&await evaluate("UKS.plan.boxes[2].hi[2]===24"),'redo recovers preview');
+ await button('baccept');
+ log('Applied',await planReport());
+ ok(await evaluate("!UKS.plan&&UKS.items.length===108&&UKS.selected().length===108"),'one batch committed');
+ ok(await evaluate("UKS.meta.groups.length===9&&UKS.meta.groups.every(g=>g.members.length===12)"),'independent cloned groups');
+ const after=await evaluate('UKS.project()');
+ await button('bundo');ok(await stable(),'undo exact');
+ await button('bredo');ok(after===await evaluate('UKS.project()'),'redo exact');
+ await button('bundo');await button('brefineSelected');await prompt('沿 X 轴复制 2 组，净距 96');await button('bcancel');ok(await stable(),'discard leaves map unchanged');
+ ok(!planPosts&&!failures.length,'no API and no exceptions')
+}
 async function run(){
  log('Stage',stage);
  await startChrome();await viewport(1280,720);
@@ -135,6 +178,7 @@ async function run(){
  ok(await evaluate("UKS.version==='"+version+"' && JSON.parse(UKS.project()).schemaVersion===2 && JSON.parse(UKS.project()).appVersion==='"+version+"'"),'V'+version+' keeps project schema 2');
  ok(await evaluate("$('bengine').value==='local' && UKS.selected().length===1 && UKS.selected()[0].cls==='func_door'"),'starts offline on the LIDU moving platform');
  await newProject();
+ if(process.argv.includes('--selection'))return selectionGeometry();
  const pads='向右 4 个跳台，宽 72，深 72，每跳升 0，净距 96';
  await propose(pads);
  ok(await stable()&&await evaluate('UKS.plan?.items.length===4'),'four platforms are previewed without editing the blank map');

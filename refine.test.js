@@ -103,3 +103,27 @@ for(const entry of [{key:'__proto__',mode:'set',value:{}},{key:'notSupported',mo
 assert.equal(JSON.stringify(spec),original);
 assert.equal(pads.count,4);
 console.log('连续追改通过 · 中文与阿拉伯数字、相对与绝对值、单侧与编号、空间参数、保留笔触、拒绝歧义及新建分流');
+
+// Geometry verbs are local even from the main prompt. Require the whole command
+// to parse before starting a preview. Never guess a missing copy distance.
+for(const s of ['把选中的跳台加厚 16，保持顶部高度不变。','把这几块板子的顶面统一对齐。',
+ '沿 X 轴等距复制 8 个，间隔 128。','把选中的墙体向内挖空，壁厚 16。']){
+ assert.equal(R.selectionRequest(s),true,s);
+ assert.ok(R.read(s),s)
+}
+assert.equal(R.selectionRequest('在右侧生成墙体，厚 16'),false);
+assert.equal(R.selectionRequest('向右 4 个跳台，净距 128'),false);
+assert.equal(R.read('把这几块板子的顶面统一对齐。').selectionOp.ref,'first');
+for(const [t,ref] of [['顶面对齐到最高','最高'],['上表面对齐到最低','最低'],['顶面对齐到第六个','6']])
+ assert.equal(String(R.read(t).selectionOp.ref),ref,t);
+assert.equal(R.read('全部顶面对齐到 Z=-24').selectionOp.value,-24);
+assert.equal(R.read('向内掏空，壁厚十六个单位').selectionOp.value,16);
+assert.equal(R.read('把选中的跳台加厚 16，保持顶部高度不变。').holdTop,true);
+assert.deepEqual(R.read('沿 X 轴等距复制 8 个，间隔 128。').selectionOp,{kind:'copy',axis:0,sign:1,count:8,gap:false,value:128});
+assert.deepEqual(R.read('沿 Y 轴负方向复制两组，净距六十四').selectionOp,{kind:'copy',axis:1,sign:-1,count:2,gap:true,value:64});
+assert.deepEqual(R.read('第2到3个沿 -Z 轴复制三份，步距 64u').indices,[2,3]);
+for(const bad of ['向内挖空','向内挖空，壁厚 0','向内挖空，壁厚 2.5','向外挖空，壁厚 16','顶面对齐到','顶面对齐到 Z=4096','把顶面统一对齐顺便复制',
+ '沿 X 轴复制 41 个，间隔 16','沿 X 轴复制 0 个，间隔 16','沿 Y 轴复制 3 个','沿 -Z 轴正向复制 3 个，间隔 16',
+ '沿 X 轴复制 3 个，步距 0','沿 X 轴复制 3 个，净距 -1','沿 X 轴复制 3 个，净距 18，间隔 20','复制三份','不要复制两个','加厚8并向上移8，保持顶部不变'])
+ assert.throws(()=>R.read(bad),undefined,bad);
+console.log('选区文字指令通过 · 四个原句、中文数值、方向、间隔与净距、歧义拦截');

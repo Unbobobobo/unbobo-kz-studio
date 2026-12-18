@@ -1,4 +1,8 @@
-# Unbobo KZ Studio V1.0.6 evo 桌面版源码
+# Unbobo KZ Studio V1.0.7 evo 桌面版源码
+
+## V1.0.7 evo 本机开发与试跳
+
+本次开发版使用 `node build-desktop.cjs --personal`。准备下文“本地开发版”列出的 VHLT 原始缓存，再执行这条命令。开发版位于 `personal/`，解压后可直接启动。源码包保留两种构建方式，第三方二进制缓存单独存放。直接运行 `build.cmd` 会使用不内置 VHLT 的默认配置。
 
 ## 生成 Windows x64 的 UKS.exe
 
@@ -36,9 +40,9 @@ VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实
 ## 桌面入口
 
 - build-desktop.cjs 是 Windows 本机与跨平台的统一入口。make.js 生成 UKS.html 中间文件，Go 用 embed 嵌入 uks-core.exe。windowsgui 只用于最外层的启动器。后台程序由桌面进程在隐藏窗口下以匿名管道启动。
-- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本和应用清单将 desktop/package.json 中的 1.0.6 补零为 1.0.6.0。产品版本文本带有后缀，显示为 1.0.6.0 evo。
+- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本和应用清单将 desktop/package.json 中的 1.0.7 补零为 1.0.7.0。产品版本文本带有后缀，显示为 1.0.7.0 evo。
 - launcher 作为完整 Go 包编译以链接 .syso。首次启动先解压至用户缓存的临时子目录，核验每个文件后才使用。后续运行按清单校验已有副本。缓存异常时会从 EXE 释放干净副本。程序旁的 paths.ini、uks-preferences.json、recovery 和 builds 独立于组件缓存。
-- desktop/package.json 中的 `version` 为 `1.0.6`，`edition` 为 `evo`。desktop/main.cjs 与 make.js 将两者组合为显示版本，窗口标题为“Unbobo KZ Studio V1.0.6 evo”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 只写 `1.0.6`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
+- desktop/package.json 中的 `version` 为 `1.0.7`，`edition` 为 `evo`。desktop/main.cjs 与 make.js 将两者组合为显示版本，窗口标题为“Unbobo KZ Studio V1.0.7 evo”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 只写 `1.0.7`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
 - desktop/main.cjs 创建沙盒窗口并处理 uks://editor/ 私有协议、系统另存为、快捷键和退出提示。preload.cjs 通过受限接口向编辑器提供保存文件和选择编译器目录等操作。desktop/bridge.cjs 和 desktop_io.go 用匿名管道交换带编号的请求与响应。Windows 发行版不启动 HTTP 监听器。仅非 Windows 的本机开发程序在无 --pipe 参数时保留旧版回归测试入口。
 - flight_ui.js 和 flight.css 供两个 3D 视口共用，处理右键飞行、Z 切换、鼠标锁定与捕获回退、按键清理和滚轮调速。设置由 onboarding.js 维护，经 preferences.go 校验后保存。
 
@@ -53,24 +57,29 @@ VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实
 - vision.html、vision.css 和 vision_ui.js 负责选图、示例、识别结果叠加、排除区域、在线分组选择、偏移和预览。选图时在本机处理 PNG、JPG 或 WebP。只有点击“分析参考图”才发起视觉规划请求，使用“建造规划”配置。图像重绘后以长边不超过 1024 像素的 PNG 传送，不附完整工程。更改同一份结果的选组和偏移仅重新生成本地预览，应用时一次写入历史。
 - providers_plan.go 校验参考图的视角、重点和整图宽度，仅接受允许的字段和选项。ai.go 对 6 MiB 以内的规划用 PNG 检查尺寸并重新编码，去除原始元数据。模型只返回 1–24 组构件参数，后台校验构件类型、方向、数量与数值范围，前端在本机生成几何。此流程不执行模型返回的代码。
 - wish.js 解析本地指令并识别路线和修改意图。plan_geometry.js 接收参数和选区，生成预览几何。tools_ui.js 为组合构件应用偏移。普通单构件和组合建造在预览阶段检查静态冲突，冲突时允许再次确认。一次应用只提交一条编辑历史。
-- refine.js 解析连续修改指令，区分绝对值与相对增减，检查目标编号、参数范围和构件类型。refine_plan.js 依据当前预览及上次目标生成修改方案，处理跳台、台阶、单侧岩壁、地形及已有普通固体的位移。修改地貌参数时保留手绘点和平台，若网格行列变化会使这些点失去对应位置，则拒绝本次修改。
-- refine_ui.js 和 refine.css 负责“继续修改”“文字修改选区”、错误提示和预览历史。预览撤销与重做独立于文档历史。失败时保留上一份有效预览，确认时一次写入最终方案。修改已有固体按选择顺序编号，原位更新，避免重复添加。连续修改使用本机中文规则，不请求在线模型。
+- refine.js 解析连续修改指令，区分绝对值与相对增减，检查目标编号、参数范围和构件类型。refine_plan.js 依据当前预览及上次目标生成修改方案，处理跳台、台阶、单侧岩壁、地形及已有普通固体的位移、固定顶部加厚、对齐、阵列复制和挖空。修改地貌参数时保留手绘点和平台，若网格行列变化会使这些点失去对应位置，则拒绝本次修改。
+- refine_ui.js 和 refine.css 负责“继续修改”“文字修改选区”、错误提示和预览历史。预览撤销与重做独立于文档历史。失败时保留上一份有效预览，确认时一次写入最终方案。修改已有固体按选择顺序编号，挖空后一个编号可包含多片几何，复制则追加编号。提交副本时按批次重命名实体及组内目标引用。连续修改使用本机中文规则，不请求在线模型。
 - spatial_index.js 按地图快照建立包围盒层次结构，先筛选附近固体，再按分离轴检测两个凸体是否有体积重叠。仅表面接触不算穿插。隐藏的实心物体仍参与检查。
 - spatial.js 在本机解析空间指令，按选择顺序保护水平顶面和相邻台面间的通道，并为出生点、传送落点及附近候选跳台留出空间。放置时只平移新构件。默认水平预留 64 u、上方净空 128 u。自动选侧、指定单侧和沿选区长轴双侧布置共用静态碰撞检查。没有合适位置时不强行写入。spatial_ui.js 负责参数、预览和调整位置。识别为空间建造的描述不提交在线规划。
 - landscape.js 根据地貌、尺寸、起伏和种子生成整数高度场。山地以 Z 为高程，岩壁以外凸厚度为采样值。笔刷点位用稀疏索引记录。导出时先合并完全共面的相邻网格，再将非平面单元拆成三角形，构造可编辑的凸 Brush。表面沿统一的纹理轴投影，侧面和背面可另选材质。
 - landscape_text.js 将单行地貌指令转为参数，复用 wish.js 和 spatial.js 的数值及位置解析，维护地形和参考固体的索引，检查成员、记录与几何指纹。.uks.json 中的附加记录用于重新塑形，MAP、JMF 和 RMF 只导出实体和几何。
 - landscape_view.js 用 Canvas 和深度缓冲绘制三维示意图。绘制笔触时按实际整数网格定位，左键拖动时补齐中间点。预览和导出复用 Landscape.cells 的面划分。landscape_ui.js 和 landscape.css 负责地形工坊、笔触历史、预览、应用与整组替换。网格行列变化或在山地和岩壁之间切换前需清空笔触。地形工坊完全在本机运行。
+- cut107_ui.js 负责可调整的切割预览，沿用 Advanced 的平面分割。vertex107.js 和 vertex107_ui.js 处理共用顶点与边、拖动校验和单固体顶点焊接。carve.js 和 carve_ui.js 处理凸切刀的批量 CSG、切刀归属、纹理与预览。
 - model.js、geometry_tools.js、advanced.js 实现几何编辑、截切、凸包、仿射变换和 UV。UKS-KZ.fgd 是内置的常用实体定义。scene.js 和 scene_ui.js 处理组合、可见组、相机、底图、目标连接与路径。组成员以文档索引保存，编辑时按对象继承关系重新映射。
 - formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
 - ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图和配套贴图，package/build 目录含 Three.js 离线构建。
 - reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
-- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.0.6。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.0.7。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
 - studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
 - compiler_ui.js 显示四项编译程序的状态、简短免责声明和许可链接。studio.go 按版本和本机设置检查工具，仅在生成 BSP 时调用编译器。自用版用编译时标记选择已校验的运行库目录，恢复内置时只清空 VHLT 的路径。
 
 ## 验证范围
 
-node testall.js 运行 21 组离线测试。node refine.test.js 检查修改指令解析和参数约束，node refine_plan.test.js 检查目标范围与修改后几何。node landscape.test.js 检查地貌采样、笔刷、几何和材质，node landscape_text.test.js 检查指令解析及工程记录。可单独运行 node spatial_index.test.js 和 node spatial.test.js，分别检查静态相交判定和空间建造。node core.test.js 可追加 MAP、WAD、JMF 或 RMF 文件名。node native.test.js 可选传入 Sledge.Formats.Map.Tests/Resources 路径以扩展原生格式往返测试。未附第三方测试地图。Go 测试中，ai_test.go、providers_test.go 与 providers_plan_test.go 使用模拟传输检查各家接口字段、图片处理、建造校验、鉴权隔离、临时密钥与异常响应，无需真实密钥。preferences_test.go 和 studio10_test.go 检查主题、飞行参数、恢复副本轮换、编译参数及取消。desktop_io_test.go 验证并发管道分帧。launcher/unpack_test.go 验证首次展开、复用、异常缓存、完整运行库及 VHLT 排除情况。
+`diagnostics.js` 保留原有线框解析，新增对凸面结果的只读扫描。按实体归属和标准化平面集合检查完全重复的几何，同时标记异常平面、近零面积、超界与短于 0.1 u 的边。后者是编辑提示。常规地图检查按原有上限最多返回 80 项。
+
+node testall.js 执行全部离线脚本测试。node refine.test.js 检查修改指令解析和参数约束，node refine_plan.test.js 检查目标范围与修改后几何。node landscape.test.js 检查地貌采样、笔刷、几何和材质，node landscape_text.test.js 检查指令解析及工程记录。可单独运行 node spatial_index.test.js 和 node spatial.test.js，分别检查静态相交判定和空间建造。node core.test.js 可追加 MAP、WAD、JMF 或 RMF 文件名。node native.test.js 可选传入 Sledge.Formats.Map.Tests/Resources 路径以扩展原生格式往返测试。未附第三方测试地图。Go 测试中，ai_test.go、providers_test.go 与 providers_plan_test.go 使用模拟传输检查各家接口字段、图片处理、建造校验、鉴权隔离、临时密钥与异常响应，无需真实密钥。preferences_test.go 和 studio10_test.go 检查主题、飞行参数、恢复副本轮换、编译参数及取消。desktop_io_test.go 验证并发管道分帧。launcher/unpack_test.go 验证首次展开、复用、异常缓存、完整运行库及 VHLT 排除情况。
+
+V1.0.7 evo 可单独运行 `node vertex107.test.js`、`node carve.test.js`、`node refine.test.js` 和 `node refine_plan.test.js`。其中选区追改会连续执行固定顶部加厚、对齐、阵列和挖空，核对 108 块几何、独立副本引用、MAP 回读和超界阻止。使用 `node vertex107.test.js --vhlt <编译器所在目录>` 检查顶点编辑后的 BSP。使用 `node carve.test.js --vhlt <编译器所在目录>` 可实编译三棱柱切刀贯穿两堵墙的测试图并检查 BSP v30、光照和署名。
 
 V1.0.6 evo 第六阶段可单独运行 `node texlab.test.js` 和 `node texset.test.js`，检查分类命名、矩形尺寸、拼缝处理、四级 mipmap、量化误差、六种材质结构、统一配色、种子复现、在线描述与 WAD3 回读。使用 `node texlab.test.js --vhlt <编译器所在目录>` 可额外编译测试地图，核对 BSP v30 内嵌的自定义纹理和隐藏署名。
 
@@ -85,6 +94,10 @@ V1.0.1 在 macOS 的 Electron 开发窗口中用本地 VHLT 编译了内置示�
 此前版本在 macOS 的 Electron 桌面窗口中检查了打包入口、系统保存接口、鼠标和键盘、未保存提示、编译、BSP 回读及模拟游戏目录中的试跳副本。另用本机 Chrome 检查了界面、重启恢复、组合建造、导入与撤销、编辑、试算、导出、投稿 ZIP 回读。12 组地图在 macOS 使用本地 VHLT 完成 CSG、BSP、VIS 和 RAD，回读了纹理、署名方向、独立可见区和试跳副本。测试覆盖示例、JMF 房间、RMF 小样、手画几何及图生纹理、岩壁、拱门、地形、CSG、天空、路线以及 UKS 工程 JSON、KZ 路线 JSON 重开。JMF 和 RMF 样本搭配测试贴图库，RMF 小样另加外壳。自动化测试不涉及 Windows 真机、CS 1.6、J.A.C.K.、Hammer 或付费模型服务。
 
 ## 可选的操作回归
+
+在源码根目录运行 `node make.js` 后，可以使用 Electron 的可执行文件直接启动 `qa09/geometry107.cjs`。此测试在 1024 × 640 的隔离窗口里校验顶点和整边联动、焊接、切割选择、批量 CSG、四句中文、重合固体定位和撤销。测试会拦截外部网络请求并检查异常。
+
+运行 `node qa09/refine.mjs maccheck/runner --selection` 可单独检查当前选区的四类文字编辑。两块成组跳台连续加厚、对齐、阵列、挖空，按原编号修改其中一块，再核对预览撤销重做、提交、独立组、工程完整撤销和本地请求计数。先按下文准备本机 runner 和 Chrome。
 
 运行 node make.js 后，设置 CHROME_BIN 为本机 Chrome 可执行文件的路径。以下四条命令使用隔离的临时配置，分别检查普通和无法锁定指针的场景。只有这些额外的开发测试需要外部浏览器。使用包和标准构建流程都不依赖它。
 

@@ -24,7 +24,8 @@ const RefineUI=(()=>{
  }
  function example(p){
   if(p.scope?.target&&p.scope.target!=='all')return p.scope.target==='indices'?'再抬高 8，或写“全部抬高 8”':'再高一点，或写“全部加高 16”';
-  if(p.refineSelection||R.sequence(p.spec))return p.blocks.length>1?'把第 '+Math.min(3,p.blocks.length)+' 个抬高 16':'向右移 32，再抬高 8';
+  if(p.refineSelection)return p.slots.length>1?'顶面统一对齐，或输入“全部加厚 16”':'沿 X 轴复制 3 个，净距 96';
+  if(R.sequence(p.spec))return p.blocks.length>1?'把第 '+Math.min(3,p.blocks.length)+' 个抬高 16':'向右移 32，再抬高 8';
   if(p.spatial?.placements.length===2)return '只把'+P.labels[p.spatial.placements[0].side]+P.kinds[p.spatial.request.spec.kind]+'加高 64';
   if(p.landscape||['wall','terrain'].includes(p.spec?.kind||p.spatial?.request.spec.kind))return '起伏改成 96，再换一个种子';
   return p.spec||p.spatial?'再高一点，宽度增加 32':'整体向右移 32'
@@ -34,7 +35,7 @@ const RefineUI=(()=>{
  function targeted(plan,i){
   const scope=plan.scope;
   if(!scope||scope.target==='all')return false;
-  if(scope.indices)return scope.indices.includes(i+1);
+  if(scope.indices)return scope.indices.includes((plan.slotOf?.[i]??i)+1);
   for(const p of plan.spatial?.placements||[]){
    if(i<p.count)return scope.target===p.side;
    i-=p.count
@@ -46,7 +47,8 @@ const RefineUI=(()=>{
   const steps=p.refineSelection||R.sequence(p.spec),pl=p.spatial?.placements;
   if(!steps&&!(pl?.length===2))return;
   const labels=[];
-  if(steps)p.items.forEach((it,i)=>labels.push({point:it.g.center,name:String(i+1),active:targeted(p,i)}));
+  if(p.slots)p.boxes.forEach((box,i)=>labels.push({point:box.center,name:String(i+1),active:p.scope?.indices?.includes(i+1)}));
+  else if(steps)p.items.forEach((it,i)=>labels.push({point:it.g.center,name:String(i+1),active:targeted(p,i)}));
   else{
    let at=0;
    for(const part of pl){
@@ -79,7 +81,7 @@ const RefineUI=(()=>{
   input.placeholder=example(p);input.value='';error();
   if(p.refineSelection){
    b('accept').hidden=!p.changed.length;
-   if(!p.blocked)b('accept').textContent='原位应用'
+   if(!p.blocked)b('accept').textContent=p.slots.length>p.refineSelection.length?'应用并新增 '+(p.slots.length-p.refineSelection.length)+' 个':'原位应用'
   }else if(p.landscape?.replace&&!p.blocked)b('accept').textContent='替换整组地形'
  }
  function start(plan,title,detail,box){
@@ -92,7 +94,7 @@ const RefineUI=(()=>{
  function show(index){
   const entry=log[index],{plan:p,title,detail,box}=entry;
   at=index;pending=p;
-  planNote(p.blocked?'warn':'preview',(p.blocked?'发现空间冲突　·　':'')+title,p.blocked?p.warning:detail);
+  planNote(p.blocked?'warn':'preview',(p.blocked?'发现空间冲突　·　':'')+title,p.blocked?(p.note?p.note+'　·　':'')+p.warning:detail);
   SpaceUI.clear();LandUI.clear();
   if(p.landscape){
    LandUI.bind(p.landscape);
@@ -107,7 +109,7 @@ const RefineUI=(()=>{
   const s=p.landscape?.spec||p.spatial?.request.spec||p.spec;
   const dims=B.bounds(p.items).size.map(round).join(' × ')+' u';
   const target=label(p.scope);
-  const type=p.refineSelection?'原位修改 '+p.changed.length+' / '+p.items.length+' 个固体':
+  const type=p.refineSelection?'选区预览 · '+p.slots.length+' 个物体':
    s?.profile?L.profiles[s.profile]:s?({platforms:'跳台',stairs:'台阶',...P.kinds})[s.kind]:p.vision?'参考图建造':'组合建造';
   let title=(p.landscape?.replace?'替换整组 · ':'')+type+'　·　'+target+'　·　'+text.slice(0,38)+(text.length>38?'…':'');
   let detail=dims+'　·　'+p.items.length+' 个 Brush';
@@ -117,10 +119,13 @@ const RefineUI=(()=>{
     const h=part.kind==='terrain'&&!part.profile?part.targetHeight:part.height;
     return P.labels[row.side]+(h!=null?'高 '+h:'')+'，预留 '+row.sideGap+' u'
    }).join('　/　')+'　·　净空 '+p.spatial.options.height+' u'
+  }else if(p.refineSelection&&p.note){
+   detail=p.note+(p.changed.length?'':' · 已满足要求，无变化')
   }else if(p.refineSelection||R.sequence(s)){
-   const ids=p.scope.indices,list=ids?ids.map(i=>p.items[i-1]):p.items;
+   const entries=p.slots?p.boxes.map(g=>({g})):p.items;
+   const ids=p.scope.indices,list=ids?ids.map(i=>entries[i-1]):entries;
    const tops=list.map(i=>round(i.g.hi[2])),lo=Math.min(...tops),hi=Math.max(...tops);
-   detail=(ids?target:'共 '+p.items.length+' 个')+'　·　顶面 Z '+lo+(lo===hi?'':' 至 '+hi)+' u　·　'+(ids?B.bounds(list).size.map(round).join(' × ')+' u':dims);
+   detail=(ids?target:'共 '+entries.length+' 个')+'　·　顶面 Z '+lo+(lo===hi?'':' 至 '+hi)+' u　·　'+(ids?B.bounds(list).size.map(round).join(' × ')+' u':dims);
    if(s)detail+='　·　基础净距 '+s.gap+' u'
   }else if(s?.profile)detail=dims+'　·　起伏 '+s.amplitude+'　·　种子 '+s.seed+'　·　手绘 '+Object.keys(s.edits||{}).length+' 点';
   return {title,detail}
@@ -157,15 +162,52 @@ const RefineUI=(()=>{
  }
  function begin(){
   const list=selected();
-  if(b('refineSelected').hidden)bad('请先选择可单独移动的普通固体。');
+  if(b('refineSelected').hidden)bad('请先选择 1–40 个普通固体。成组工坊地形请用“重新塑形”，复杂机关请用几何工具。');
   const plan=R.selectedPlan(list),ctx=P.context(items.filter(i=>!plan.replacing.has(i.id)),[]);
-  stagePlan(plan,'文字修改选区　·　'+list.length+' 个固体','按点选顺序从 1 编号。可前后、左右、上下移动，应用后原位替换。',B.bounds(list),ctx);
+  stagePlan(plan,'文字修改选区　·　'+list.length+' 个固体','按点选顺序从 1 编号。可位移、加厚、顶面对齐、等距复制或向内挖空。',B.bounds(list),ctx);
   input.focus({preventScroll:true})
  }
+ function fromPrompt(text){
+  if(!Refine.selectionRequest(text))return false;
+  begin();input.value=text;run();return true
+ }
+ // Original solid pieces inherit visibility/selection tags in finishSceneEdit.
+ // Copies remain in the same visibility groups but get independent edit groups.
+ function copyGroups(plan,original){
+  if(!original.length||plan.slots.length===plan.refineSelection.length)return;
+  const byRow=new Map(items.map(it=>[it.lines,it.id]));
+  const groups=sceneMeta.groups.slice(),waves=new Map();
+  for(const s of plan.slots.slice(plan.refineSelection.length)){
+   if(!waves.has(s.wave))waves.set(s.wave,new Map());
+   const members=waves.get(s.wave),id=plan.refineSelection[s.source];
+   members.set(id,(members.get(id)||[]).concat(s.parts.map(row=>byRow.get(row))))
+  }
+  let serial=1+groups.reduce((n,g)=>Math.max(n,g.id),0);
+  for(const wave of waves.values()){
+   const parents=new Map(),fresh=[];
+   for(const [k,group] of original.entries()){
+    const members=group.members.flatMap(id=>wave.get(id)||[]);
+    if(!members.length)continue;
+    if(group.kind==='vis')groups[k]={...groups[k],members:groups[k].members.concat(members)};
+    else{
+     parents.set(group.id,serial);
+     fresh.push({...group,id:serial++,name:(group.name+' 副本').slice(0,100),members})
+    }
+   }
+   for(const g of fresh)g.parent=parents.get(g.parent)||0;
+   groups.push(...fresh)
+  }
+  sceneMeta=SceneTools.read({...sceneMeta,groups},items.length);sceneIndex(items)
+ }
  function applySelected(plan){
-  if(!plan.changed.length)bad('请先输入位移要求。');
-  edit(()=>{for(const k of plan.changed)B.change(items[plan.refineSelection[k]],plan.blocks[k])},
-   '已原位更新 '+plan.changed.length+' 个固体。Ctrl+Z 可整批撤销。')
+  if(!plan.changed.length)bad('预览与原图相同，没有需要写入的修改。');
+  const original=sceneMeta.groups,added=plan.slots.length-plan.refineSelection.length,modified=plan.changed.length-added;
+  edit(()=>{
+   R.commitSelection(plan,doc,selected(),inheritTags);
+   // Preserve click order across entity and worldspawn lines even after splices.
+   const ids=new Map(B.flatten(doc).map(it=>[it.lines,it.id]));
+   selIds=plan.blocks.map(row=>ids.get(row));fi=-1
+  },'已更新 '+modified+' 个物体'+(added?'，新增 '+added+' 个副本':'')+'。Ctrl+Z 可整批撤销。',false,()=>copyGroups(plan,original))
  }
  listen('refineSelected',begin);
  listen('refineRun',run);
@@ -180,5 +222,5 @@ const RefineUI=(()=>{
   else if(e.key==='Escape'){e.preventDefault();b('cancel').click()}
   else if(e.key==='ArrowUp'&&!input.value&&at>0){e.preventDefault();input.value=log[at].text;input.select()}
  };
- return {clear,start,inspect,applySelected,draw,targeted}
+ return {clear,start,inspect,applySelected,draw,targeted,fromPrompt}
 })();
