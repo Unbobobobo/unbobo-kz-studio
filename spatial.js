@@ -1,4 +1,4 @@
-// V1.0.1. Compute offsets against a read-only snapshot. Only new, local geometry is moved.
+// V1.0.2. Compute offsets against a read-only snapshot. Only new, local geometry is moved.
 const Spatial=(()=>{
  'use strict';
  const B=Build,J=JumpLab,X=SpatialIndex,fail=message=>{throw Error(message)};
@@ -167,7 +167,7 @@ const Spatial=(()=>{
    const width=request.fit?Math.max(128,Math.ceil((anchor.size[v]+2*Math.abs(anchor.center[v]-Math.round(anchor.center[v]))-1e-6)/8)*8):spec.width;
    if(width>3072){addFail(which,'跨度超过 3072 u，请分段选择或明确指定宽度');return}
    const key=direction+width;
-   if(!cache.has(key))cache.set(key,PlanGeometry.make({...spec,width,direction},[],0,mat));
+   if(!cache.has(key))cache.set(key,(spec.profile?Landscape:PlanGeometry).make({...spec,width,direction},[],0,mat));
    const original=cache.get(key),bounds=B.bounds(original.items);
    const start=sign>0?anchor.hi[u]-bounds.lo[u]:anchor.lo[u]-bounds.hi[u];
    const center=anchor.center[v]-bounds.center[v];
@@ -213,7 +213,7 @@ const Spatial=(()=>{
   for(const {original,score,...info} of results){
    const solids=original.blocks.slice(),draft=[{kv:{classname:'worldspawn'},solids}];
    B.move(B.flatten(draft),info.offset);
-   placements.push({...info,count:solids.length});blocks.push(...solids)
+   placements.push({...info,count:solids.length,...(spec.profile?{direction:sides[info.side][2]}:{})});blocks.push(...solids)
   }
   const preview=B.flatten([{kv:{classname:'worldspawn'},solids:blocks}]);
   if(inspect(ctx,preview,undefined,1).blocked)fail('最终几何与净空冲突，请更换位置或增大预留。');

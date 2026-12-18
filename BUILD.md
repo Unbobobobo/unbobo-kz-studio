@@ -1,4 +1,4 @@
-# Unbobo KZ Studio V1.0.1 桌面版源码
+# Unbobo KZ Studio V1.0.2 桌面版源码
 
 ## 生成 Windows x64 的 UKS.exe
 
@@ -20,7 +20,7 @@
 ## 桌面入口
 
 - build-desktop.cjs 是 Windows 本机与跨平台的统一入口。make.js 生成 UKS.html 中间文件，Go 用 embed 嵌入 uks-core.exe。windowsgui 只用于最外层的启动器。后台程序由桌面进程在隐藏窗口下以匿名管道启动。
-- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源及 Windows VHLT，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本、产品版本和应用清单使用 desktop/package.json 中的 1.0.1 补零为 1.0.1.0。
+- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源及 Windows VHLT，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本、产品版本和应用清单使用 desktop/package.json 中的 1.0.2 补零为 1.0.2.0。
 - launcher 作为完整 Go 包编译以链接 .syso。首次启动先解压至用户缓存的临时子目录，核验每个文件后才使用。后续运行按清单校验已有副本。缓存异常时会从 EXE 释放干净副本。程序旁的 paths.ini、uks-preferences.json、recovery 和 builds 独立于组件缓存。
 - desktop/main.cjs 创建沙盒窗口并处理 uks://editor/ 私有协议、系统另存为、快捷键和退出提示。preload.cjs 只向编辑器提供受限的保存接口。desktop/bridge.cjs 和 desktop_io.go 用匿名管道交换带编号的请求与响应。Windows 发行版不启动 HTTP 监听器。仅非 Windows 的本机开发程序在无 --pipe 参数时保留旧版回归测试入口。
 - flight_ui.js 和 flight.css 供两个 3D 视口共用，处理右键飞行、Z 切换、鼠标锁定与捕获回退、按键清理和滚轮调速。设置由 onboarding.js 维护，经 preferences.go 校验后保存。
@@ -32,17 +32,22 @@
 - wish.js 解析本地指令并识别路线和修改意图。plan_geometry.js 接收参数和选区，生成预览几何。tools_ui.js 为组合构件应用偏移。普通单构件和组合建造在预览阶段检查静态冲突，冲突时允许再次确认。一次应用只提交一条编辑历史。
 - spatial_index.js 按地图快照建立包围盒层次结构，先筛选附近固体，再按分离轴检测两个凸体是否有体积重叠。仅表面接触不算穿插。隐藏的实心物体仍参与检查。
 - spatial.js 在本机解析空间指令，按选择顺序保护水平顶面和相邻台面间的通道，并为出生点、传送落点及附近候选跳台留出空间。放置时只平移新构件。默认水平预留 64 u、上方净空 128 u。自动选侧、指定单侧和沿选区长轴双侧布置共用静态碰撞检查。没有合适位置时不强行写入。spatial_ui.js 负责参数、预览和调整位置。识别为空间建造的描述不提交在线规划。
+- landscape.js 根据地貌、尺寸、起伏和种子生成整数高度场。山地以 Z 为高程，岩壁以外凸厚度为采样值。笔刷点位用稀疏索引记录。导出时先合并完全共面的相邻网格，再将非平面单元拆成三角形，构造可编辑的凸 Brush。表面沿统一的纹理轴投影，侧面和背面可另选材质。
+- landscape_text.js 将单行地貌指令转为参数，复用 wish.js 和 spatial.js 的数值及位置解析，维护地形和参考固体的索引，检查成员、记录与几何指纹。.uks.json 中的附加记录用于重新塑形，MAP、JMF 和 RMF 只导出实体和几何。
+- landscape_view.js 用 Canvas 和深度缓冲绘制三维示意图。绘制笔触时按实际整数网格定位，左键拖动时补齐中间点。预览和导出复用 Landscape.cells 的面划分。landscape_ui.js 和 landscape.css 负责地形工坊、笔触历史、预览、应用与整组替换。网格行列变化或在山地和岩壁之间切换前需清空笔触。地形工坊完全在本机运行。
 - model.js、geometry_tools.js、advanced.js 实现几何编辑、截切、凸包、仿射变换和 UV。UKS-KZ.fgd 是内置的常用实体定义。scene.js 和 scene_ui.js 处理组合、可见组、相机、底图、目标连接与路径。组成员以文档索引保存，编辑时按对象继承关系重新映射。
 - formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
 - ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图和配套贴图，package/build 目录含 Three.js 离线构建。
 - reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
-- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.0.1。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.0.2。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
 - studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
 - tools 是独立的 Windows x64 VHLT 编译工具。编译器源码压缩包在 licenses/VHLT-Source.zip。第三方说明和引用地址见 README.txt 与 licenses。
 
 ## 验证范围
 
-node testall.js 运行 14 组离线测试。可单独运行 node spatial_index.test.js 和 node spatial.test.js，分别检查静态相交判定和空间建造。node core.test.js 可追加 MAP、WAD、JMF 或 RMF 文件名。node native.test.js 可选传入 Sledge.Formats.Map.Tests/Resources 路径以扩展原生格式往返测试。未附第三方测试地图。Go 测试中，ai_test.go、providers_test.go 与 providers_plan_test.go 使用模拟传输检查各家接口字段、图片处理、建造校验、鉴权隔离、临时密钥与异常响应，无需真实密钥。preferences_test.go 和 studio10_test.go 检查主题、飞行参数、恢复副本轮换、编译参数及取消。desktop_io_test.go 验证并发管道分帧。launcher/unpack_test.go 验证首次展开、复用、异常缓存和完整运行库。
+node testall.js 运行 16 组离线测试。node landscape.test.js 检查地貌采样、笔刷、几何和材质，node landscape_text.test.js 检查指令解析及工程记录。可单独运行 node spatial_index.test.js 和 node spatial.test.js，分别检查静态相交判定和空间建造。node core.test.js 可追加 MAP、WAD、JMF 或 RMF 文件名。node native.test.js 可选传入 Sledge.Formats.Map.Tests/Resources 路径以扩展原生格式往返测试。未附第三方测试地图。Go 测试中，ai_test.go、providers_test.go 与 providers_plan_test.go 使用模拟传输检查各家接口字段、图片处理、建造校验、鉴权隔离、临时密钥与异常响应，无需真实密钥。preferences_test.go 和 studio10_test.go 检查主题、飞行参数、恢复副本轮换、编译参数及取消。desktop_io_test.go 验证并发管道分帧。launcher/unpack_test.go 验证首次展开、复用、异常缓存和完整运行库。
+
+V1.0.2 可运行 `node landscape.test.js --vhlt <编译器所在目录>`，逐一为七种默认地貌添加外壳并执行四阶段编译，检查 BSP v30 与署名纹理。macOS 上另在 Electron 开发窗口中测试了用文字指定 192 × 192 u 中心平台的山峰、峡谷和双侧层状岩壁，经过工程重开和加外壳后生成 BSP v30。山峰使用两张独立的表面及侧背贴图。以上测试没有调用付费模型，未在 Windows 或 CS 1.6 中试跑。
 
 V1.0.1 在 macOS 的 Electron 开发窗口中用本地 VHLT 编译了内置示例、组合建造样例及从空图构建的四台双侧岩壁。空间样例通过 66 个新 Brush 的预览、写入、撤销、重做、补外壳和 BSP v30 文件头检查。编译报告核验了内嵌贴图及隐藏署名朝向。Windows x64 发行程序由交叉构建生成，未在 Windows 真机和 CS 1.6 中试跑。
 
@@ -57,7 +62,7 @@ V1.0.1 在 macOS 的 Electron 开发窗口中用本地 VHLT 编译了内置示�
     node qa09/routeflight.mjs
     node qa09/routeflight.mjs --no-lock
 
-qa09/flightprefs.mjs、qa09/skins.mjs、qa09/textbuild.mjs 和 qa09/spatial.mjs 可在 macOS 上验证飞行偏好、界面皮肤、文本建造和空间建造，需要本机 Chrome 和按本机架构编译的开发后端。先在 macOS 的源码目录执行以下命令。
+qa09/flightprefs.mjs、qa09/skins.mjs、qa09/textbuild.mjs、qa09/spatial.mjs 和 qa09/landscape.mjs 可在 macOS 上验证飞行偏好、界面皮肤、文本建造、空间建造和地形工坊，需要本机 Chrome 和按本机架构编译的开发后端。先在 macOS 的源码目录执行以下命令。
 
     node make.js
     mkdir -p maccheck
@@ -66,6 +71,9 @@ qa09/flightprefs.mjs、qa09/skins.mjs、qa09/textbuild.mjs 和 qa09/spatial.mjs 
     node qa09/skins.mjs maccheck/runner
     node qa09/textbuild.mjs maccheck/runner
     node qa09/spatial.mjs maccheck/runner
+    node qa09/landscape.mjs maccheck/runner
+
+地形工坊测试检查三维旋转、单点整平、拖动笔刷、笔触撤销与重做、换种子、预览和整组替换。另检查工程重开、手动编辑后解除联动、双侧岩壁与受保护的跳台，以及操作期间没有发起在线规划请求。
 
 空间建造测试从内置 ubo_hb_lidu 和空白工程两条路径检查选区、单侧受阻、双侧净空、调整位置、预览失效、撤销和重做。测试还会检查空间建造没有发起在线规划请求。附近跳台的识别采用启发式规则，预览不会模拟真实跳跃或机关运动，仍需在游戏中验证。
 

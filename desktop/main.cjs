@@ -2,7 +2,7 @@
 const {app,protocol,BrowserWindow,Menu,dialog,shell,session,ipcMain}=require('electron');
 const path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto');
 const Bridge=require('./bridge.cjs');
-const ROOT='uks://editor/',TITLE='Unbobo KZ Studio V1.0.1';
+const ROOT='uks://editor/',TITLE='Unbobo KZ Studio V1.0.2';
 const portable=app.isPackaged?path.resolve(process.env.UKS_PORTABLE_HOME||path.dirname(process.execPath)):path.resolve(__dirname,'../maccheck');
 const worker=app.isPackaged?path.join(process.resourcesPath,'uks-core.exe'):path.join(portable,'runner');
 const allowedLinks=new Set(['platform.openai.com','platform.claude.com','aistudio.google.com','platform.deepseek.com','platform.minimax.cn','console.volcengine.com','platform.kimi.com','bailian.console.aliyun.com','kz-rush.ru','github.com','kreedz.com','jwchong.com']);

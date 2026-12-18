@@ -114,7 +114,7 @@
 </style>
 <div id="bench">
 <div class="topb rowb">
-<div class="word rowb" title="Unbobo KZ Studio V1.0.1" aria-label="Unbobo KZ Studio V1.0.1"><svg viewBox="0 0 36 36"><path d="M2 21 12 15 22 21 12 27Z" fill="#56c3a9"/><path d="M14 13 24 7 34 13 24 19Z" fill="#91f5ce"/><path d="M2 23 12 29 12 34 2 28ZM14 29 22 24 22 29 14 34Z" fill="#397970"/><path d="M14 15 24 21 24 26 14 20ZM26 21 34 16 34 21 26 26Z" fill="#68bfa7"/></svg>UKS <small>V1.0.1</small></div>
+<div class="word rowb" title="Unbobo KZ Studio V1.0.2" aria-label="Unbobo KZ Studio V1.0.2"><svg viewBox="0 0 36 36"><path d="M2 21 12 15 22 21 12 27Z" fill="#56c3a9"/><path d="M14 13 24 7 34 13 24 19Z" fill="#91f5ce"/><path d="M2 23 12 29 12 34 2 28ZM14 29 22 24 22 29 14 34Z" fill="#397970"/><path d="M14 15 24 21 24 26 14 20ZM26 21 34 16 34 21 26 26Z" fill="#68bfa7"/></svg>UKS <small>V1.0.2</small></div>
 <i class="vr"></i><button class="ghost" id="bnew" data-ic="new">新建</button><button class="ghost" id="bopen" data-ic="open" title="打开 UKS、MAP、JMF、RMF、WAD 或地图 ZIP，BSP 和 RES 可只读检查">打开</button><button class="ghost" id="bsave" data-ic="save">保存工程</button><input id="bfiles" type="file" accept=".map,.jmf,.rmf,.wad,.json,.zip,.bsp,.res,.mdl,.spr,.wav,.mp3,.tga,.bmp,.bik,.txt" multiple>
 <i class="vr"></i><span id="bfileName"></span><span class="spc"></span><input type="file" id="bfgdfile" accept=".fgd" multiple><button id="bfgd" class="ghost" title="载入实体定义文件，可多选">载入 FGD</button><button class="ghost" id="bclassic" data-ic="route">KZ 路线</button><button id="brefOpen" class="ghost" title="人物尺寸、板距、跳高、滑坡、切固体、空中加速与转弯">KZ 速查</button><button class="ghost" id="bmaker" data-ic="magic">纹理工坊</button>
 <i class="vr"></i><button class="ghost" id="bcheck">地图检查</button><button id="bzip" data-ic="down">导出 MAP</button><button class="primary" id="bcompile" data-ic="play">生成 BSP</button>
@@ -138,7 +138,8 @@
 <button class="ghost" id="bcameras">相机与底图</button>
 <button class="ghost" id="bassets">场景资源</button>
 <i class="vr"></i>
-<button class="ghost" id="bjump" title="先选起跳台，Shift 再选落点">试算跳跃</button>
+<button class="ghost" id="blandscape" title="山体、峡谷与岩壁生成，局部笔刷塑形">地形工坊</button>
+<button class="ghost" id="bjump"  title="先选起跳台，Shift 再选落点">试算跳跃</button>
 <button class="ghost" id="bdebug">编译诊断</button>
 <span class="spc"></span>
 <button class="ghost" id="bbackup" title="自动备份与恢复"><span id="bbackStatus"></span>恢复中心</button>
@@ -149,7 +150,8 @@
 <div class="cardb">
 <div class="hd">对象属性<small id="bselnum"></small><button id="bprops" class="smallb ghost" data-ic="edit" title="实体键值与世界属性"></button></div>
 <div class="rowb"><span id="bclass"></span><span class="spc"></span><button class="smallb" id="bfocus" title="F 键">聚焦</button></div>
-<div class="meter" id="bmeter" hidden></div><div id="btrans"></div>
+<button id="blandEdit" hidden title="用完整的地形参数和笔触重新生成这组固体">重新塑形</button>
+<div class="meter" id="bmeter"  hidden></div><div id="btrans"></div>
 <div class="rowb even" style="margin-top:11px"><button id="bconvert" title="将多个 Brush 绑定为一个实体，或转回世界 · Ctrl+T">转实体</button><button id="bdup">复制</button><button id="brot">旋转 90°</button><button id="bdelete">删除</button></div>
 </div>
 <div class="rowb even" style="padding:8px 12px;border-bottom:1px solid var(--border)"><button id="bhollow">挖空</button><button id="bcsg">CSG 相减</button><button id="bsky">天空墙</button></div><div class="cardb matb">
@@ -161,7 +163,8 @@
 </div></div>
 <div class="aibar"><div class="rowb promptb"><span class="lead rowb" data-ic="magic">智能建造</span><button class="ghost" id="bspatial" title="用选区定位岩壁、地形或拱门，检查跳台净空和周围固体">空间建造</button><button class="ghost" id="blayout" title="多行生成构件，用 @ X Y Z 设置独立偏移">组合建造</button><input id="bprompt" maxlength="1600" aria-label="建造指令" placeholder="选中一个跳台，输入「向右生成 6 级台阶，每级升高 16」"><select id="bengine"><option value="local">本地规则</option><option value="online">在线规划</option></select><button id="bpreview" class="primary">预览建造</button></div><div id="bplaninfo" class="rowb" hidden>
  <span role="status" aria-live="polite"><strong id="bplanTitle"></strong><small id="bplanDetail"></small></span>
- <button id="bspaceAdjust" hidden>调整位置</button>
+ <button id="blandAdjust" hidden>调整地形</button>
+ <button id="bspaceAdjust"  hidden>调整位置</button>
  <button id="bcancel">放弃</button>
  <button id="bplanRoute" class="primary" hidden>带入 KZ 路线</button>
  <button id="baccept" class="primary" hidden>应用到地图</button>

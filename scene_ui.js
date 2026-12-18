@@ -20,7 +20,15 @@ function sceneIndex(list){
  }
  selIds=selIds.filter(id=>list[id]&&!hiddenItems.has(id));if(selIds.length!==1)fi=-1
 }
-function setSceneMeta(meta,list=items){sceneMeta=SceneTools.read(meta,list.length);sceneIndex(list);reloadBackdrop()}
+function setSceneMeta(meta,list=items){
+ sceneMeta=SceneTools.read(meta,list.length);
+ if(Object.hasOwn(sceneMeta,'landscapes')){
+  const rows=LandscapeText.records(sceneMeta.landscapes,list.length);
+  sceneMeta.landscapes=rows.filter(r=>r.members.every(k=>list[k].ei===0)&&
+   LandscapeText.fingerprint(r.members.map(k=>list[k].lines))===r.fingerprint)
+ }
+ sceneIndex(list);reloadBackdrop()
+}
 function visibleItem(i){return !!i&&!hiddenItems.has(i.id)&&(!isolated||isolated.includes(i.id))}
 function sceneGroup(id){return (linksById.get(id)||[id]).filter(n=>visibleItem(items[n]))}
 function startSceneEdit(){
@@ -40,6 +48,10 @@ function finishSceneEdit(old){
   }
   const groups=sceneMeta.groups.map(g=>({...g,members:[...new Set(g.members.flatMap(id=>map.get(id)||[]))]}));
   sceneMeta={...sceneMeta,groups}
+ }
+ if(old.meta.landscapes?.length&&sceneMeta.landscapes===old.meta.landscapes){
+  const landscapes=LandscapeText.remap(old.meta.landscapes,old.items,items);
+  sceneMeta={...sceneMeta,landscapes}
  }
  tagSources=null;sceneIndex(items)
 }

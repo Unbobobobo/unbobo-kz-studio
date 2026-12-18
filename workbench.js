@@ -21,12 +21,12 @@ const texNames=()=>Array.from(new Set([...custom.keys(),...baseLib.keys()])),use
 function snapState(){return {meta:sceneMeta,doc:doc.map(e=>({kv:{...e.kv},solids:e.solids.slice()})),file,ids:selIds.slice(),fi,mat,custom:new Map(custom)}}
 function loadState(x){doc=x.doc;file=x.file;selIds=x.ids;fi=x.fi;mat=x.mat;custom=x.custom;items=B.flatten(doc);sceneBounds=B.bounds(items);setSceneMeta(x.meta);}
 let planRevision=0;
-function cleanPlan(){planRevision++;pending=null;SpaceUI.clear();b('spaceAdjust').hidden=true;b('planinfo').hidden=true;b('accept').hidden=true;b('planRoute').hidden=true}
-function edit(fn,notice,fit=false){
+function cleanPlan(){planRevision++;pending=null;SpaceUI.clear();LandUI.clear();b('spaceAdjust').hidden=true;b('planinfo').hidden=true;b('accept').hidden=true;b('planRoute').hidden=true}
+function edit(fn,notice,fit=false,after){
  let prev=snapState(),track=startSceneEdit(),iso=isolated?.map(id=>items[id]?.e);try{fn();items=B.flatten(doc);sceneBounds=B.bounds(items);
  if(items.length>45000)bad('对象过多，已还原。');
  for(let it of items)if([...it.g.lo,...it.g.hi].some(v=>!Number.isFinite(v)||Math.abs(v)>4095.01)&&!prev.doc[it.ei]?.solids.includes(it.lines))bad('超出 ±4095 u 编辑范围，已还原。');
- finishSceneEdit(track);
+ finishSceneEdit(track);after?.();
  }catch(e){loadState(prev);throw e}
  if(isolated){if(file!==prev.file||items.length!==prev.doc.reduce((n,e,i)=>n+Math.max(e.solids.length,i?1:0),0)||isolated.some((id,j)=>items[id]?.e!==iso[j]))isolated=null}history.push(prev);if(history.length>60)history.shift();next=[];revision++;dirty=true;Backup.changed('edit');JumpView.clear();BuildView.clear();cleanPlan();inspection=null;drag=poly=null;refreshAll(fit);msg(notice)
 }
@@ -63,6 +63,7 @@ for(const size of [0,1]){let row=el('div',null,'trip');b('trans').append(el('spa
  x.onchange=()=>{let a=selected(),box=B.bounds(a),n=+x.value;try{if(!a.length||!x.value||!Number.isFinite(n))bad('请输入有效数值。');edit(()=>{if(size)B.resize(a,i,n);else B.move(a,names.map((_,j)=>i===j?n-box.lo[i]:0))},'已更新 '+axis+' 轴'+(size?'尺寸。':'坐标。'))}catch(e){msg(e.message,true);inspect()}}})}
 function inspect(){
  let a=selected(),box=B.bounds(a),it=a[0],one=a.length===1,f=one&&it.g.fs[fi];
+ LandUI.inspect();
  b('fileName').textContent=file+(dirty?' •':'');b('fileName').title=file+' · 双击重命名';b('selnum').textContent=a.length?'已选 '+a.length+' 项':'未选择';
  b('isolate').textContent=isolated?'全部显示':'隔离';b('isolate').classList.toggle('active',!!isolated);b('isolate').disabled=!isolated&&!a.length;
  b('meter').hidden=!(a.length===2&&a.every(i=>!i.point));
@@ -273,6 +274,7 @@ function plan2(v){
  }
  function path(arr,close=true){if(!arr.length)return;ctx.beginPath();arr.forEach((q,k)=>ctx[k?'lineTo':'moveTo'](...xy(v,q)));if(close)ctx.closePath()}
  function display(it,sel,ghost=false,offset=[0,0]){
+ if(!ghost&&pending?.replacing?.has(it.id))return;
  const g=it.g;if(g.hi[u]+offset[0]<min[0]-20||g.lo[u]+offset[0]>max[0]+20||g.hi[y]+offset[1]<min[1]-20||g.lo[y]+offset[1]>max[1]+20)return;
  let pos=xy(v,[g.center[u]+offset[0],g.center[y]+offset[1]]),trig=!it.point&&isTrigger(it),name=g.fs[0]?.tex||'',rock=name==='KB_ROCK'&&g.fs.length<6,outer=shell(it),color=ghost?pal.ghost:sel?pal.selected:it.point?it.cls.startsWith('light')?pal.lamp:pal.point:trig?pal.trigger:outer?pal.shell:it.ei?pal.entity:rock?pal.rock:name==='SL_PAD'||name==='SL_GOLD'?pal.pad:pal.brush;
  if(!sel&&!ghost&&groupColor.has(it.id))color=groupColor.get(it.id);ctx.lineWidth=sel?2:ghost?1.6:1;ctx.strokeStyle=color;ctx.fillStyle=color+(sel?'38':ghost?'29':it.point?'66':outer||trig?'04':rock?'0b':'10');
@@ -369,7 +371,7 @@ function world3(){
  b('fly').disabled=!!inspection||!ren;b('stamp').textContent=inspection?'退出署名':'署名';b('stamp').classList.toggle('active',!!inspection);if(!ren)return;AssetView.reset();clear3(model);model=new T.Group();world.add(model);let batches=new Map();
  let list=inspection?inspection.shapes.map(g=>({g,id:g.id,cls:'worldspawn'})):items;
  for(const i of list){
- if(i.point||!inspection&&!visibleItem(i)||!inspection&&(isolated?!isolated.includes(i.id):hiddenShell&&shell(i)||isTrigger(i)))continue;
+ if(i.point||!inspection&&pending?.replacing?.has(i.id)||!inspection&&!visibleItem(i)||!inspection&&(isolated?!isolated.includes(i.id):hiddenShell&&shell(i)||isTrigger(i)))continue;
  for(const [j,f]of i.g.fs.entries()){
  if(f.poly.length<3||['SKY','NULL','CLIP','AAATRIGGER'].includes(f.tex))continue;
  let name=f.tex,t=material(name),a=f.axes;let batchKey=inspection?name:AssetView.key(i,name),group=batches.get(batchKey);if(!group)batches.set(batchKey,group={name,t,i,vs:[],uv:[],ids:[]});
@@ -389,7 +391,7 @@ function highlight(){
  let poly=f.poly;poly.forEach((p,k)=>vs.push(...p,...poly[(k+1)%poly.length]));if(ghost||j===fi&&list.length===1)for(let k=1;k<poly.length-1;k++)face.push(...poly[0],...poly[k],...poly[k+1])}}
  if(vs.length)over.add(new T.LineSegments(geom3(vs),new T.LineBasicMaterial({color,depthTest:false,transparent:true,opacity:.94})));
  if(face.length)over.add(new T.Mesh(geom3(face),new T.MeshBasicMaterial({color,transparent:true,opacity:ghost?.24:.4,polygonOffset:true,polygonOffsetUnits:-3,polygonOffsetFactor:-1,depthWrite:false,side:T.DoubleSide})))}
- BuildView.lines(over);outline(selected(),0x53ffcd,false);if(pending){outline(pending.items,0xba91ff,true);SpaceUI.lines(over,pending)}}
+ BuildView.lines(over);outline(selected().filter(i=>!pending?.replacing?.has(i.id)),0x53ffcd,false);if(pending){if(pending.landscape)LandUI.ghost(over,pending);else outline(pending.items,0xba91ff,true);SpaceUI.lines(over,pending)}}
  render()
 }
 function render(){
@@ -455,7 +457,7 @@ function importContent(files,quiet=false){
 async function readFiles(list){try{list=Array.from(list);if(list.some(f=>/\.res$/i.test(f.name)))return await ArchiveView.checkFiles(list);if(list.some(f=>/\.(zip|bsp)$/i.test(f.name))){if(list.length!==1)bad('每次请选择一份 ZIP 或 BSP。普通源文件可与 WAD 一起导入。');return await ArchiveView.load(list[0])}let a=[];for(let f of list){if(f.size>128*1024*1024)bad('单个文件上限 128 MB。');a.push({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})}importContent(a)}catch(e){popup('未导入',e.message)}}
 for(let [button,input]of [['open','files'],['wad','wfile']]){listen(button,()=>b(input).click());b(input).onchange=e=>{let a=[...e.target.files];e.target.value='';readFiles(a)}}
 b('views').ondragover=e=>e.preventDefault();b('views').ondrop=e=>{e.preventDefault();readFiles([...e.dataTransfer.files])};
-function project2(){return JSON.stringify({editor:'UKS',appVersion:'1.0.1',schemaVersion:2,name:file,meta:sceneMeta,source:I.rawMap(doc),library:custom.size?S.bytesTo64(S.wad([...custom.values()])):''})}
+function project2(){return JSON.stringify({editor:'UKS',appVersion:'1.0.2',schemaVersion:2,name:file,meta:sceneMeta,source:I.rawMap(doc),library:custom.size?S.bytesTo64(S.wad([...custom.values()])):''})}
 function pack(){
  const m=missing();if(m.length)bad('请先补齐贴图。缺少 '+m.slice(0,6).join('、')+(m.length>6?' 等':''));
  const set=used();set.add('KB_SIDE');if(set.has(S.MARK))bad('署名纹理为保留名称。');
@@ -527,9 +529,9 @@ function planNote(kind,title,detail=''){
  b('spaceAdjust').hidden=true
 }
 function invalidatePlan(){
- const hadPlan=!!pending;
+ const hadPlan=!!pending,replacing=pending?.replacing;
  cleanPlan();
- if(hadPlan){draw();highlight()}
+ if(hadPlan){draw();if(replacing)world3();else highlight()}
 }
 const directionLabel={'+X':'向右','-X':'向左','+Y':'向前','-Y':'向后'};
 function describeOperation(p){
@@ -552,7 +554,7 @@ function stagePlan(plan,title,detail,box,ctx=Spatial.context(items,selected())){
  pending={...plan,...check,texture:mat,level:b('level').value,indices:selIds.join(','),revision};
  if(check.blocked)planNote('warn','发现空间冲突　·　'+title,check.warning);
  else planNote('preview',title,detail);
- if(!plan.spatial)SpaceUI.adjust(plan);
+ if(!plan.spatial&&!plan.landscape)SpaceUI.adjust(plan);
  fit2(box,true);fit3(box,true);
  msg(check.blocked?'橙色标记冲突区域。请核对位置后再应用。':plan.spatial?'紫色为新构件，青色为选区净空。应用后可按 Ctrl+Z 整批撤销。':'紫色为预览。应用后可按 Ctrl+Z 整批撤销。',check.blocked)
 }
@@ -572,9 +574,13 @@ function routeOffer(prompt){
  msg('已识别为 KZ 路线，使用本地路线工具，无需调用 API。')
 }
 async function propose(){
+ if(pending?.landscape&&pending.workshopText===b('prompt').value){
+  b('landAdjust').click();return
+ }
  invalidatePlan();
  const prompt=b('prompt').value.trim(),request=planRevision;
  try{
+  if(LandscapeText.requested(prompt)){LandUI.runText(prompt);return}
   if(Spatial.requested(prompt)){SpaceUI.runText(prompt);return}
   if(Wish.intent(prompt)==='route'){routeOffer(prompt);return}
   if(b('engine').value==='local'){preview(localPlan(prompt));return}
@@ -591,7 +597,7 @@ async function propose(){
   preview(r.plan)
  }catch(e){
   if(request!==planRevision)return;
-  planNote('error','未生成预览',e.message);b('spaceAdjust').hidden=!SpaceUI.canRetry();msg(e.message,true)
+  planNote('error','未生成预览',e.message);b('spaceAdjust').hidden=!SpaceUI.canRetry();b('landAdjust').hidden=!LandUI.canRetry();msg(e.message,true)
  }finally{b('preview').disabled=false}
 }
 listen('preview',propose);
@@ -604,7 +610,7 @@ b('engine').onchange=()=>{
  invalidatePlan();
  if(b('engine').value!=='online')return;
  if(!AISettings.ready('plan'))return AISettings.open();
- popup('在线建造规划','预览单个构件时，输入的文字将发往 '+AISettings.name('plan')+'，可能产生费用。识别为 KZ 路线或空间建造的指令只在本地处理。',[['配置 API',()=>{AISettings.open()}],['知道了']])
+ popup('在线建造规划','预览单个构件时，输入的文字将发往 '+AISettings.name('plan')+'，可能产生费用。识别为 KZ 路线、地形工坊或空间建造的指令只在本地处理。',[['配置 API',()=>{AISettings.open()}],['知道了']])
 };
 listen('planRoute',()=>{
  const prompt=b('prompt').value.trim();
@@ -624,6 +630,7 @@ listen('accept',()=>{
   if(plan!==pending||plan.revision!==revision||plan.indices!==selIds.join(',')||plan.texture!==mat||plan.level!==b('level').value){
    invalidatePlan();bad('地图、选区或材质已变化，请重新预览。')
   }
+  if(plan.landscape)return LandUI.apply(plan);
   edit(()=>append(plan.blocks),'已加入 '+plan.blocks.length+' 个 Brush，可逐个编辑或按 Ctrl+Z 整批撤销。')
  }
  if(plan.blocked)popup('发现空间冲突',plan.warning+'。橙色框标出了已有物体或预留区域。若确实需要嵌入几何，可继续应用。静态检查无法判断路线是否可跳。',[['返回预览'],['仍然应用',apply]]);
@@ -674,7 +681,7 @@ listen('render',genTex);listen('variation',()=>{b('seed').value=Math.floor(Math.
 listen('twad',()=>{try{let t=textureResult();saveBlob(t.name+'.wad',S.wad([t]))}catch(e){b('tinfo').textContent=e.message}});
 listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm('同名纹理将会更新整张地图。是否继续？'))return;
  edit(()=>{custom.set(t.name,t);mat=t.name;b('search').value=''},'已加入 '+t.name+'，可贴到当前面或所选物体。');b('tiles').scrollTop=0;b('tex').close()}catch(e){b('tinfo').textContent=e.message}});
-listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。C 可批量切割，Shift 留左，Alt 留右。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n智能建造示例　向右 6 级台阶，每级升 16。\n空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。'));
+listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。C 可批量切割，Shift 留左，Alt 留右。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n智能建造示例　向右 6 级台阶，每级升 16。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。'));
 document.addEventListener('keydown',e=>{
  if($('bench').hidden||uksModalKey(e))return;
  let k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
@@ -702,5 +709,5 @@ init3d();resizeAll();refreshAll(true);pose.center=[-1275,865,-1380];pose.dist=62
 new ResizeObserver(()=>{if(!$('bench').hidden)resizeAll()}).observe(b('views'));
 msg('三视图右拖平移 · 3D 按住右键配合 WASD 飞行 · F 聚焦选区。');
 status().then(()=>b('conn').textContent=features?(features.ai?'本机 · AI 已配置':'本机已连接'):'离线编辑');
-window.UKS={Flight,QuickRef,PublishView,ArchiveView,AssetView,SolidUI,Backup,BuildView,JumpView,get meta(){return sceneMeta},visibleItem,version:'1.0.1',resolveLocal,loadFGD,audit,payload,pack,project:project2,importContent,localPlan,makePlan,preview,selected,views,choose,get doc(){return doc},get items(){return items},get webgl(){return !!ren},get texture(){return prepared},get mat(){return mat},get plan(){return pending}};
+window.UKS={Flight,QuickRef,PublishView,ArchiveView,AssetView,SolidUI,Backup,BuildView,JumpView,get meta(){return sceneMeta},visibleItem,version:'1.0.2',resolveLocal,loadFGD,audit,payload,pack,project:project2,importContent,localPlan,makePlan,preview,selected,views,choose,get doc(){return doc},get items(){return items},get webgl(){return !!ren},get texture(){return prepared},get mat(){return mat},get plan(){return pending}};
 })();

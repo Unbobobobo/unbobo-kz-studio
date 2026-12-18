@@ -87,7 +87,7 @@ function layoutEditor(){
   return rows.map((line,index)=>{
    const ps=line.split(/[@＠]/),d=ps.length===1?[0,0,0]:ps[1].trim().split(/[\s,，]+/).map(Number);
    if(ps.length>2||d.length!==3||d.some(n=>!Number.isFinite(n)||Math.abs(n)>8190))bad('第 '+(index+1)+' 行偏移应为 X Y Z 三个坐标。');
-   try{if(Spatial.requested(ps[0]))bad('请把需要自动选位的构件单独放入底栏“空间建造”。组合建造可用 @ X Y Z 手动定位。');Wish.intent(ps[0],true);return {...localPlan(ps[0]),x:d[0],y:d[1],z:d[2]}}catch(e){bad('第 '+(index+1)+' 行 · '+e.message)}
+   try{if(LandscapeText.requested(ps[0]))bad('请在底栏单独输入地貌指令，或使用顶部“地形工坊”。');if(Spatial.requested(ps[0]))bad('请把需要自动选位的构件单独放入底栏“空间建造”。组合建造可用 @ X Y Z 手动定位。');Wish.intent(ps[0],true);return {...localPlan(ps[0]),x:d[0],y:d[1],z:d[2]}}catch(e){bad('第 '+(index+1)+' 行 · '+e.message)}
   })
  }
  function projectOperations(ops,online){

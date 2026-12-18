@@ -1,4 +1,4 @@
-/* UKS V1.0.1. Keep map actions in one compact command strip even on laptops. */
+/* UKS V1.0.2. Keep map actions in one compact command strip even on laptops. */
 #bench{grid-template-rows:52px 42px 36px minmax(320px,1fr) auto 27px}
 #binspector{grid-row:4/6}
 #bench .topb .word{flex:none;white-space:nowrap;gap:5px}

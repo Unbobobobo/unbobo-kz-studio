@@ -113,6 +113,19 @@ const SpaceUI=(()=>{
   panel.classList.add('spacePanel');
   panel.oninput=()=>{b('error').textContent=''};
   function run(){
+   if(LandscapeText.requested(text.value)){
+    const parsed=LandscapeText.read(text.value);
+    const current={side:side.value,gap:gap.valueAsNumber,height:height.valueAsNumber,...parsed.explicit};
+    if(/(?:向|往)[左右前后]|[+-][XY]/i.test(text.value))bad('空间建造会按方位朝向选区。请去掉文字里的朝向要求。');
+    const parts=[text.value.trim()];
+    if(!parsed.explicit.side)parts.push(P.labels[current.side]);
+    if(parsed.explicit.gap==null)parts.push('预留 '+current.gap);
+    if(parsed.explicit.height==null)parts.push('净空 '+current.height);
+    const line=parts.join('，');
+    LandUI.runText(line,true);
+    b('prompt').value=line;b('prompt').setSelectionRange(0,0);b('prompt').scrollLeft=0;
+    return
+   }
    const req=P.read(text.value,true),current={side:side.value,gap:gap.valueAsNumber,height:height.valueAsNumber,...req.options};
    text.value=asText(req);side.value=current.side;side.onchange();gap.value=current.gap;height.value=current.height;
    // Preserve an explicit width. The two-sided preset without one spans the selection.
