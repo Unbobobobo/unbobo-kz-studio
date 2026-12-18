@@ -48,6 +48,25 @@ async function handle(req){
  }catch{return new Response('本机任务繁忙或数据过大。',{status:503})}
 }
 function trusted(e){return !!win&&!win.isDestroyed()&&e.sender===win.webContents&&e.senderFrame===win.webContents.mainFrame&&isRoot(e.senderFrame.url)}
+// The renderer cannot supply a path. Only a native directory pick is accepted.
+let choosingCompiler=false;
+async function chooseCompiler(event,restore=false){
+ if(!trusted(event)||choosingCompiler)return {OK:false,Detail:'请先完成当前目录选择。'};
+ choosingCompiler=true;
+ try{
+  let request={useEmbedded:true};
+  if(!restore){
+   const {canceled,filePaths}=await dialog.showOpenDialog(win,{title:'选择 VHLT 编译器目录',buttonLabel:'选择目录',properties:['openDirectory']});
+   if(canceled||!filePaths?.length)return {canceled:true};
+   const directory=filePaths[0];
+   if(!trusted(event)||filePaths.length!==1||!path.isAbsolute(directory))return {OK:false,Detail:'请选择一个解压后的 VHLT 目录。'};
+   request={directory}
+  }
+  const response=await bridge.request('POST','/compiler',Buffer.from(JSON.stringify(request)));
+  if(response.status===200)return JSON.parse(response.body.toString('utf8'));
+ }catch{}finally{choosingCompiler=false}
+ return {OK:false,Detail:'未能设置编译器。请检查本机服务与目录权限，再试一次。'}
+}
 async function saveFile(event,name,bytes){
  if(!trusted(event)||typeof name!=='string'||!(bytes instanceof Uint8Array)||bytes.byteLength>310*1024*1024)return {error:'文件类型或大小不受支持。'};
  const ext=path.extname(name).toLowerCase().slice(1);
@@ -76,6 +95,8 @@ function create(){
  ses.setPermissionRequestHandler((wc,p,cb)=>cb(grant(wc,p)));
  ses.on('will-download',e=>e.preventDefault());
  ipcMain.handle('uks:save',saveFile);
+ ipcMain.handle('uks:choose-compiler',event=>chooseCompiler(event));
+ ipcMain.handle('uks:restore-compiler',event=>chooseCompiler(event,true));
  win=new BrowserWindow({title:TITLE,width:1500,height:940,minWidth:980,minHeight:620,autoHideMenuBar:true,show:false,backgroundColor:'#17212b',icon:path.join(__dirname,'uks.png'),
   webPreferences:{session:ses,preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,webviewTag:false,devTools:false,spellcheck:false,disableBlinkFeatures:'Auxclick'}
  });
@@ -95,7 +116,7 @@ function create(){
   const choice=dialog.showMessageBoxSync(win,{type:'question',title:'退出 UKS',message:'工程有未保存的修改，或编译仍在进行。',detail:'退出会丢弃未保存的修改并终止未完成的任务。',buttons:['返回编辑','仍然退出'],defaultId:0,cancelId:0,noLink:true});
   if(choice===1)e.preventDefault()
  });
- win.on('close',e=>{if(saving)e.preventDefault()});
+ win.on('close',e=>{if(saving||choosingCompiler)e.preventDefault()});
  win.on('closed',()=>{win=null;app.quit()});
  wc.on('render-process-gone',(_e,info)=>{if(!quitting&&info.reason!=='clean-exit')fail()});
  win.once('ready-to-show',()=>{if(!win)return;win.maximize();win.show()});

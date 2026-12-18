@@ -4,6 +4,7 @@ package main
 
 import (
 	"archive/zip"
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -71,11 +72,52 @@ func runtimeFile() string {
 	}
 	panic("Download " + fileName + " into distcache and verify SHA-256 " + digest)
 }
+
+// Private builds take exactly one local, unmodified upstream V34 archive.
+// No public build ever reads the archive or scans a directory for tools.
+func addPrivateVHLT(add func([]byte, string)) {
+	raw, e := os.ReadFile(filepath.Join("distcache", "Vluzacn.s.ZHLT.v34.zip"))
+	check(e)
+	if hash(bytes.NewReader(raw)) != "d5c64a9203009f235fb287ee7e767e8c30b9d817033a1bcab96531c3064e7a31" {
+		panic("VHLT V34 压缩包与上游原版不符，停止自用版构建")
+	}
+	open := func(b []byte) *zip.Reader {
+		z, e := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+		check(e)
+		return z
+	}
+	read := func(z *zip.Reader, name string) []byte {
+		f, e := z.Open(name)
+		check(e)
+		defer f.Close()
+		b, e := io.ReadAll(f)
+		check(e)
+		return b
+	}
+	z := open(raw)
+	for _, name := range []string{"hlcsg_x64.exe", "hlbsp_x64.exe", "hlvis_x64.exe", "hlrad_x64.exe", "lights.rad", "settings.txt", "wad.cfg", "zhlt.fgd", "zhlt.wad"} {
+		add(read(z, "tools/"+name), "resources/tools/"+name)
+	}
+	dir := filepath.Join("personal", "licenses")
+	check(os.MkdirAll(dir, 0755))
+	src := read(z, "src.zip")
+	check(os.WriteFile(filepath.Join(dir, "VHLT-Source.zip"), src, 0644))
+	check(os.WriteFile(filepath.Join(dir, "VHLT-Readme.txt"), read(z, "readme.txt"), 0644))
+	check(os.WriteFile(filepath.Join(dir, "VHLT-Terms.txt"), read(open(src), "Terms of Use.txt"), 0644))
+}
 func main() {
+	private := len(os.Args) == 2 && os.Args[1] == "--personal"
+	if !private && len(os.Args) != 1 {
+		panic("unknown build mode")
+	}
+	root := "."
+	if private {
+		root = "personal-build"
+	}
 	z, e := zip.OpenReader(runtimeFile())
 	check(e)
 	defer z.Close()
-	out, e := os.Create("launcher/runtime.zip")
+	out, e := os.Create(filepath.Join(root, "launcher", "runtime.zip"))
 	check(e)
 	w := zip.NewWriter(out)
 	sums := map[string]string{}
@@ -103,11 +145,9 @@ func main() {
 		_, e = io.Copy(dst, raw)
 		check(e)
 	}
-	add := func(src, name string) {
-		data, e := os.ReadFile(src)
-		check(e)
+	addData := func(data []byte, name string) {
 		if len(data) == 0 {
-			panic(src)
+			panic(name)
 		}
 		checkname := sha256.Sum256(data)
 		sums[name] = hex.EncodeToString(checkname[:])
@@ -116,15 +156,22 @@ func main() {
 		_, e = dest.Write(data)
 		check(e)
 	}
+	add := func(src, name string) {
+		data, e := os.ReadFile(src)
+		check(e)
+		addData(data, name)
+	}
 	for _, f := range []string{"package.json", "main.cjs", "bridge.cjs", "preload.cjs", "uks.png"} {
 		add(filepath.Join("desktop", f), "resources/app/"+f)
 	}
-	add("uks-core.exe", "resources/uks-core.exe")
-	// Historical public archive: load VHLT from a separate user installation.
+	add(filepath.Join(root, "uks-core.exe"), "resources/uks-core.exe")
+	if private {
+		addPrivateVHLT(addData)
+	}
 	check(w.Close())
 	check(out.Close())
 	raw, e := json.Marshal(sums)
 	check(e)
-	check(os.WriteFile("launcher/manifest.json", raw, 0644))
+	check(os.WriteFile(filepath.Join(root, "launcher", "manifest.json"), raw, 0644))
 	fmt.Println(len(sums), "runtime files packed")
 }

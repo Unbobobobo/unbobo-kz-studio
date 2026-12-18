@@ -1,4 +1,4 @@
-# Unbobo KZ Studio V1.0.3 桌面版源码
+# Unbobo KZ Studio V1.0.4 桌面版源码
 
 ## 生成 Windows x64 的 UKS.exe
 
@@ -10,20 +10,36 @@
        node build-desktop.cjs
 
 3. 脚本会拼装编辑器、运行 JS 和 Go 测试、生成图标和版本资源、编译后台程序、校验并封装运行库、试解压、验证二次启动缓存，最后输出根目录的 UKS.exe。构建失败请看首条报错，勿分发上次残留的 EXE。
-4. 发布时把 UKS.exe、README.txt、paths.ini 和 licenses 目录放在一起。桌面组件、编辑器、示例、纹理和编译器都在这一个 EXE 里。请勿分发个人偏好、备份、构建缓存或 API 配置。
+4. 发布时把 UKS.exe、README.txt、paths.ini 和 licenses 目录放在一起。桌面组件、编辑器、示例和纹理都在这一个 EXE 里。发布前将 paths.ini 的 VHLT= 和 HalfLife= 留空。请勿分发本地 tools 目录、个人偏好、备份、构建缓存或 API 配置。
 
 首次构建会从 Electron 官方 GitHub Releases 下载固定版本，失败时尝试 npmmirror，两个地址都使用同一份 SHA-256 校验。源码包不重复分发大型 Electron 二进制。离线重建前，请自行将未改动的 [官方 Windows x64 压缩包](https://github.com/electron/electron/releases/download/v45.7.0/electron-v45.7.0-win32-x64.zip) 放在下列位置。已构建好的 Windows 版在启动时无需下载。
 
     distcache/electron-v45.7.0-win32-x64.zip
     SHA-256  911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82
 
+## 外部 BSP 编译器
+
+构建 UKS、运行默认测试及使用编辑器无需安装 VHLT。源码包和公开桌面版均不分发 VHLT 程序、配置、资源或源码。公开构建不会读取本机的 tools 目录或 VHLT 缓存。
+
+若要生成 BSP，请自行查阅 [TWHL 的 VHLT V34 发布页](https://github.com/twhl-community/VHLT-V34/releases/tag/V34) 与 [许可条款](https://github.com/twhl-community/VHLT-V34/blob/master/src/Terms%20of%20Use.txt)。从 Assets 选择含 Windows 可执行文件的 `Vluzacn.s.ZHLT.v34.zip`，完整解压。在“设置”中选择包含 hlcsg、hlbsp、hlvis、hlrad 的目录或其上级目录（下一级须为 tools）。路径写入程序旁的 paths.ini。也可自行编辑 VHLT=，留空时只检查程序旁的 tools 目录。指定目录无效时不会自动切换工具链。详情见 README.txt。
+
+VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实来源并遵守上游许可。UKS 不自动下载或安装 VHLT，文件检查不能保证第三方程序的真实性或兼容性。本声明不排除或限制依法不得排除或限制的责任。
+
+## 本地开发版
+
+日常开发和试跳可运行 `node build-desktop.cjs --personal`。先将未经改动的 V34 发行包放入本机 `distcache/Vluzacn.s.ZHLT.v34.zip`。构建会核对 SHA-256，缺少文件或校验失败时停止。不会自动下载 VHLT。
+
+开发版生成在单独的 `personal/` 文件夹。其 UKS.exe 内置四个 x64 程序和五个配套文件，首次启动随运行库解压并校验。编译器路径留空即可使用。选过其他目录后，可在“设置 → BSP 编译器”点“恢复内置”。`personal-build/` 是独立的构建缓存。
+
+公开发行请运行 `node build-desktop.cjs`，只使用源码根目录生成的 UKS.exe、空白 paths.ini、README.txt 和 licenses。公开构建会检查并排除 VHLT。勿把 personal、personal-build、distcache 和本地设置打入公开压缩包。
+
 ## 桌面入口
 
 - build-desktop.cjs 是 Windows 本机与跨平台的统一入口。make.js 生成 UKS.html 中间文件，Go 用 embed 嵌入 uks-core.exe。windowsgui 只用于最外层的启动器。后台程序由桌面进程在隐藏窗口下以匿名管道启动。
-- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源及 Windows VHLT，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本、产品版本和应用清单使用 desktop/package.json 中的 1.0.3 补零为 1.0.3.0。
+- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本、产品版本和应用清单使用 desktop/package.json 中的 1.0.4 补零为 1.0.4.0。
 - launcher 作为完整 Go 包编译以链接 .syso。首次启动先解压至用户缓存的临时子目录，核验每个文件后才使用。后续运行按清单校验已有副本。缓存异常时会从 EXE 释放干净副本。程序旁的 paths.ini、uks-preferences.json、recovery 和 builds 独立于组件缓存。
 - 桌面标题栏显示“Unbobo KZ Studio V主版本.次版本.修订号”。发布时在 desktop/package.json 更新 version。桌面窗口直接读取该值，make.js 将同一版本写入页面标题、欢迎页、设置、工具栏和工程的 appVersion。切换地图、编译和切换工作区不会改写原生标题。工程的 schemaVersion 单独管理。
-- desktop/main.cjs 创建沙盒窗口并处理 uks://editor/ 私有协议、系统另存为、快捷键和退出提示。preload.cjs 只向编辑器提供受限的保存接口。desktop/bridge.cjs 和 desktop_io.go 用匿名管道交换带编号的请求与响应。Windows 发行版不启动 HTTP 监听器。仅非 Windows 的本机开发程序在无 --pipe 参数时保留旧版回归测试入口。
+- desktop/main.cjs 创建沙盒窗口并处理 uks://editor/ 私有协议、系统另存为、快捷键和退出提示。preload.cjs 通过受限接口向编辑器提供保存文件和选择编译器目录等操作。desktop/bridge.cjs 和 desktop_io.go 用匿名管道交换带编号的请求与响应。Windows 发行版不启动 HTTP 监听器。仅非 Windows 的本机开发程序在无 --pipe 参数时保留旧版回归测试入口。
 - flight_ui.js 和 flight.css 供两个 3D 视口共用，处理右键飞行、Z 切换、鼠标锁定与捕获回退、按键清理和滚轮调速。设置由 onboarding.js 维护，经 preferences.go 校验后保存。
 
 ## 代码结构
@@ -42,13 +58,13 @@
 - formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
 - ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图和配套贴图，package/build 目录含 Three.js 离线构建。
 - reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
-- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.0.3。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.0.4。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
 - studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
-- tools 是独立的 Windows x64 VHLT 编译工具。编译器源码压缩包在 licenses/VHLT-Source.zip。第三方说明和引用地址见 README.txt 与 licenses。
+- compiler_ui.js 显示四项编译程序的状态、简短免责声明和许可链接。studio.go 按版本和本机设置检查工具，仅在生成 BSP 时调用编译器。自用版用编译时标记选择已校验的运行库目录，恢复内置时只清空 VHLT 的路径。
 
 ## 验证范围
 
-node testall.js 运行 18 组离线测试。node refine.test.js 检查修改指令解析和参数约束，node refine_plan.test.js 检查目标范围与修改后几何。node landscape.test.js 检查地貌采样、笔刷、几何和材质，node landscape_text.test.js 检查指令解析及工程记录。可单独运行 node spatial_index.test.js 和 node spatial.test.js，分别检查静态相交判定和空间建造。node core.test.js 可追加 MAP、WAD、JMF 或 RMF 文件名。node native.test.js 可选传入 Sledge.Formats.Map.Tests/Resources 路径以扩展原生格式往返测试。未附第三方测试地图。Go 测试中，ai_test.go、providers_test.go 与 providers_plan_test.go 使用模拟传输检查各家接口字段、图片处理、建造校验、鉴权隔离、临时密钥与异常响应，无需真实密钥。preferences_test.go 和 studio10_test.go 检查主题、飞行参数、恢复副本轮换、编译参数及取消。desktop_io_test.go 验证并发管道分帧。launcher/unpack_test.go 验证首次展开、复用、异常缓存和完整运行库。
+node testall.js 运行 18 组离线测试。node refine.test.js 检查修改指令解析和参数约束，node refine_plan.test.js 检查目标范围与修改后几何。node landscape.test.js 检查地貌采样、笔刷、几何和材质，node landscape_text.test.js 检查指令解析及工程记录。可单独运行 node spatial_index.test.js 和 node spatial.test.js，分别检查静态相交判定和空间建造。node core.test.js 可追加 MAP、WAD、JMF 或 RMF 文件名。node native.test.js 可选传入 Sledge.Formats.Map.Tests/Resources 路径以扩展原生格式往返测试。未附第三方测试地图。Go 测试中，ai_test.go、providers_test.go 与 providers_plan_test.go 使用模拟传输检查各家接口字段、图片处理、建造校验、鉴权隔离、临时密钥与异常响应，无需真实密钥。preferences_test.go 和 studio10_test.go 检查主题、飞行参数、恢复副本轮换、编译参数及取消。desktop_io_test.go 验证并发管道分帧。launcher/unpack_test.go 验证首次展开、复用、异常缓存、完整运行库及 VHLT 排除情况。
 
 V1.0.3 第四阶段的连续文字修改可以在空白工程中手动复核。用本地规则预览“向右 4 个跳台，宽 72，深 72，每跳升 0，净距 96”，在“继续修改”中依次提交“把第3个跳台抬高16”“再抬高8”“全部抬高8”。四个台面相对原位置的高度变化应为 8、8、32、8 u。预览撤销一步后应为 0、0、24、0 u。确认前工程应保持原样，应用后一次文档撤销应恢复空图。此流程无需 API 密钥。
 
@@ -78,6 +94,8 @@ qa09/flightprefs.mjs、qa09/skins.mjs、qa09/textbuild.mjs、qa09/spatial.mjs、
     node qa09/spatial.mjs maccheck/runner
     node qa09/landscape.mjs maccheck/runner
     node qa09/refine.mjs maccheck/runner
+
+V1.0.4 的外部编译器回归测试使用未打包的 macOS Electron 和上面生成的 maccheck/runner。在源码根目录运行 `/path/to/Electron.app/Contents/MacOS/Electron qa09/external.cjs`，将路径换成本机的 Electron。另可用同一条 go build 命令增加 `-ldflags="-X main.compilerEdition=personal"`，把输出路径改为 `maccheck/runner-personal`。随后给测试加上 `--personal --tools-dir=/path/to/bin`，可验证自用版自动就绪和恢复默认的操作。测试使用隔离目录，模拟目录选择和外部链接，检查缺项提示、取消、路径保存、刷新和小窗口布局。默认不执行编译器。若要实测 BSP，可追加 `--tools-dir=/path/to/bin`，指定本机可执行的 hlcsg、hlbsp、hlvis、hlrad 所在目录。请勿分发 qa09 下生成的临时测试报告和截图。
 
 连续文字修改测试检查目标沿用、预览撤销与重做、错误后保留方案、选区按序位移和原位应用，并核对双侧岩壁只改一侧、地形保留落脚平台、网格行列变更受阻、工程撤销和在线规划请求计数。
 

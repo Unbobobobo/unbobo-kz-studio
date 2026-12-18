@@ -27,7 +27,7 @@ const BuildView=(()=>{
  };
  $('compileExtras').addEventListener('input',e=>{if(!['jobKeepHulls','jobDetailLog'].includes(e.target.id))$('quality').value='custom'});
  function active(v){
-  busy=v;$('buildJob').hidden=!v;$('buildPrefs').disabled=v;
+  busy=v;window.UKSCompiler?.render(features);$('buildJob').hidden=!v;$('buildPrefs').disabled=v;
   $('compile').disabled=$('buildFilePick').disabled=v||!features?.ready;
   $('refresh').disabled=$('buildDebug').disabled=v;
   $('buildStop').disabled=true;$('buildStop').textContent='停止编译';stopping=false;
@@ -76,7 +76,7 @@ const BuildView=(()=>{
   try{await api('stop')}catch(e){if(busy&&id===jobNum){stopping=false;$('buildStop').disabled=false;$('buildStop').textContent='重试停止';showBuildError(e.message)}}
  };
  async function compile(){
-  if(busy)return;
+  if(busy||window.UKSCompiler?.selecting||!features?.ready)return;
   const workbench=$('classic').hidden;if(!valid&&!workbench)return;
   let settings;try{settings=options()}catch(e){showBuildError(e.message);return}
   const id=++jobNum;sourceName=current();sourceRev=workbench?revision:-1;previous=null;

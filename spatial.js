@@ -1,4 +1,4 @@
-// V1.0.3. Compute offsets against a read-only snapshot. Only new, local geometry is moved.
+// Compute offsets against a read-only snapshot. Only new, local geometry is moved.
 const Spatial=(()=>{
  'use strict';
  const B=Build,J=JumpLab,X=SpatialIndex,fail=message=>{throw Error(message)};

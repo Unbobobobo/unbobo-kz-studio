@@ -457,7 +457,7 @@ function importContent(files,quiet=false){
  if(!files.length)return;
  edit(()=>{if(d)setDoc(d,name,lib,meta);else{custom=lib;b('search').value=''}},'已载入 '+files.length+' 份文件。',!!d);
  let m=missing();if(m.length)note.push('缺少 '+m.length+' 张贴图。请再导入原 WAD 或在材质库中替换。');
- if(!quiet&&note.length)popup('导入结果',note.join('\n'),m.length&&features?.ready?[['关闭'],['从游戏目录匹配',async()=>{await resolveLocal();if(missing().length)bad('仍有 '+missing().length+' 张未找到，请手动导入配套 WAD。')}]]:[['知道了']])
+ if(!quiet&&note.length)popup('导入结果',note.join('\n'),m.length&&(features?.ready||features?.game)?[['关闭'],['从游戏目录匹配',async()=>{await resolveLocal();if(missing().length)bad('仍有 '+missing().length+' 张未找到，请手动导入配套 WAD。')}]]:[['知道了']])
 }
 async function readFiles(list){try{list=Array.from(list);if(list.some(f=>/\.res$/i.test(f.name)))return await ArchiveView.checkFiles(list);if(list.some(f=>/\.(zip|bsp)$/i.test(f.name))){if(list.length!==1)bad('每次请选择一份 ZIP 或 BSP。普通源文件可与 WAD 一起导入。');return await ArchiveView.load(list[0])}let a=[];for(let f of list){if(f.size>128*1024*1024)bad('单个文件上限 128 MB。');a.push({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})}importContent(a)}catch(e){popup('未导入',e.message)}}
 for(let [button,input]of [['open','files'],['wad','wfile']]){listen(button,()=>b(input).click());b(input).onchange=e=>{let a=[...e.target.files];e.target.value='';readFiles(a)}}
@@ -479,7 +479,7 @@ listen('save',async()=>{
 });
 listen('zip',async()=>{try{let {map,wad}=pack();if(await saveBlob(file+'.zip',S.zip({[file+'.map']:map,'studio.wad':wad,[file+'.uks.json']:project2()})))msg('已导出 Valve 220 MAP、studio.wad 和 UKS 工程。')}catch(e){popup('导出前需处理',e.message)}});
 async function resolveLocal(){
- if(!features?.ready||!missing().length)return;
+ if(!(features?.ready||features?.game)||!missing().length)return;
  let source=revision,wanted=missing(),r=await api('match',{Names:wanted});if(!r.wad)return;
  if(source!==revision)bad('地图已变更，请在当前工程中重新查找贴图。');
  let rows=I.readWAD(Uint8Array.from(atob(r.wad),x=>x.charCodeAt(0))).items;

@@ -50,4 +50,4 @@ assert.throws(()=>jump(main,{retreat:200}));assert.throws(()=>jump(main,{retreat
 assert.throws(()=>jump(main,{swap:0}));assert.throws(()=>jump(main,{stance:'unknown'}));
 assert.throws(()=>jump(main,{lateral:512}));
 assert.deepEqual(jump(main),r);
-console.log('UKS V1.0.3 · 单跳、收腿、加速、水平余量、斜跳和凸体扫掠检查通过');
+console.log('UKS V'+require('./desktop/package.json').version+' · 单跳、收腿、加速、水平余量、斜跳和凸体扫掠检查通过');

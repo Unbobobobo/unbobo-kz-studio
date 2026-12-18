@@ -1,4 +1,4 @@
-/* UKS V1.0.3 · Light palette. Existing controls keep their original dimensions
+/* UKS · Light palette. Existing controls keep their original dimensions
    so switching modes does not move the canvas, inspector or editing handles. */
 html[data-theme="light"] {
   color-scheme: light;

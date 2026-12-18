@@ -22,6 +22,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 //go:embed UKS.html
@@ -32,6 +33,10 @@ var mu sync.Mutex
 var onlineJob sync.Mutex
 var lastName string
 
+// Only the private build sets this linker variable to "personal". A public
+// installation never consults the launcher's extracted compiler directory.
+var compilerEdition = "public"
+
 func isfile(s string) bool { a, e := os.Stat(s); return e == nil && a.Mode().IsRegular() }
 func isdir(s string) bool  { a, e := os.Stat(s); return e == nil && a.IsDir() }
 func token(n int) string {
@@ -41,59 +46,174 @@ func token(n int) string {
 	}
 	return hex.EncodeToString(b)
 }
-func load() {
-	base = desktopHome()
-	game = ""
-	tools = ""
-	data, _ := os.ReadFile(filepath.Join(base, "paths.ini"))
+
+// Inspect one installation at a time. Never assemble a toolchain from unrelated
+// directories, and never start a compiler merely to populate a settings panel.
+type compilerInfo struct {
+	Tools     string   `json:"tools"`
+	Source    string   `json:"source"`
+	Ready     bool     `json:"ready"`
+	Compilers []string `json:"compilers"`
+	Missing   []string `json:"missing"`
+	Detail    string
+}
+
+func inspectCompilers(dir string, windows bool) compilerInfo {
+	suffixes := []string{""}
+	if windows {
+		suffixes = []string{"_x64.exe", ".exe"}
+	}
+	c := compilerInfo{Tools: dir, Source: "configured", Compilers: []string{}, Missing: []string{}}
+	for _, name := range []string{"hlcsg", "hlbsp", "hlvis", "hlrad"} {
+		found := false
+		for _, suffix := range suffixes {
+			file := name + suffix
+			if st, err := os.Stat(filepath.Join(dir, file)); err == nil && st.Mode().IsRegular() && st.Size() > 0 && (windows || st.Mode().Perm()&0111 != 0) {
+				c.Compilers = append(c.Compilers, file)
+				found = true
+				break
+			}
+		}
+		if !found {
+			c.Missing = append(c.Missing, name)
+		}
+	}
+	c.Ready = len(c.Missing) == 0
+	if c.Ready {
+		c.Detail = "已找到四个 VHLT 编译程序。"
+	} else if !isdir(dir) {
+		c.Detail = "找不到所选目录，请先解压 VHLT，再选择工具目录。"
+	} else {
+		c.Detail = "以下编译程序缺失或不可用：" + strings.Join(c.Missing, "、") + "。请检查解压后的 tools 目录。"
+	}
+	return c
+}
+
+func resolveCompilers(dir string, windows bool) compilerInfo {
+	c := inspectCompilers(dir, windows)
+	if !c.Ready {
+		if nested := inspectCompilers(filepath.Join(dir, "tools"), windows); len(nested.Compilers) > len(c.Compilers) {
+			return nested
+		}
+	}
+	return c
+}
+
+// Keep punctuation in quoted paths. A semicolon or # after whitespace starts
+// a comment, except inside a quoted value.
+func iniValue(raw string) (value, comment string) {
+	quoted := false
+	for i, ch := range raw {
+		if ch == '"' {
+			quoted = !quoted
+		}
+		if !quoted && (ch == ';' || ch == '#') && (i == 0 || raw[i-1] == ' ' || raw[i-1] == '\t') {
+			value = strings.TrimRight(raw[:i], " \t")
+			return strings.Trim(strings.TrimSpace(value), "\""), raw[len(value):]
+		}
+	}
+	return strings.Trim(strings.TrimSpace(raw), "\""), ""
+}
+
+func inspectEmbeddedCompilers(executable func() (string, error)) compilerInfo {
+	// The launcher verifies these files beside resources/uks-core.exe.
+	// Never use the current directory or silently substitute another toolchain.
+	exe, err := executable()
+	if err != nil || !filepath.IsAbs(exe) {
+		return compilerInfo{Source: "embedded", Compilers: []string{}, Missing: []string{"hlcsg", "hlbsp", "hlvis", "hlrad"}, Detail: "无法定位内置 VHLT，请重新启动开发版。"}
+	}
+	c := inspectCompilers(filepath.Join(filepath.Dir(exe), "tools"), runtime.GOOS == "windows")
+	c.Source = "embedded"
+	if c.Ready {
+		c.Detail = "内置 VHLT 已就绪。"
+	} else {
+		c.Detail = "内置 VHLT 缺少可用程序（" + strings.Join(c.Missing, "、") + "）。请重启开发版或选择其他工具目录。"
+	}
+	return c
+}
+
+func readPaths(home string) (compilerInfo, string) {
+	return readPathsFor(home, compilerEdition, os.Executable)
+}
+
+func readPathsFor(home, edition string, executable func() (string, error)) (compilerInfo, string) {
+	var dir, gamePath string
+	data, err := os.ReadFile(filepath.Join(home, "paths.ini"))
+	if (err != nil && !os.IsNotExist(err)) || bytes.IndexByte(data, 0) >= 0 || !utf8.Valid(data) {
+		c := compilerInfo{Source: "configured", Compilers: []string{}, Missing: []string{"hlcsg", "hlbsp", "hlvis", "hlrad"}, Detail: "无法读取 paths.ini，请检查文件权限并使用 UTF-8 编码。"}
+		return c, autoGame()
+	}
 	for _, line := range strings.Split(string(data), "\n") {
-		a, b, ok := strings.Cut(strings.TrimSpace(strings.TrimPrefix(line, "\ufeff")), "=")
+		key, raw, ok := strings.Cut(strings.TrimSpace(strings.TrimPrefix(line, "\ufeff")), "=")
 		if !ok {
 			continue
 		}
-		b = strings.Trim(strings.TrimSpace(b), "\"")
-		if b == "" {
-			continue
-		}
-		if !filepath.IsAbs(b) {
-			b = filepath.Join(base, b)
-		}
-		switch strings.TrimSpace(a) {
-		case "VHLT":
-			tools = filepath.Clean(b)
-		case "HalfLife":
-			game = filepath.Clean(b)
-		}
-	}
-	if game == "" {
-		game = autoGame()
-	}
-	exeNames = nil
-	for _, dir := range []string{tools, filepath.Join(base, "tools"), internalTools()} {
-		if dir == "" {
-			continue
-		}
-		var found []string
-		for _, name := range []string{"hlcsg", "hlbsp", "hlvis", "hlrad"} {
-			suffixes := []string{""}
-			if runtime.GOOS == "windows" {
-				suffixes = []string{"_x64.exe", ".exe"}
+		value, _ := iniValue(raw)
+		if value != "" {
+			if !filepath.IsAbs(value) {
+				value = filepath.Join(home, value)
 			}
-			for _, su := range suffixes {
-				p := filepath.Join(dir, name+su)
-				if isfile(p) {
-					found = append(found, p)
-					break
-				}
-			}
+			value = filepath.Clean(value)
 		}
-		if len(found) == 4 {
-			tools = dir
-			exeNames = found
-			break
+		switch strings.ToLower(strings.TrimSpace(key)) {
+		case "vhlt":
+			dir = value
+		case "halflife":
+			gamePath = value
 		}
 	}
+	if gamePath == "" {
+		gamePath = autoGame()
+	}
+	if dir != "" {
+		return resolveCompilers(dir, runtime.GOOS == "windows"), gamePath
+	}
+	if edition == "personal" {
+		return inspectEmbeddedCompilers(executable), gamePath
+	}
+	// A public build may use a user-provided tools folder next to UKS.exe.
+	dir = filepath.Join(home, "tools")
+	c := inspectCompilers(dir, runtime.GOOS == "windows")
+	c.Source = "portable"
+	if !isdir(dir) {
+		c.Source = "none"
+		c.Tools = ""
+		c.Detail = "尚未配置 VHLT。解压后请选择包含四个编译程序的目录。"
+	}
+	return c, gamePath
 }
+
+func load() compilerInfo {
+	base = desktopHome()
+	c, gamePath := readPaths(base)
+	tools, game = c.Tools, gamePath
+	exeNames = nil
+	if c.Ready {
+		for _, name := range c.Compilers {
+			exeNames = append(exeNames, filepath.Join(c.Tools, name))
+		}
+	}
+	return c
+}
+
+// Status is a fresh, read-only snapshot. An in-flight build owns its own
+// previously selected paths until it finishes, even if paths.ini is edited.
+func reportPaths(w http.ResponseWriter) {
+	c, gamePath := readPaths(desktopHome())
+	maps := ""
+	if gamePath != "" {
+		maps = filepath.Join(gamePath, "cstrike", "maps")
+	}
+	reply(w, struct {
+		compilerInfo
+		Personal bool   `json:"personal"`
+		AI       bool   `json:"ai"`
+		Maps     string `json:"maps"`
+		Game     bool   `json:"game"`
+		Launch   bool   `json:"launch"`
+	}{c, compilerEdition == "personal", hasAI(), maps, isdir(maps), gamePath != "" && runtime.GOOS == "windows" && isfile(filepath.Join(gamePath, "hl.exe"))})
+}
+
 func mapdir() string {
 	if game == "" {
 		return ""
@@ -217,7 +337,7 @@ func signedBSP(b []byte) bool {
 
 func run(in request) (res result) {
 	if len(exeNames) != 4 {
-		res.Detail = "未找到完整的四个编译器，请重新启动 UKS，或在 paths.ini 指定 VHLT 工具目录。"
+		res.Detail = "未找到完整的四个 VHLT 编译器。请重新选择解压后的工具目录。"
 		return
 	}
 	if len(in.Map) < 300 || len(in.Map) > 8<<20 || len(in.Wad) < 12 || len(in.Wad) > 32<<20 || string(in.Wad[:4]) != "WAD3" || strings.Count(in.Map, "\"wad\"") != 1 || !strings.Contains(in.Map, "\"wad\" \"studio.wad;\"") || strings.ContainsAny(in.Map, "\x00\\") || strings.Contains(in.Map, "../") {
@@ -388,6 +508,9 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path {
+	case "status":
+		reportPaths(w)
+		return
 	case "image", "plan":
 		if !onlineJob.TryLock() {
 			reply(w, result{Detail: "另一项在线请求正在处理，请等它完成后重试。"})
@@ -415,10 +538,11 @@ func serve(w http.ResponseWriter, r *http.Request) {
 	}
 	defer mu.Unlock()
 	switch path {
-	case "status":
-		load()
-		reply(w, map[string]any{"ai": hasAI(), "tools": tools, "maps": mapdir(), "ready": len(exeNames) == 4, "game": isdir(mapdir()), "launch": isfile(filepath.Join(game, "hl.exe")) && runtime.GOOS == "windows"})
 	case "build":
+		if c := load(); !c.Ready {
+			reply(w, result{Detail: c.Detail})
+			return
+		}
 		var req request
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 58<<20))
 		if e := dec.Decode(&req); e != nil {
@@ -427,10 +551,12 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		}
 		reply(w, run(req))
 	case "match":
+		load()
 		matchWad(w, r)
 	case "reveal":
 		reveal(w)
 	case "launch":
+		load()
 		var x struct{ Name string }
 		json.NewDecoder(io.LimitReader(r.Body, 1000)).Decode(&x)
 		if game == "" || runtime.GOOS != "windows" || x.Name != lastName || lastName == "" || !isfile(filepath.Join(mapdir(), lastName+".bsp")) || !isfile(filepath.Join(game, "hl.exe")) {
@@ -460,7 +586,7 @@ func developmentServer() {
 	}
 	origin = "http://" + ln.Addr().String()
 	url := origin + "/" + key + "/"
-	fmt.Println("Unbobo KZ Studio V1.0.3 (UKS) | 编辑器已启动，使用时请保留此窗口。关闭窗口即可停止服务。")
+	fmt.Println("Unbobo KZ Studio (UKS) | 编辑器已启动，使用时请保留此窗口。关闭窗口即可停止服务。")
 	fmt.Println(url)
 	srv := http.Server{Handler: http.HandlerFunc(serve), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 100 * time.Second, IdleTimeout: 60 * time.Second}
 	fmt.Println(srv.Serve(ln))

@@ -117,7 +117,53 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
    <div class="flightLine"><label for="flightSpeed">默认飞行速度</label><input type="range" min="60" max="1920" step="30" value="480" id="flightSpeed"><output for="flightSpeed" id="flightSpeedValue">480 u/s</output></div>
    <p>三视图和 KZ 路线共用。飞行时滚轮临时调速，按住 Shift 加速。</p>
   </div>
-  <div class="apiEntry"><p>选择建造和纹理服务商，填写模型与 API Key。<br>本次运行有效，可随时更换或清除。</p><button id="settingsAPI">AI 与 API</button></div>
+  <div class="apiEntry toolEntries">
+   <button id="settingsAPI"><strong>AI 与 API</strong><span>选择模型，填写 API Key</span></button>
+   <button id="settingsCompiler"><strong>BSP 编译器</strong><span id="settingsCompilerState">配置外部 VHLT</span></button>
+  </div>
  </div>
- <div class="actions"><button id="settingsAbout">查看作者介绍</button><button class="go" id="settingsClose">完成</button></div>
+ <div class="actions"><button id="settingsAbout">查看作者介绍</button><button id="settingsSupport">请我喝瓶可乐</button><button class="go" id="settingsClose">完成</button></div>
+</dialog>
+<dialog class="uksDialog" id="supportDialog" aria-labelledby="supportTitle">
+ <div class="supportBody">
+  <div class="supportHead">
+   <svg width="48" height="60" viewBox="0 0 48 60" fill="none" aria-hidden="true">
+    <g transform="rotate(12 23 30)" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
+     <path d="M19 8v8c0 5-6 8-6 14v20q0 5 5 5h12q5 0 5-5V30c0-6-6-9-6-14V8Z" fill="var(--soft)"/>
+     <path d="M13 31q13-5 22 0v12q-10-4-22 0Z" fill="var(--fine)" stroke="var(--fine)"/>
+     <path d="M17 37q5-5 9-2t5-1" stroke="var(--surface)"/>
+     <path d="M18 4h12v5H18zM18 48v2m2-25 2-4"/>
+    </g>
+    <path d="M7 13v8m-4-4h8m29 1v5m-2.5-2.5h5" stroke="var(--fine)" stroke-width="2" stroke-linecap="round"/>
+   </svg>
+   <div><h2 id="supportTitle">请我喝瓶可乐</h2><span id="supportAmount">5 元</span><span class="perBottle"> / 瓶</span></div>
+  </div>
+  <p>谢谢你喜欢 UKS！支持完全自愿，每次仅接受 5 元。无论是否支持，UKS 的制图功能都免费开放。</p>
+  <p id="supportStatus"><!--SUPPORT--></p>
+ </div>
+ <div class="actions"><button id="supportClose">返回设置</button></div>
+</dialog>
+<dialog class="uksDialog" id="compilerDialog" aria-labelledby="compilerTitle">
+ <div class="compilerBody">
+  <div class="compilerHead"><h2 id="compilerTitle">BSP 编译器</h2><span id="compilerStatus" role="status">正在检查…</span></div>
+  <p>只有生成 BSP 时需要 VHLT。制图、保存工程和导出 MAP、WAD 可直接使用。</p>
+  <div class="compilerBox">
+   <div id="compilerPath"></div>
+   <ul id="compilerPrograms" aria-label="编译程序检查"></ul>
+   <!--COMPILER_NOTICE-->
+  </div>
+  <p id="embeddedHint" hidden>自用开发版已内置 VHLT，可直接生成 BSP。需要其他版本时，可选择外部目录。</p>
+  <div id="compilerSteps">
+  <h3 id="compilerStepsTitle">首次配置</h3>
+  <ol>
+   <li><a id="compilerLink" target="_blank" rel="noopener noreferrer" href="{{VHLT_RELEASE}}">打开 VHLT V34 发布页 ↗</a>，在 Assets 中下载 <strong>Vluzacn.s.ZHLT.v34.zip</strong>。标有 Source code 的压缩包仅含源码。</li>
+   <li>完整解压工具包，保留程序旁的配置文件和资源。</li>
+   <li>点“选择目录”，选 <strong>tools</strong> 文件夹或上一级。四项齐全后自动保存，无需重启。</li>
+  </ol>
+  </div>
+ </div>
+ <div class="compilerFoot">
+  <p id="compilerFeedback" role="status"></p>
+  <div class="actions"><button id="compilerClose">返回设置</button><button id="compilerRestore" hidden>恢复内置</button><button id="compilerChoose" class="go">选择目录</button></div>
+ </div>
 </dialog>

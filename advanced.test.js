@@ -101,4 +101,4 @@ const vol=sliced.reduce((s,i)=>s+A.volume(i.g),0);near(vol,160*160*28);
 A.affine(sliced,A.matrix('shear',0,15,2),[0,0,0]);sliced=B.flatten(skew);
 near(sliced.reduce((s,i)=>s+A.volume(i.g),0),vol,.1);
 const combined=A.merge(sliced);near(combined.volume,vol,.1);
-console.log('UKS V1.0.3 · 批量分割、凸包合并、非共面分面、仿射变换及 UV 测试通过');
+console.log('UKS V'+require('./desktop/package.json').version+' · 批量分割、凸包合并、非共面分面、仿射变换及 UV 测试通过');

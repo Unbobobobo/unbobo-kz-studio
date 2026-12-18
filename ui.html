@@ -137,7 +137,14 @@
 </main>
 <dialog id="build" aria-labelledby="buildHeading">
 <div class="row"><h2 id="buildHeading">生成 BSP　<span class="hint" id="buildCurrent"></span></h2><button class="close" id="close" title="关闭窗口，编译仍会继续" aria-label="关闭编译窗口">×</button></div>
-<p id="buildInfo"></p><details><summary>编译器与游戏路径</summary><pre id="paths"></pre></details>
+<p id="buildInfo"></p>
+<div id="buildCompilerSetup" hidden>
+ <div class="flex"><a id="buildCompilerLink" href="{{VHLT_RELEASE}}" target="_blank" rel="noopener noreferrer">打开 VHLT V34 发布页 ↗</a><button id="buildCompilerChoose">选择目录</button></div>
+ <p class="hint">自行下载 <b>Vluzacn.s.ZHLT.v34.zip</b> 并完整解压，然后选择 tools 文件夹或其上一级。</p>
+ <!--COMPILER_NOTICE-->
+ <p id="buildCompilerFeedback" role="status"></p>
+</div>
+<details><summary>编译器与游戏路径</summary><pre id="paths"></pre></details>
 <div id="buildControls">
 <fieldset id="buildPrefs" class="buildPrefs"><div class="two">
 <label>编译质量<select id="quality"><option value="fast">快速试跳 · VIS Fast / 1 次反弹</option><option value="full">精细光照 · VIS / RAD Extra</option><option value="custom">自定义参数</option></select></label>

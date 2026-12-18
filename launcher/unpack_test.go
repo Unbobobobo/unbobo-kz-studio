@@ -59,10 +59,43 @@ func TestFullPayload(t *testing.T) {
 	if e != nil || tmp {
 		t.Fatal(e)
 	}
-	for _, file := range []string{"UKS-Desktop.exe", "resources/uks-core.exe", "resources/app/main.cjs", "resources/tools/hlvis_x64.exe"} {
+	for _, file := range []string{"UKS-Desktop.exe", "resources/uks-core.exe", "resources/app/main.cjs"} {
 		if _, e := os.Stat(filepath.Join(r, file)); e != nil {
 			t.Fatal(e)
 		}
+	}
+	private := os.Getenv("UKS_TEST_BUNDLE") == "personal"
+	if _, e := os.Stat(filepath.Join(r, "resources", "tools")); !private && !os.IsNotExist(e) {
+		t.Fatalf("unexpected bundled tools directory (%v)", e)
+	}
+	var manifest map[string]string
+	if e := json.Unmarshal(m, &manifest); e != nil {
+		t.Fatal(e)
+	}
+	expectedTools := map[string]bool{}
+	if private {
+		for _, f := range []string{"hlcsg_x64.exe", "hlbsp_x64.exe", "hlvis_x64.exe", "hlrad_x64.exe", "lights.rad", "settings.txt", "wad.cfg", "zhlt.fgd", "zhlt.wad"} {
+			expectedTools["resources/tools/"+f] = true
+		}
+	}
+	for name := range manifest {
+		if expectedTools[name] {
+			delete(expectedTools, name)
+			continue
+		}
+		key := strings.ToLower(filepath.ToSlash(name))
+		if strings.Contains("/"+key, "/tools/") || strings.Contains(key, "vhlt") {
+			t.Errorf("unexpected compiler resource %s", name)
+		}
+		switch filepath.Base(key) {
+		case "hlcsg_x64.exe", "hlbsp_x64.exe", "hlvis_x64.exe", "hlrad_x64.exe",
+			"hlcsg.exe", "hlbsp.exe", "hlvis.exe", "hlrad.exe",
+			"lights.rad", "settings.txt", "wad.cfg", "zhlt.fgd", "zhlt.wad":
+			t.Errorf("unexpected compiler component %s", name)
+		}
+	}
+	if len(expectedTools) > 0 {
+		t.Fatal("missing private compiler files", expectedTools)
 	}
 	r2, tmp, e := prepare(cache, string(a), string(m))
 	if e != nil || tmp || r2 != r {

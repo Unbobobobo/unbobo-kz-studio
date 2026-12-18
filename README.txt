@@ -1,10 +1,21 @@
-﻿Unbobo KZ Studio V1.0.3 桌面版　｜　Windows x64　｜　GoldSrc 地图编辑器
+﻿Unbobo KZ Studio V1.0.4 桌面版　｜　Windows x64　｜　GoldSrc 地图编辑器
 
 第一次使用
-把 ZIP 解压到可写的短英文目录，如 D:\UKS。双击 UKS.exe 即可进入独立编辑窗口。程序自带 Electron、编辑器和四个 VHLT 编译工具，制图和生成 BSP 都能离线完成，无需安装浏览器、J.A.C.K.、Hammer、Node.js 或 Go。
-首次运行会在 %LOCALAPPDATA%\UnboboKZStudio 中释放约 322 MiB 的组件，请等窗口出现。后续运行会检查并复用完整的组件。关闭 UKS 后可删除该目录中的 desktop- 开头的缓存，下次会重新释放。工程、编译结果和备份请另行保管。
+把 ZIP 解压到可写的短英文目录，如 D:\UKS。双击 UKS.exe 即可进入独立编辑窗口。程序自带 Electron 和编辑器，可直接离线制图，无需安装浏览器、J.A.C.K.、Hammer、Node.js 或 Go。只有生成 BSP 需要另行准备 VHLT，详见下方“首次配置 BSP 编译器”。
+首次运行会在 %LOCALAPPDATA%\UnboboKZStudio 中释放约 320 MiB 的组件，请等窗口出现。后续运行会检查并复用完整的组件。关闭 UKS 后可删除该目录中的 desktop- 开头的缓存，下次会重新释放。工程、编译结果和备份请另行保管。
 默认示例是 ubo_hb_lidu 的编辑副本。新建默认名为 untitled，选择“完全空白”从零开始。双击工程名可改名。按 Ctrl+S 在系统保存窗口选择 .uks.json 的保存位置，下次用“打开”继续。取消保存会保留未保存状态。退出时如有未保存的编辑或编译尚未完成，软件会提醒你。
-启动 UKS 不会调用默认浏览器或监听本机网页端口。编辑器与编译工具通过进程间管道通信。主动点击官方控制台、资料链接或邮件地址时，系统会打开对应的外部应用。
+启动 UKS 不会调用默认浏览器或监听本机网页端口。桌面窗口与 UKS 后台通过进程间管道通信。主动点击官方控制台、资料链接或邮件地址时，系统会打开对应的外部应用。
+
+首次配置 BSP 编译器　｜　V1.0.4
+1　打开“设置”中的 BSP 编译器区域，点击下载链接，在 TWHL 的 VHLT V34 发布页展开 Assets，选择带 Windows 程序的 Vluzacn.s.ZHLT.v34.zip。不要选仅含源代码的 Source code。
+　　https://github.com/twhl-community/VHLT-V34/releases/tag/V34
+2　将整个发行包解压到独立目录，例如 D:\VHLT。保留工具旁的配置文件和资源。Windows x64 常用的四个程序是 hlcsg_x64.exe、hlbsp_x64.exe、hlvis_x64.exe 和 hlrad_x64.exe。
+3　回到 UKS 选择包含这四个程序的文件夹，也可以选它的上级目录（下一级须为 tools）。确认已找到全部四项后，即可离线编译。缺少某项时，请检查是否选错目录或解压不完整。
+4　编译器路径保存在 UKS.exe 旁的 paths.ini，也可手动填写 VHLT=D:\VHLT\tools 后点“刷新路径”。如果 VHLT= 留空，UKS 只检查 UKS.exe 旁由你放置的 tools 目录。手动指定的路径无效时，UKS 不会改用其他安装。HalfLife= 单独设置游戏目录。
+
+第三方工具免责声明
+VHLT 是独立的第三方工具。UKS 的 Windows 包和源码包均不含 VHLT，也不会自动下载或安装。下载链接仅供查找上游发行版。请自行核实来源，阅读并遵守其许可条款，自主决定是否下载和运行。UKS 检查所需程序是否存在，无法据此验证程序真伪或保证兼容性。请在编译前备份工程。本声明不排除或限制依法不得排除或限制的责任。
+许可条款　https://github.com/twhl-community/VHLT-V34/blob/master/src/Terms%20of%20Use.txt
 
 鼠标和键盘
 · 在 3D 视口按住右键，移动鼠标看向目标，同时按 W / A / S / D 前进、左移、后退、右移。松开右键结束飞行。也可以按 Z 或点“飞行 Z”持续飞行，再按 Z 或 Esc 退出。
@@ -196,9 +207,9 @@ KZ 速查
 转弯估算假设空中水平保速、步长固定、直角走廊两臂等宽且墙面沿世界轴。初算用玩家宽度 32 u 修正活动空间，半径由每帧位移和速度转角求得。未模拟起落、重力、碰撞、插件及实际帧时长波动。示意图和净宽下限用于试做，通关仍需在目标环境里验证。
 
 直接生成 BSP
-1　点右上角“生成 BSP”，选择“编译当前地图”或“选文件直接转换”。默认使用内置编译器，paths.ini 的 VHLT= 可留空。若需换用兼容工具，填写含四个编译器的可信目录后点“刷新路径”。查找顺序为指定目录、UKS.exe 同级 tools 目录、内置目录。
+1　点右上角“生成 BSP”，选择“编译当前地图”或“选文件直接转换”。如果提示尚未配置或缺少程序，按“首次配置 BSP 编译器”操作。
 2　直接转换时选一份 MAP、JMF、RMF、UKS 工程 JSON 或 KZ 路线 JSON。配套 WAD 在同一目录时，按住 Ctrl 一并选中。另一个目录的 WAD 可通过“导入 WAD”补充。导入新图会切换工作区，Ctrl+Z 可以恢复上一份地图。
-3　软件完成几何处理、BSP 构建、可见性和光照计算，内嵌用到的贴图，回读检查签名与纹理。成品为 builds\本次构建目录\工程名.bsp。也可点“打开输出目录”或“另存 BSP”。程序不覆盖原工程。
+3　UKS 调用本机的 VHLT 完成几何处理、BSP 构建、可见性和光照计算，随后回读 BSP，检查内嵌贴图和署名。成品为 builds\本次构建目录\工程名.bsp。也可点“打开输出目录”或“另存 BSP”。程序不覆盖原工程。
 4　识别到游戏时，可勾选复制试跳副本到 cstrike\maps。试跳副本以 uks_play_ 开头，避免覆盖同名地图。点“启动 CS 1.6”或复制控制台命令。默认从常见 Steam 库查找，若未识别，在 paths.ini 的 HalfLife= 后填写含 hl.exe 和 cstrike 文件夹的路径，回到界面点“刷新路径”。未装游戏也能保存 BSP。
 5　如遇缺图，先补齐原 WAD。编译时只在本机工具、游戏 cstrike 和 valve 顶层目录的 WAD 中按名称查找缺失项。手动加载的 WAD 同名纹理优先，后导入的覆盖前一份。外部模型、音效、精灵和自定义天空盒不会打进 BSP。可用“投稿打包”选择资源并生成 .res。
 6　高级参数可设线程、cliptype、VIS、节点和光照。点“返回编辑”可以后台编译，再点编译入口查看进度或停止。编译使用启动时的地图副本，改图后请重新编译。
@@ -220,9 +231,7 @@ J.A.C.K. 功能参考　https://jack.hlfx.ru/en/features.html
 组件与资料
 本版内置 Electron 45.7.0 和 Chromium，许可证见 licenses 内的 Electron-LICENSE.txt 与 LICENSES.chromium.html。
 https://github.com/electron/electron/releases/tag/v45.7.0
-Windows 编译器采用 TWHL 收录的 Vluzacn’s ZHLT v34，原始说明、条款及其源码压缩包在 licenses 内。编译配置与 FGD 随程序内置，源码包内也有一份 tools 目录。
-https://github.com/twhl-community/VHLT-V34/releases/tag/V34
-VHLT 原始发行 ZIP 的 SHA-256 为 d5c64a9203009f235fb287ee7e767e8c30b9d817033a1bcab96531c3064e7a31
+VHLT V34 的下载链接和许可说明见“首次配置 BSP 编译器”。
 格式交叉测试使用 Sledge.Formats 测试样本，未随软件分发样本。
 https://github.com/LogicAndTrick/sledge-formats
 OpenAI 图片与结构化输出参考资料

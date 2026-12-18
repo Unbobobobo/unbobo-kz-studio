@@ -659,14 +659,20 @@ $('load').onclick=()=>$('json').click();$('json').onchange=async e=>{
 async function api(path,data={}){
  const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-UKS':'local'},body:JSON.stringify(data),credentials:'omit'});if(!res.ok)throw Error('接口未连接。请从 Windows 版程序重新打开。');return res.json()
 }
+let statusRevision=0;
 async function status(){
  if(window.UKS?.BuildView?.busy)return;
- if(host)try{const r=await api('status');if(!window.UKS?.BuildView?.busy&&typeof r.ready==='boolean')features=r}catch{features=null}
- if(window.UKS?.BuildView?.busy)return;
- $('runtime').textContent=features?features.ready?'●　Windows 本地编译器已连接':'●　已连接本机，需检查编译器路径':'●　离线编辑模式 · 使用 Windows 程序连接本机编译器';
- $('paths').textContent=features?('VHLT   '+features.tools+'　'+(features.ready?'✓':'未找到四个程序')+'\nMAPS   '+features.maps+'　'+(features.game?'✓':'未找到 maps 目录')):'本机编译服务未连接。请先保存工程，再重新打开 UKS.exe。';
- $('buildInfo').textContent=features?(features.ready?'编译器已就绪。BSP 会保存在程序旁的 builds 文件夹中。':'未找到完整的编译器。请重新启动 UKS，或在 paths.ini 设置 VHLT 目录后刷新路径。'):'当前没有连接本地编译器。也可把导出的 MAP 和 WAD 放进同一文件夹，用 VHLT 编译。';
- $('buildControls').hidden=!features;$('compile').disabled=$('buildFilePick').disabled=!features?.ready;$('install').disabled=!features?.game;if(!$('install').dataset.changed||!features?.game)$('install').checked=!!features?.game
+ const revision=++statusRevision;
+ let state=null;
+ if(host)try{const r=await api('status');if(typeof r.ready==='boolean')state=r}catch{}
+ if(window.UKS?.BuildView?.busy||revision!==statusRevision)return;
+ features=state;
+ const compilerName=features?.source==='embedded'?'内置 VHLT':'外部 VHLT';
+ $('runtime').textContent=features?features.ready?'●　'+compilerName+' 已就绪':'●　本机已连接 · 可在设置中配置 VHLT':'●　离线编辑模式';
+ $('paths').textContent=features?('VHLT   '+(features.tools||'未配置')+'　'+(features.ready?'✓':features.tools?'需要检查':'')+'\nMAPS   '+(features.maps||'未配置')+'　'+(features.game?'✓':'未找到 maps 目录')):'未连接本机服务。请保存工程后重新打开 UKS.exe。';
+ $('buildInfo').textContent=features?(features.ready?compilerName+' 已就绪。BSP 会保存在程序旁的 builds 文件夹中。':features.source==='none'?'生成 BSP 需要配置外部 VHLT。已有工具包可以直接选择目录。':features.Detail||'请检查 VHLT 目录。'):'当前没有连接本机服务。可以导出 MAP 与 WAD，稍后再编译。';
+ $('buildControls').hidden=!features;$('compile').disabled=$('buildFilePick').disabled=!features?.ready;$('install').disabled=!features?.game;if(!$('install').dataset.changed||!features?.game)$('install').checked=!!features?.game;
+ window.UKSCompiler?.render(features)
 }
 $('test').onclick=()=>window.UKS.BuildView.openBuild();
 $('refresh').onclick=status;$('close').onclick=()=>$('build').close();
