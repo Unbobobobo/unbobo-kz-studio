@@ -6,6 +6,12 @@ const {productName,version,edition=''}=require('./desktop/package.json');
 const releaseTitle=productName+' V'+version+(edition?' '+edition:'');
 const root=__dirname;
 process.chdir(root);
+const guideFile='README.txt', historyFile='version data.txt';
+const guide=fs.readFileSync(guideFile,'utf8');
+const history=fs.readFileSync(historyFile,'utf8');
+const {apiPricing}=require('./welcome.json');
+if(!guide.includes(historyFile)||!guide.includes(apiPricing)||!history.includes('V'+version+(edition?' '+edition:'')))
+ throw Error('请检查 README.txt 中的 API 提示与 version data.txt 中的版本记录。');
 const personal=process.argv[2]==='--personal';
 if(process.argv.length!==(personal?3:2))throw Error('Use node build-desktop.cjs [--personal]');
 const flavor=personal?'personal':'public';
@@ -57,15 +63,16 @@ if(head.readUInt32LE(pe)!==0x4550||head.readUInt16LE(pe+4)!==0x8664||head.readUI
 if(personal){
  fs.cpSync('licenses',path.join(output,'licenses'),{recursive:true});
  if(!fs.existsSync(path.join(output,'paths.ini')))fs.writeFileSync(path.join(output,'paths.ini'),'VHLT=\r\nHalfLife=\r\n');
- const doc=fs.readFileSync('README.txt','utf8')
+ const doc=guide
   .replace('桌面版　｜','自用开发版　｜')
-  .replace(/只有生成 BSP 需要另行准备 VHLT[^。]*。/,'本自用开发版已内置 VHLT V34，可直接生成 BSP。对外发布请使用独立的公开版。')
+  .replace(/只有生成 BSP 需要另行准备 VHLT[^。]*。/,'本自用开发版已内置 VHLT V34，可直接生成 BSP。')
   .replace(/首次配置 BSP 编译器[^]*?第三方工具免责声明/, '自用版 BSP 编译器\r\n默认使用内置 VHLT，无需选择目录或下载工具。可在“设置 → BSP 编译器”切换至外部目录。点“恢复内置”即可恢复默认，游戏路径保持不变。\r\n\r\n第三方工具免责声明')
   .replace('UKS 的 Windows 包和源码包均不含 VHLT，也不会自动下载或安装。下载链接仅供查找上游发行版。','本包供作者本地开发和试跳使用，随附原始说明、许可与源码。')
   .replace('按“首次配置 BSP 编译器”操作。','请在“设置 → BSP 编译器”中检查或恢复内置工具。')
   .replace('VHLT V34 的下载链接和许可说明见“首次配置 BSP 编译器”。','VHLT V34 原始说明、许可及源码在 licenses 文件夹中。')
   .replace('约 320 MiB','约 322 MiB');
  if(!doc.includes('自用开发版已内置')||doc.includes('均不含 VHLT')||doc.includes('首次配置 BSP 编译器'))throw Error('请更新自用版说明。');
- fs.writeFileSync(path.join(output,'README.txt'),doc);
+ fs.writeFileSync(path.join(output,guideFile),doc);
+ fs.copyFileSync(historyFile,path.join(output,historyFile));
 }
 console.log('UKS desktop build ready:',exe);

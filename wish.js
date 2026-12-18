@@ -158,5 +158,5 @@ const Wish=(()=>{
   if(kind==='terrain'&&params.height!==undefined)spec.targetHeight=params.height;
   return spec
  }
- return {normalize,parse,intent,routeText,routeIssue}
+ return {normalize,parse,intent,routeText,routeIssue,routeRequested:source=>routeRE.test(normalize(source))}
 })();

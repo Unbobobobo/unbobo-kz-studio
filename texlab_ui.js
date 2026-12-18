@@ -65,7 +65,7 @@ const TextureLabUI=(()=>{
   x('RefThumb').hidden=x('RefClear').hidden=!reference;x('RefPick').textContent=reference?'换图':'选择参考图';
   hide('API',!cloud);hide('SeedLabel',cloud);x('Engine').options[1].textContent=AISettings.name('image')+' · API';
   x('Privacy').textContent=cloud?(!AISettings.ready('image')?'请先配置图像 API。':reference&&AISettings.noImageRef()?'MiniMax 仅支持文生图，请清除参考图或更换平台。':
-   '确认后按用途逐张发送风格描述'+(reference?'和裁切后的参考图':'')+'。API 费用由你承担。'):'本机按描述和种子生成，参考图用于提取配色。可输入两组 #RRGGBB 指定主色和辅色。';
+   '确认后按用途逐张发送风格描述'+(reference?'和裁切后的参考图':'')+'。'+apiPricing):'本机按描述和种子生成，参考图用于提取配色。可输入两组 #RRGGBB 指定主色和辅色。';
   x('Generate').textContent=task==='generate'?'生成中…':'生成 '+roleCount+' 张纹理';
   x('Retry').hidden=!failures.length||busy;
   x('Retry').textContent='重试失败项 · '+failures.length+' 张';
@@ -358,7 +358,7 @@ const TextureLabUI=(()=>{
   if(!jobs.length)bad('请勾选至少一种材质用途。');
   if(jobs.some(job=>job.snapshot!==snapshot))bad('风格或 API 配置已变化，请重新选择要生成的用途。');
   if(list.length+jobs.length>limit)bad('本批最多 '+limit+' 张，先移除已经保存的纹理。');
-  if(cloud&&!confirm('将向 '+AISettings.name('image')+' 逐张请求 '+jobs.length+' 张纹理（'+jobs.map(j=>j.role.label).join('、')+'）。\n每次发送风格描述、用途、配色'+(ref?'及当前裁切后的参考图。':'。')+'API 费用由你承担。\n确认开始'+(retry?'重试':'生成')+'吗？'))return;
+  if(cloud&&!confirm('将向 '+AISettings.name('image')+' 逐张请求 '+jobs.length+' 张纹理（'+jobs.map(j=>j.role.label).join('、')+'）。\n每次发送风格描述、用途、配色'+(ref?'及当前裁切后的参考图。':'。')+'\n\n'+apiPricing+'\n\n确认开始'+(retry?'重试':'生成')+'吗？'))return;
   const encoded=cloud&&ref?ref.toDataURL('image/png').split(',')[1]:'';
   failures=[];const id=start('generate'),errors=[];let made=0;
   try{

@@ -1,5 +1,8 @@
 (()=>{
 'use strict';
+const apiPricing=$('apiPricing').textContent;
+const kzMode=()=>UKSPrefs.prefs.kzEnhanced;
+const routeDisabled='当前为普通 CS 1.6 地图模式。要设计 KZ 路线，请在设置中开启“KZ 地图创作增强”。';
 const B=Build,I=IO,T=window.THREE,b=id=>$('b'+id),el=(tag,txt,cls)=>{let e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e},listen=(id,fn)=>b(id).onclick=()=>guard(fn),bad=m=>{throw Error(m)},q=s=>Array.from(document.querySelectorAll('#bench '+s)),round=n=>+n.toFixed(3),axes=[[0,1,2],[0,2,1],[1,2,0]],names=['X','Y','Z'],snap=n=>Math.round(n/+b('snap').value)*+b('snap').value;
 const icons={
  new:'M5 3h10l4 4v14H5z M12 9v8m-4-4h8',open:'M2 8V5h7l2 2h9v3M2 8v12h17l3-10H6L2 20',save:'M4 3h13l4 4v14H3V3zM8 3v7h8V3M7 21v-7h10v7',route:'M6 17a3 3 0 1 0 .1 0M18 3a3 3 0 1 0 .1 0M9 20h7a4 4 0 0 0 0-8H8a3 3 0 0 1 0-6h7',magic:'M11 3l2.5 7L21 12l-7.5 2.4L11 22l-2.6-7.6L1 12l7.4-2zM19 2v5m-2.5-2.5h5',down:'M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5',play:'M6 3l14 9-14 9z',undo:'M8 5l-5 5 5 5M4 10h10q7 0 7 8',redo:'M16 5l5 5-5 5M20 10H10q-7 0-7 8',cursor:'M4 3l16 8-7 2 5 7-3 2-5-7-3 6z',box:'M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10',poly:'M4 9l11-6 6 10-9 8-8-3zM2 7h4v4H2zM13 1h4v4h-4zM19 11h4v4h-4z',cut:'M3 4h6M3 4v14h5M16 4h5v15H15M16 1 8 23',pin:'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13M12 6a3 3 0 1 0 .01 0',fit:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M9 9h6v6H9z',room:'M3 20V5h18v15zM3 5l5 5h8l5-5M8 10v6h8v-6M3 20l5-4m8 0 5 4',help:'M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 3l-1 2m0 3v.3',edit:'M14 5l5 5M3 21l5-1L21 7l-4-4L4 16z',max:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',min:'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6'
@@ -8,7 +11,10 @@ const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 q('[data-ic]').forEach(n=>n.insertAdjacentHTML('afterbegin',icon(n.dataset.ic)));
 const baseLib=new Map(S.lib([121,153,162]).concat(Starter.library()).map(t=>[t.name,t])),thumbs=new WeakMap(),baseDoc=()=>[I.ent()],demo=Starter.demo;
 let isolated=null;
-let doc=I.readMAP(S.rebuild(S.initial()).text).all,file='ubo_hb_lidu',custom=new Map(),items=B.flatten(doc),selIds=[95],fi=items[95].g.fs.findIndex(f=>f.n[2]>.99),mat=items[95].g.fs[fi].tex,mode='select',active=0,drag=null,poly=null,pending=null,history=[],next=[],revision=0,dirty=false,hiddenShell=true,inspection=null,sceneBounds=B.bounds(items);
+const startKZ=kzMode();
+let doc=startKZ?I.readMAP(S.rebuild(S.initial()).text).all:baseDoc();
+if(!startKZ)B.room(doc,false);
+let file=startKZ?'ubo_hb_lidu':'untitled',custom=new Map(),items=B.flatten(doc),selIds=startKZ?[95]:[],fi=startKZ?items[95].g.fs.findIndex(f=>f.n[2]>.99):-1,mat=startKZ?items[95].g.fs[fi].tex:'KB_TILE',mode='select',active=0,drag=null,poly=null,pending=null,history=[],next=[],revision=0,dirty=false,hiddenShell=true,inspection=null,sceneBounds=B.bounds(items);
 const selected=()=>selIds.map(i=>items[i]).filter(Boolean),material=n=>n===S.MARK?S.sealTexture:custom.get(n)||baseLib.get(n),pickFrom=(refs)=>{const set=new Set(refs);return B.flatten(doc).filter(it=>set.has(it.lines||it.e)).map(it=>it.id)};
 function msg(t,w=false){b('msg').textContent=b('msg').title=t;b('msg').classList.toggle('warn',w)}
 function guard(fn){const report=e=>{if(b('modal').open)b('error').textContent=e.message;else msg(e.message,true)};try{let x=fn();if(x?.catch)x.catch(report);return x}catch(e){report(e)}}
@@ -54,10 +60,10 @@ listen('delete',()=>{if(selIds.length)edit(()=>removeItems(selected()),'已删�
 listen('dup',()=>copyLinked());
 listen('rot',()=>{if(selIds.length)edit(()=>B.rotate(selected(),axes[active]),'已沿当前视图旋转 90°。')});
 listen('room',()=>{if(items.some(i=>i.cls==='info_player_start')&&items.length>5)popup('添加封闭外壳','当前地图已有出生点。加外壳会在全部物体外再建一层房间，请确认是否需要。',[['取消'],['添加外壳',room]]);else room()});
-function room(){edit(()=>{B.room(doc);selIds=[]},'已补齐房间外壳，并检查出生点与照明。',true)}
+function room(){edit(()=>{B.room(doc,kzMode());selIds=[]},'已补齐房间外壳，并检查出生点与照明。',true)}
 function setDoc(d,name,library=new Map(),meta=null){FaceDrag.stop();VisionUI.clear();TextureLabUI.clear();stopSingle();refSource=null;invalidateTexture();b('ref').getContext('2d').clearRect(0,0,42,42);if(dirty)Backup.flush('edit');doc=d;setSceneMeta(meta,B.flatten(d));file=name;custom=library;selIds=[];fi=-1;mat='KB_TILE';setMode2('select');b('search').value=''}
-listen('new',()=>{let f=el('input');f.value='untitled';f.maxLength=40;f.style.width='100%';function create(k){if(!/^[\w-]{1,40}$/.test(f.value))bad('请使用英文字母、数字、横线或下划线命名。');edit(()=>{setDoc(k===2?demo():baseDoc(),f.value);if(k===1)B.room(doc);b('level').value=0;b('thick').value=32},'已新建 '+f.value+'，上一份地图可用 Ctrl+Z 恢复。',true);if(k!==2)setMode2('block')}
-popup('新建地图','输入工程名，选择从空白、带灯光与出生点的房间或 KZ 示例开始。',[['KZ 示例',()=>create(2)],['基础房间',()=>create(1)],['完全空白',()=>create(0)]],[f]);f.onkeydown=e=>{if(e.key==='Enter')b('actions').lastElementChild.click()};f.select()});
+listen('new',()=>{let f=el('input');f.value='untitled';f.maxLength=40;f.style.width='100%';function create(k){if(!/^[\w-]{1,40}$/.test(f.value))bad('请使用英文字母、数字、横线或下划线命名。');edit(()=>{setDoc(k===2?demo():baseDoc(),f.value);if(k===1)B.room(doc,kzMode());b('level').value=0;b('thick').value=32},'已新建 '+f.value+'，上一份地图可用 Ctrl+Z 恢复。',true);if(k!==2)setMode2('block')}
+popup('新建地图',kzMode()?'输入工程名，选择从空白、带灯光与出生点的房间或 KZ 示例开始。':'普通 CS 1.6 地图。基础房间带照明和两队各一个出生点，也可从完全空白开始。',[...(kzMode()?[['KZ 示例',()=>create(2)]]:[]),['基础房间',()=>create(1)],['完全空白',()=>create(0)]],[f]);f.onkeydown=e=>{if(e.key==='Enter')b('actions').lastElementChild.click()};f.select()});
 function field(label,value,type='number'){let n=el('label',label),x=el('input');x.type=type;x.value=value;n.append(x);return [n,x]}
 for(const size of [0,1]){let row=el('div',null,'trip');b('trans').append(el('span',size?'尺寸　/ u':'最小坐标　/ u','labelb'),row);
  names.forEach((axis,i)=>{let [lab,x]=field(axis,0);x.id='bn'+size+i;x.step='any';row.append(lab);
@@ -83,10 +89,10 @@ const entityTypes={
 listen('convert',()=>{
  let a=selected();if(!a.length||a.some(i=>i.point))bad('请先选择世界 Brush 或实体的 Brush。');
  const choice=el('select'),kv=el('textarea'),hint=el('div',null,'note'),wrap=el('div');choice.id='bentityType';kv.id='bentityKV';kv.rows=6;choice.style.width='100%';wrap.style.cssText='display:grid;gap:10px';
- for(let k of Object.keys(entityTypes))choice.add(new Option(labelType(k),k));
+ for(let k of Object.keys(entityTypes).filter(inPalette))choice.add(new Option(labelType(k),k));
  let current=a[0].e,oneEntity=a.every(i=>i.e===current)&&a[0].ei>0;
- if(oneEntity){let name=current.kv.classname;if(!Object.hasOwn(entityTypes,name))choice.add(new Option(name,name));choice.value=name}
- function reset(){let t=choice.value,from=oneEntity&&t===current.kv.classname?current.kv:entityTypes[t];kv.value=Object.entries({targetname:'',...from}).filter(([k])=>k!=='classname').map(([k,v])=>k+'='+v).join('\n');hint.textContent=t==='func_door'?'默认向下移动。speed 为速度，wait 为复位延时，lip 为保留厚度。':t==='func_button'?'填写 target。计时起点用 counter_start，终点用 counter_off。':t.startsWith('trigger_')?'按需设置 target 与目标实体的 targetname。触发区域可在三视图中选择。':'每行一组 key=value，可增删参数。'}
+ if(oneEntity){let name=current.kv.classname;if(!Object.hasOwn(entityTypes,name)||!inPalette(name))choice.add(new Option(name,name));choice.value=name}
+ function reset(){let t=choice.value,from=oneEntity&&t===current.kv.classname?current.kv:entityTypes[t];kv.value=Object.entries({targetname:'',...from}).filter(([k])=>k!=='classname').map(([k,v])=>k+'='+v).join('\n');hint.textContent=t==='func_door'?'默认向下移动。speed 为速度，wait 为复位延时，lip 为保留厚度。':t==='func_button'?(kzMode()?'填写 target。计时起点用 counter_start，终点用 counter_off。':'填写 target 以触发同名实体。'):csRegions.has(t)?'这是游戏任务区域。请保留默认的区域隐藏设置，并在 CS 1.6 中测试范围。':t.startsWith('trigger_')?'按需设置 target 与目标实体的 targetname。触发区域可在三视图中选择。':'每行一组 key=value，可增删参数。'}
  choice.onchange=reset;reset();wrap.append(choice,hint,kv);
  function apply(toWorld){
  let props={classname:choice.value};if(!toWorld)for(let l of kv.value.split(/\r?\n/)){
@@ -102,22 +108,28 @@ listen('convert',()=>{
 const E=EditTools,defs=new Map(),fieldNames={classname:'实体类别',targetname:'名称',target:'触发目标',origin:'位置',angles:'角度',angle:'朝向',speed:'速度',wait:'复位延时',lip:'保留厚度',spawnflags:'标志位',_light:'光色与亮度',pitch:'俯仰角',skyname:'天空盒名称',rendermode:'渲染模式',renderamt:'透明度',rendercolor:'渲染颜色',message:'消息或资源',style:'灯光样式',sounds:'声音编号',health:'生命值',dmg:'伤害',delay:'延迟',model:'模型路径'};
 const typeNames={light:'点光源',light_spot:'聚光灯',light_environment:'环境光',info_player_start:'CT 出生点',info_player_deathmatch:'T 出生点',info_teleport_destination:'传送落点',info_target:'定位点',ambient_generic:'环境音',env_glow:'光晕',func_wall:'实体墙',func_door:'移动门／跳台',func_button:'按钮',func_illusionary:'无碰撞装饰',func_ladder:'梯子',func_train:'轨道移动体',func_water:'水体',func_wall_toggle:'开关墙',trigger_teleport:'传送区',trigger_multiple:'重复触发区',trigger_once:'单次触发区',trigger_push:'推力区'};
 const pointTypes={light:{_light:'255 239 213 400'},light_spot:{_light:'255 240 215 500',pitch:'-90',_cone:'30',_cone2:'50'},light_environment:{_light:'255 244 210 200',pitch:'-60'},info_player_start:{angles:'0 0 0'},info_player_deathmatch:{angles:'0 0 0'},info_teleport_destination:{angles:'0 0 0'},info_target:{},ambient_generic:{message:''},env_glow:{renderamt:'200',rendermode:'5'}};
-function labelType(k){return typeNames[k]?typeNames[k]+' · '+k:k}
-function listEntities(){let k=b('point').value;b('point').replaceChildren(...Object.keys(pointTypes).map(n=>new Option(labelType(n),n)));if(k in pointTypes)b('point').value=k}
+// Externally loaded definitions always win and survive a workspace switch.
+const csDefaults=E.readFGD(DATA.cs16).roots,csNames=new Set(csDefaults.map(d=>d.name)),csRegions=new Set(csDefaults.filter(d=>d.kind==='solidclass').map(d=>d.name)),explicitFGD=new Set();
+const inPalette=k=>!kzMode()||!csNames.has(k)||explicitFGD.has(k);
+function labelType(k){
+ const label=!kzMode()&&k==='func_door'?'移动门':typeNames[k]||(csNames.has(k)?defs.get(k)?.desc:'');
+ return label?label+' · '+k:k
+}
+function listEntities(){let k=b('point').value;b('point').replaceChildren(...Object.keys(pointTypes).filter(inPalette).map(n=>new Option(labelType(n),n)));if(k in pointTypes&&inPalette(k))b('point').value=k}
 listEntities();
 function fieldsFor(name,seen=new Set()){
  if(seen.has(name)||seen.size>90)return [];seen.add(name);let def=defs.get(name);if(!def)return [];
  return [...def.bases.flatMap(k=>fieldsFor(k,seen)),...def.fields]
 }
-function loadFGD(files){
+function loadFGD(files,builtin=false){
  let a=files.map(x=>E.readFGD(x)),roots=a.flatMap(x=>x.roots);if(!roots.length)bad('没有读到 GoldSrc 的 @PointClass、@SolidClass 或 @BaseClass。');
- for(let t of roots)if(!['__proto__','prototype','constructor'].includes(t.name))defs.set(t.name,t);
+ for(let t of roots)if(!['__proto__','prototype','constructor'].includes(t.name)){defs.set(t.name,t);if(!builtin)explicitFGD.add(t.name)}
  let cnt=0;for(let [k,t] of defs){if(t.kind==='baseclass'||k==='worldspawn')continue;let map=t.kind==='pointclass'?pointTypes:entityTypes;
  let defaults=Object.fromEntries(fieldsFor(k).filter(f=>f.def!==''&&f.key!=='origin').map(f=>[f.key,f.def]));
- map[k]={...(map[k]||{}),...defaults};cnt++}
+ map[k]={...(map[k]||{}),...defaults};if(inPalette(k))cnt++}
  listEntities();let missingBases=[...new Set([...defs.values()].flatMap(d=>d.bases).filter(k=>!defs.has(k)))];return '已载入 '+roots.length+' 项定义。当前 FGD 包含 '+cnt+' 种可创建实体。'+(missingBases.length?'\n缺少基类 '+missingBases.slice(0,8).join('、')+'，请补充导入依赖。':'')+'\n'+a.flatMap(x=>x.warnings).join('\n')
 }
-loadFGD([DATA.fgd]);
+loadFGD([DATA.fgd,DATA.cs16],true);
 listen('fgd',()=>b('fgdfile').click());b('fgdfile').onchange=async e=>{let files=[...e.target.files];e.target.value='';if(!files.length)return;try{let a=[];for(let f of files){if(f.size>4e6)bad('单份 FGD 最大 4 MB。');a.push(I.text(new Uint8Array(await f.arrayBuffer())))}popup('FGD 实体定义',loadFGD(a)+'\n定义在本次会话有效。工程保留已设置的键值。')}catch(e){popup('未能加载 FGD',e.message)}};
 function formFor(e,txt){
  let grid=el('div',null,'attrgrid'),cls=e.kv.classname,all=new Map(),root=cls==='worldspawn';
@@ -160,16 +172,17 @@ function audit(){
  let issues=[],count=k=>doc.filter(e=>e.kv.classname===k).length,add=(why,fix,id)=>issues.push({why,fix,id}),m=missing();
  if(!items.some(i=>i.ei===0))add('缺少世界几何','创建地板和边界，或使用「加外壳」。');
  if(m.length)add('缺少 '+m.length+' 张贴图','导入对应 WAD 或替换 '+m.slice(0,5).join('、'),items.find(i=>i.g.fs.some(f=>m.includes(f.tex)))?.id);
- let n=count('info_player_start');if(!n)add('没有 CT 出生点','按 E 选择 info_player_start，放在地面上方约 40 u。');else if(n<16)add('CT 出生点只有 '+n+' 个','可以继续试编译。按社区规则，投稿前请补到至少 16 个。');
+ let n=count('info_player_start');if(!n)add('没有 CT 出生点','按 E 选择 info_player_start，放在地面上方约 40 u。');else if(kzMode()&&n<16)add('CT 出生点只有 '+n+' 个','可以继续试编译。按社区规则，投稿前请补到至少 16 个。');
+ if(!kzMode()&&!count('info_player_deathmatch'))add('没有 T 出生点','按 E 选择 info_player_deathmatch，放在地面上方约 40 u。');
  if(!doc.some(e=>/^light($|_spot|_environment)/.test(e.kv.classname)))add('没有常用光源','用实体工具放置灯光，或检查是否使用自发光纹理。');
- if(!doc.some(e=>e.kv.classname==='func_button'&&/start/i.test(e.kv.target||'')))add('未发现常用起点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_start。');
- if(!doc.some(e=>e.kv.classname==='func_button'&&/stop|end|off/i.test(e.kv.target||'')))add('未发现常用终点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_off。');
+ if(kzMode()&&!doc.some(e=>e.kv.classname==='func_button'&&/start/i.test(e.kv.target||'')))add('未发现常用起点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_start。');
+ if(kzMode()&&!doc.some(e=>e.kv.classname==='func_button'&&/stop|end|off/i.test(e.kv.target||'')))add('未发现常用终点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_off。');
  let names=new Set(doc.map(e=>e.kv.targetname).filter(Boolean));
  issues.push(...Diagnostics.geometry(items,80-issues.length));
  for(let i of items){if(issues.length>=80)break;let k=i.e.kv,g=i.g;
   if(i.cls==='trigger_teleport'&&!names.has(k.target))add('传送区找不到目标','检查 target 和落点的 targetname 是否相同。',i.id);
   if(i.cls==='func_door'&&k.lip!==undefined&&+k.lip===0)add('移动块的 lip 为零','检查复位后是否有贴图闪烁，可先尝试 4。',i.id);
-  if(i.point&&i.cls==='info_player_start'&&items.some(t=>!t.ei&&t.g.fs.every(f=>vec.dot(g.center,f.n)<f.d-.01)))add('出生点位于世界物体内部','移到可站立的地面上方，检查头顶空间。',i.id);
+  if(i.point&&(i.cls==='info_player_start'||!kzMode()&&i.cls==='info_player_deathmatch')&&items.some(t=>!t.ei&&t.g.fs.every(f=>vec.dot(g.center,f.n)<f.d-.01)))add('出生点位于世界物体内部','移到可站立的地面上方，检查头顶空间。',i.id);
   if(!i.point&&g.fs.some(f=>f.tex==='SKY')&&g.fs.some(f=>f.tex!=='SKY'))add('天空与普通贴图混用','整块改为 SKY，避免编译时出现混合内容。',i.id);
   if(!i.point&&g.fs.some(f=>Math.abs(vec.dot(f.n,vec.cross(f.axes.slice(0,3),f.axes.slice(4,7))))<.00001))add('贴图轴与表面方向冲突','检查该面的 UV 或重新切割。',i.id);
  }
@@ -177,7 +190,7 @@ function audit(){
 }
 listen('check',()=>{let issues=audit(),list=el('div');list.style.cssText='display:grid;gap:8px;max-height:52vh;overflow:auto';
  for(let x of issues){let line=el('div',null,'auditline');line.append(el('b',x.why),el('div',x.fix,'note'));if(x.id!=null){let jump=el('button','定位 #'+(x.id+1));jump.onclick=()=>{if(hiddenItems.has(x.id)){b('error').textContent='对象在隐藏组中。请到“分组管理”显示对应组再定位。';return}b('modal').close();isolated=null;choose(x.id);b('focus').click()};line.append(jump)}list.append(line)}
- popup('地图检查 · '+issues.length+' 项提醒',issues.length?(issues.length>=80?'本次最多显示 80 项，修正后请再次检查。':'')+'点击定位可选中相关对象。投稿建议不阻止试编译。漏光和密封性以 BSP 编译日志为准。':'基础项目未发现异常。仍需编译检查泄漏并在游戏中试跳。',[['关闭']],[list])});
+ popup('地图检查 · '+issues.length+' 项提醒',issues.length?(issues.length>=80?'本次最多显示 80 项，修正后请再次检查。':'')+'点击定位可选中相关对象。'+(kzMode()?'投稿建议不阻止试编译。':'')+'漏光和密封性以 BSP 编译日志为准。':'基础项目未发现异常。仍需编译检查泄漏并在游戏中测试。',[['关闭']],[list])});
 
 listen('props',()=>{
  let a=selected(),e=a[0]?.e||doc[0],w=e===doc[0],txt=el('textarea');txt.style.height='168px';
@@ -436,7 +449,7 @@ function importContent(files,quiet=false){
  let p=JSON.parse(I.text(f.bytes));if((p.version===2||p.schemaVersion===2)&&p.editor==='UKS'&&typeof p.source==='string'){
  d=I.readMAP(p.source).all;meta=p.meta||null;if(p.library)for(let t of I.readWAD(Uint8Array.from(atob(p.library),x=>x.charCodeAt(0))).items)lib.set(t.name,t);
  if(typeof p.name==='string'&&/^[\w-]{1,45}$/.test(p.name))name=p.name
- }else{let s=verify(p);d=I.readMAP(S.rebuild(s).text).all;for(let t of S.lib(s.rgb,s.tile))if(!baseLib.has(t.name)||/^UB_/.test(t.name))lib.set(t.name,t);note.push('已将 KZ 路线 JSON 转为独立 Brush。要继续修改路线参数，请在“KZ 路线”页打开原文件。')}
+ }else{let s=verify(p);d=I.readMAP(S.rebuild(s).text).all;for(let t of S.lib(s.rgb,s.tile))if(!baseLib.has(t.name)||/^UB_/.test(t.name))lib.set(t.name,t);note.push('已将 KZ 路线 JSON 转为独立 Brush。'+(kzMode()?'要继续修改路线参数，请在“KZ 路线”页打开原文件。':'如需编辑路线参数，请先在设置里开启“KZ 地图创作增强”。'))}
  }else{let result=I.parseFile(f.name,f.bytes);d=result.all;meta=result.meta||null;note.push(result.format+' · '+result.count+' 个 Brush，'+(d.length-1)+' 个实体。',...result.warnings);if(result.wad)note.push('原 WAD 引用　'+result.wad.split(';').filter(Boolean).map(n=>n.split(/[\\/]/).pop()).join('、').slice(0,400))}
  }
  for(let f of files.filter(f=>/\.wad$/i.test(f.name))){let r=I.readWAD(f.bytes),over=0;for(let t of r.items){if(lib.has(t.name)||baseLib.has(t.name))over++;lib.set(t.name,t)}note.push(f.name+'　读入 '+r.items.length+' 张，跳过 '+r.skipped+' 项，同名覆盖 '+over+' 张。')}
@@ -498,10 +511,37 @@ $('downloadBsp').onclick=async()=>{
  }
  let a=el('a');a.href='bsp';a.download=$('downloadBsp').dataset.filename||'level.bsp';document.body.append(a);a.click();a.remove()};
 
-listen('classic',()=>{$('bench').hidden=true;$('classic').hidden=false;refresh(true);if(view==='top'){fitPlan();drawPlan()}window.scrollTo(0,0)});
+listen('classic',()=>{if(!kzMode())return;$('bench').hidden=true;$('classic').hidden=false;refresh(true);if(view==='top'){fitPlan();drawPlan()}window.scrollTo(0,0)});
 listen('return',()=>{Backup.captureRoute(true);$('classic').hidden=true;$('bench').hidden=false;resizeAll();window.scrollTo(0,0)});
-listen('send',()=>{if(!valid)bad('路线未通过几何检查。');let d=I.readMAP(scene.text).all,lib=new Map(S.lib(st.rgb,st.tile).filter(t=>/^UB_/.test(t.name)||orig()&&!baseLib.has(t.name)).map(t=>[t.name,t]));b('return').click();edit(()=>setDoc(d,orig()?'ubo_hb_lidu':'route_draft',lib),'路线副本已转入三视图，后续自由编辑与路线参数相互独立。',true)});
+listen('send',()=>{if(!kzMode())return;if(!valid)bad('路线未通过几何检查。');let d=I.readMAP(scene.text).all,lib=new Map(S.lib(st.rgb,st.tile).filter(t=>/^UB_/.test(t.name)||orig()&&!baseLib.has(t.name)).map(t=>[t.name,t]));b('return').click();edit(()=>setDoc(d,orig()?'ubo_hb_lidu':'route_draft',lib),'路线副本已转入三视图，后续自由编辑与路线参数相互独立。',true)});
 // All construction entry points share one non-mutating preview and a single undo record.
+// The workspace belongs to this installation. Never reload or rewrite a
+// document, route, selection, texture library or edit history on mode changes.
+function applyMapMode(changed){
+ const on=kzMode();
+ for(const id of ['classic','refOpen','jump'])b(id).hidden=b(id).disabled=!on;
+ b('planRoute').disabled=!on;
+ b('modeLabel').hidden=on;
+ b('prompt').placeholder=on?'选中一个跳台，输入「向右生成 6 级台阶，每级升高 16」':'输入「石拱门，宽 384，高 368」';
+ b('spatial').title=on?'用选区定位岩壁、地形或拱门，检查跳台净空和周围固体':'用选区定位岩壁、地形或拱门，避开已有固体和出生点';
+ b('vision').title=on?'从俯视草图、红点或高度图生成固体，也可使用自己的视觉 API':'从俯视草图或高度图生成固体，也可使用自己的视觉 API';
+ b('rockify').title=on?'选中固体，生成岩石并保护原落脚面':'选中固体，生成岩石并保留原顶面';
+ $('quality').options[0].textContent=(on?'快速试跳':'快速测试')+' · VIS Fast / 1 次反弹';
+ $('installLabel').textContent=on?'复制独立试跳副本到游戏':'复制独立测试副本到游戏';
+ $('buildPublish').textContent=on?'投稿打包':'资源打包';
+ listEntities();VisionUI.modeChanged();
+ if(!on){
+  JumpView.clear();
+  if(!$('classic').hidden)b('return').click();
+  if(b('refGuide').open)b('refGuide').close();
+  if(!b('planinfo').hidden&&b('planinfo').dataset.kind==='route'){
+   b('planinfo').hidden=true;b('planRoute').hidden=true;b('planinfo').dataset.kind='';
+  }
+ }
+ if(changed){
+  draw();msg(on?'已开启 KZ 地图创作增强。':'已切换到普通 CS 1.6 地图模式。当前地图保持不变。')
+ }
+}
 function localPlan(text){
  const p=Wish.parse(text);
  if(/选中|选区/.test(text)&&!selected().length)bad('请先选中用作起点的固体，或去掉选区要求后以起面为基准。');
@@ -514,7 +554,7 @@ function planNote(kind,title,detail=''){
  b('planTitle').textContent=title;
  b('planDetail').textContent=detail;
  b('accept').hidden=!pending;
- b('planRoute').hidden=kind!=='route';
+ b('planRoute').hidden=!kzMode()||kind!=='route';
  b('cancel').textContent=pending?'放弃':'收起';
  b('accept').textContent=kind==='warn'?'查看冲突':'应用到地图';
  b('spaceAdjust').hidden=true
@@ -538,7 +578,7 @@ function describeOperation(p){
  return label+' · '+dir+(p.kind==='arch'?' · 宽 '+p.width+' · 高 '+p.height:' · 起伏 '+p.amplitude+' · 种子 '+p.seed)
 }
 // Every preview is checked against the complete scene, including hidden solids.
-function stagePlan(plan,title,detail,box,ctx=Spatial.context(items,selected())){
+function stagePlan(plan,title,detail,box,ctx=Spatial.context(items,selected(),128,kzMode())){
  const check=SpaceUI.check(plan,ctx);
  if(plan.spatial&&check.blocked)bad('空间检查未通过。'+check.warning+'，请重新选位。');
  cleanPlan();
@@ -560,6 +600,7 @@ function onlineReady(role='plan'){
  if(role==='image'&&isRef&&AISettings.noImageRef())bad('MiniMax 纹理仅开放文生图。请切换平台或改用本地模式。')
 }
 function routeOffer(prompt){
+ if(!kzMode())bad(routeDisabled);
  const a=S.ideas(prompt),mode={bhop:'BHOP',stand:'Climb',mix:'综合',slide:'Slide'}[a.kind];
  planNote('route',mode+' · '+a.n+' 个中间台 · 台宽 '+a.width+' · 净距 '+a.gap+' · '+(a.dz===0?'等高':a.dz<0?'每跳下降 '+(-a.dz):'每跳上升 '+a.dz)+' · '+a.shape+(a.rock?' · 岩壁':''),
   '只带入文字，请在路线页核对参数后生成。当前三视图保持不变。');
@@ -573,6 +614,7 @@ async function propose(){
  const prompt=b('prompt').value.trim(),request=planRevision;
  try{
   if(ModelUI.fromPrompt(prompt)||RefineUI.fromPrompt(prompt))return;
+  if(!kzMode()&&Wish.routeRequested(prompt))bad(routeDisabled);
   if(Refine.requested(prompt)&&/(?:第[\d一二三四五六七八九十两]+(?:个|级|块|到|至)|^(?:再(?:抬|高|宽|压|往|加高|低)|只把|只改|整体抬高|全部抬高|将第|把第))/.test(prompt))
    bad('请先预览构件，再在“继续修改”里输入要求。已有固体可在右侧点“文字修改选区”。');
   if(LandscapeText.requested(prompt)){LandUI.runText(prompt);return}
@@ -605,9 +647,10 @@ b('engine').onchange=()=>{
  invalidatePlan();
  if(b('engine').value!=='online')return;
  if(!AISettings.ready('plan'))return AISettings.open();
- popup('在线建造规划','预览单个构件时，输入的文字将发往 '+AISettings.name('plan')+'，API 费用由你承担。识别为选区修改、KZ 路线、地形工坊或空间建造的指令只在本地处理。',[['配置 API',()=>{AISettings.open()}],['知道了']])
+ popup('在线建造规划','预览单个构件时，输入的文字将发往 '+AISettings.name('plan')+'。识别为选区修改、'+(kzMode()?'KZ 路线、':'')+'地形工坊或空间建造的指令只在本地处理。\n\n'+apiPricing,[['配置 API',()=>{AISettings.open()}],['知道了']])
 };
 listen('planRoute',()=>{
+ if(!kzMode())return;
  const prompt=b('prompt').value.trim();
  if(b('planinfo').dataset.kind!=='route'||Wish.intent(prompt)!=='route')return;
  invalidatePlan();
@@ -629,7 +672,7 @@ listen('accept',()=>{
   if(plan.landscape)return LandUI.apply(plan);
   edit(()=>append(plan.blocks),'已加入 '+plan.blocks.length+' 个 Brush，可逐个编辑或按 Ctrl+Z 整批撤销。')
  }
- if(plan.blocked)popup('发现空间冲突',plan.warning+'。橙色框标出了已有物体或预留区域。若确实需要嵌入几何，可继续应用。静态检查无法判断路线是否可跳。',[['返回预览'],['仍然应用',apply]]);
+ if(plan.blocked)popup('发现空间冲突',plan.warning+'。橙色框标出了已有物体或预留区域。若确实需要嵌入几何，可继续应用。'+(kzMode()?'静态检查无法判断路线是否可跳。':''),[['返回预览'],['仍然应用',apply]]);
  else apply()
 });
 listen('cancel',()=>{invalidatePlan();msg('已关闭建造预览，地图未变动。')});
@@ -661,7 +704,7 @@ function texMode(ref){
  isRef=ref;b('textMode').classList.toggle('active',!ref);b('imageMode').classList.toggle('active',ref);b('refRow').hidden=!ref;b('weightLabel').hidden=!ref;
  let online=b('textureEngine').value==='online';b('seedLabel').hidden=online;b('variation').hidden=online;
  b('textureAPI').hidden=!online;
- b('privacy').textContent=online?(ref&&AISettings.noImageRef()?'MiniMax 纹理仅支持文生图，请切换平台或改用本地模式。':'点击生成时，将描述'+(ref?'和已裁切的参考图':'')+'发送到 '+AISettings.name('image')+'，API 费用由你承担。'+(AISettings.ready('image')?'':'请先配置纹理 API。')):'离线生成。可描述砖墙、木板、金属、石岩、瓷砖、混凝土，支持颜色和 #RRGGBB。'+(ref?'强度 0 可保留原图。':'');
+ b('privacy').textContent=online?(ref&&AISettings.noImageRef()?'MiniMax 纹理仅支持文生图，请切换平台或改用本地模式。':'点击生成时，将描述'+(ref?'和已裁切的参考图':'')+'发送到 '+AISettings.name('image')+'。'+apiPricing+(AISettings.ready('image')?'':'请先配置纹理 API。')):'离线生成。可描述砖墙、木板、金属、石岩、瓷砖、混凝土，支持颜色和 #RRGGBB。'+(ref?'强度 0 可保留原图。':'');
 }
 function previewTex(){
  if(!outputImage)return;let image=square(outputImage,256);if(b('mirror').checked){let c=canvas(256),g=c.getContext('2d');for(let x of [0,1])for(let y of [0,1]){g.setTransform(x?-1:1,0,0,y?-1:1,x?256:0,y?256:0);g.drawImage(image,0,0,128,128)}image=c}
@@ -689,7 +732,7 @@ listen('render',genTex);listen('variation',()=>{b('seed').value=Math.floor(Math.
 listen('twad',()=>{try{let t=textureResult();saveBlob(t.name+'.wad',S.wad([t]))}catch(e){b('tinfo').textContent=e.message}});
 listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm('同名纹理将会更新整张地图。是否继续？'))return;
  edit(()=>{custom.set(t.name,t);mat=t.name;b('search').value=''},'已加入 '+t.name+'，可贴到当前面或所选物体。');b('tiles').scrollTop=0;b('tex').close()}catch(e){b('tinfo').textContent=e.message}});
-listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。C 拖线预览切割，拖端点微调，C 切换保留侧，Enter 确认，Esc 取消。X 拖圆点移动顶点、拖方块移动整边。多选联动共用顶点，Alt 取高层，Shift 取低层。Ctrl+Alt+W 焊接单块顶点。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n选中固体点“岩石化”，或在底栏输入“把选中的方块变成不规则岩石，保留顶部平面”。快速建模可等分、倒角、挤出、内缩与阵列。按 T 切换面推拉，3D 拖面改变形状，Shift 拖面挤出。点“吸附”可对齐顶点、边、中点、面中心及平行面。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n纹理工坊　单张制作可送入批量处理。多图支持框选取材、融合拼缝、分类命名和整包 WAD 导出。成套生成共用同一风格，可选本机或图像 API。\n智能建造示例　向右 6 级台阶，每级升 16。\n参考图建造　底栏打开，可离线识别俯视轮廓、红点跳台或灰度高度图。复杂场景可选用自己的视觉 API。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。'));
+listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。C 拖线预览切割，拖端点微调，C 切换保留侧，Enter 确认，Esc 取消。X 拖圆点移动顶点、拖方块移动整边。多选联动共用顶点，Alt 取高层，Shift 取低层。Ctrl+Alt+W 焊接单块顶点。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n选中固体点“岩石化”，或在底栏输入“把选中的方块变成不规则岩石，保留顶部平面”。快速建模可等分、倒角、挤出、内缩与阵列。按 T 切换面推拉，3D 拖面改变形状，Shift 拖面挤出。点“吸附”可对齐顶点、边、中点、面中心及平行面。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n纹理工坊　单张制作可送入批量处理。多图支持框选取材、融合拼缝、分类命名和整包 WAD 导出。成套生成共用同一风格，可选本机或图像 API。\n智能建造示例　向右 6 级台阶，每级升 16。\n参考图建造　底栏打开，可离线识别俯视轮廓'+(kzMode()?'、红点跳台或':'或')+'灰度高度图。复杂场景可选用自己的视觉 API。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n'+(kzMode()?'空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。':'普通 CS 1.6 地图　E 放置两队出生点和任务点。选中区域后按 Ctrl+T 绑定任务区域。用“地图检查”核对出生点与几何。')));
 document.addEventListener('keydown',e=>{
  if($('bench').hidden||uksModalKey(e))return;
  let k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
@@ -715,7 +758,9 @@ window.addEventListener('uks-theme',()=>{
  draw();
  if(ren){if(!inspection&&!items.length)world3();else render()}
 });
-init3d();resizeAll();refreshAll(true);pose.center=[-1275,865,-1380];pose.dist=620;pose.angle=1.72;pose.pitch=.52;render();
+init3d();resizeAll();refreshAll(true);
+if(startKZ){pose.center=[-1275,865,-1380];pose.dist=620;pose.angle=1.72;pose.pitch=.52;render()}
+applyMapMode(false);window.addEventListener('uks-kz-change',()=>applyMapMode(true));
 new ResizeObserver(()=>{if(!$('bench').hidden)resizeAll()}).observe(b('views'));
 msg('三视图右拖平移 · 3D 按住右键配合 WASD 飞行 · F 聚焦选区。');
 status().then(()=>b('conn').textContent=features?(features.ai?'本机 · AI 已配置':'本机已连接'):'离线编辑');

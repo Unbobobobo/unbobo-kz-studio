@@ -22,6 +22,21 @@
     });
     return saving;
   }
+  const kzSwitch=$('kzEnhanced');
+  function renderKZ(){
+    kzSwitch.checked=prefs.kzEnhanced;
+    $('kzModeHint').textContent=prefs.kzEnhanced
+      ?'已开启 KZ 路线生成、数据速查、跳跃试算和 KZ 专项检查。'
+      :'普通 CS 1.6 地图模式。保留通用建造和地图检查，隐藏 KZ 专属工具。';
+  }
+  kzSwitch.onchange=()=>{
+    prefs.kzEnhanced=kzSwitch.checked;
+    paint();
+    renderKZ();
+    window.dispatchEvent(new Event('uks-kz-change'));
+    persist();
+  };
+  renderKZ();
   const controls=['lookSensitivity','flightSpeed'];
   function renderFlight(){
     for(const k of controls){

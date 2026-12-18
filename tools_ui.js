@@ -75,7 +75,7 @@ function layoutEditor(){
   for(const x of [mode,t,picker,chooseImage,erase])x.disabled=busy;
   t.placeholder=online?'例如，按图片中的山谷布局规划一段上坡台阶、石拱门和两侧岩壁。':'每行一个构件，可在末尾加 @ X Y Z';
   help.textContent=online?'可描述整体场景，或逐行指定构件和 @ X Y Z 偏移。参考图仅用于推断结构与比例，最多返回 24 组可编辑构件。':'每行一个构件，末尾 @ X Y Z 是相对选区或原点的偏移。可省略偏移。最多 24 行。';
-  hint.textContent=online?'仅在点击“在线预览”后，将本框描述和所选参考图发送至 '+AISettings.name('plan')+'，API 费用由你承担。图片按原比例缩到长边不超过 1024 像素。不会自动发送工程、选区坐标或贴图库。'+(AISettings.ready('plan')?'':'请先配置建造 API。'):'本地规则只处理文字，不联网，也不会发送图片。';
+  hint.textContent=online?'仅在点击“在线预览”后，将本框描述和所选参考图发送至 '+AISettings.name('plan')+'。图片按原比例缩到长边不超过 1024 像素。不会自动发送工程、选区坐标或贴图库。'+apiPricing+(AISettings.ready('plan')?'':'请先配置建造 API。'):'本地规则只处理文字，不联网，也不会发送图片。';
   hint.style.color=online?'var(--gold)':'var(--light)';
   progress.hidden=!busy&&!loading;
   progress.textContent=loading?'正在本地处理图片…':busy?'正在请求在线规划，关闭窗口将丢弃返回结果。':''
@@ -124,12 +124,13 @@ function layoutEditor(){
   const online=mode.value==='online',source=t.value,trimmed=source.trim(),image=previewImage;
   b('error').textContent='';
   try{
+   if(!kzMode()&&Wish.routeRequested(trimmed))bad(routeDisabled);
    if(!online)projectOperations(localOperations(trimmed),false);
    else{
     onlineReady();
     if(loading)bad('请等待参考图加载完成。');
     if(!trimmed&&!image)bad('请输入场景描述或选择一张参考图。');
-    const prompt=trimmed||'根据参考图中的空间关系，用允许的结构规划一段可编辑的 KZ 场景。';
+    const prompt=trimmed||'根据参考图中的空间关系，用允许的结构规划一段可编辑的 '+(kzMode()?'KZ':'CS 1.6')+' 场景。';
     if(new TextEncoder().encode(prompt).length>8000)bad('描述过长，请缩短到 8000 字节以内。');
     const rev=revision,selection=selIds.join(','),before=pending,texture=mat,z=b('level').value;
     busy=true;update();

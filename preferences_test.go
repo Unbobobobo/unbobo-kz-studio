@@ -21,7 +21,7 @@ func TestPreferences(t *testing.T) {
 	}
 	for _, mode := range []string{"light", "dark", "system", "red", "yellow", "green", "blue"} {
 		for _, skip := range []bool{false, true} {
-			p := preferences{Theme: mode, SkipWelcome: skip, LookSensitivity: 175, FlightSpeed: 840}
+			p := preferences{Theme: mode, SkipWelcome: skip, KZEnhanced: !skip, LookSensitivity: 175, FlightSpeed: 840}
 			if err := savePrefs(file, p); err != nil {
 				t.Fatal(err)
 			}
@@ -39,7 +39,7 @@ func TestPreferences(t *testing.T) {
 			}
 		}
 	}
-	for _, bad := range []string{"{}", "[]", "null", `{"theme":"#ffee00","skipWelcome":true}`, `{"theme":"pink","skipWelcome":false}`, "{\"theme\":\"dark\",\"skipWelcome\":12}", "{\"theme\":\"</script>\",\"skipWelcome\":true}", strings.Repeat("x", 1200)} {
+	for _, bad := range []string{`{"theme":"dark","skipWelcome":true,"kzEnhanced":"false"}`, `{"theme":"light","skipWelcome":true,"kzEnhanced":1}`, "{}", "[]", "null", `{"theme":"#ffee00","skipWelcome":true}`, `{"theme":"pink","skipWelcome":false}`, "{\"theme\":\"dark\",\"skipWelcome\":12}", "{\"theme\":\"</script>\",\"skipWelcome\":true}", strings.Repeat("x", 1200)} {
 		if err := os.WriteFile(file, []byte(bad), 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -71,9 +71,25 @@ func TestPreferencesHTTP(t *testing.T) {
 	}
 }
 
+func TestKZEnhancementCompatibility(t *testing.T) {
+	// Existing light/dark/colored skins and flight preferences must survive migration.
+	previous := `{"theme":"green","skipWelcome":true,"lookSensitivity":175,"flightSpeed":840`
+	for _, tc := range []struct {
+		suffix  string
+		enabled bool
+	}{
+		{`}`, true}, {`,"kzEnhanced":false}`, false}, {`,"kzEnhanced":true}`, true},
+	} {
+		p, ok := parsePrefs([]byte(previous + tc.suffix))
+		if !ok || p.KZEnhanced != tc.enabled || p.Theme != "green" || !p.SkipWelcome || p.LookSensitivity != 175 || p.FlightSpeed != 840 {
+			t.Fatalf("unexpected settings after mode migration: %+v (expected KZ %t)", p, tc.enabled)
+		}
+	}
+}
+
 func TestFlightSettings(t *testing.T) {
 	prior, ok := parsePrefs([]byte(`{"theme":"light","skipWelcome":true}`))
-	if !ok || prior.Theme != "light" || !prior.SkipWelcome || prior.LookSensitivity != 100 || prior.FlightSpeed != 480 {
+	if !ok || prior.Theme != "light" || !prior.SkipWelcome || !prior.KZEnhanced || prior.LookSensitivity != 100 || prior.FlightSpeed != 480 {
 		t.Fatal("legacy preference migration", prior)
 	}
 	for _, test := range []struct {

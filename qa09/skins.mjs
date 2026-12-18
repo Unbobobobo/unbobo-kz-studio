@@ -126,7 +126,7 @@ async function inspectLayout(width,height){
   body.scrollTop=0;
   const box=dialog.getBoundingClientRect();
   const controls=[...dialog.querySelectorAll('input[name=uksTheme]')].map(e=>e.labels[0]);
-  controls.push($('settingsClose'),$('settingsAbout'));
+  controls.push($('kzEnhanced'),$('settingsClose'),$('settingsAbout'));
   const hidden=controls.filter(el=>{
    const r=el.getBoundingClientRect(), x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
    return !r.width||!r.height||!el.contains(document.elementFromPoint(x,y));
@@ -172,6 +172,10 @@ async function run(){
  await startChrome();await viewport(1280,720);
  await uiReady(await startServer());await waitOpen('#welcomeDialog');
  ok(await skin()==='system'&&await theme()==='dark','first launch follows a dark OS and shows the introduction');
+ const about=JSON.parse(fs.readFileSync(path.join(root,'../welcome.json'),'utf8'));
+ ok(await evaluate("document.querySelector('#welcomeCopy .independence').textContent==="+JSON.stringify(about.independence)+"&&$('welcomeCopy').textContent.endsWith("+JSON.stringify(about.thanks)+")"),'author statement precedes final acknowledgments');
+ const kz=()=>evaluate("[UKSPrefs.prefs.kzEnhanced,$('kzEnhanced').checked,document.documentElement.dataset.kz].join('|')");
+ ok(await kz()==='true|true|on','KZ enhancements start enabled');
  await click('#welcomeSkip');await click('#welcomeEnter');await waitOpen('#welcomeDialog',false);
  await later(()=>fs.existsSync(prefs)&&disk().skipWelcome,'welcome preference saved');
  await media('light');
@@ -223,9 +227,13 @@ async function run(){
  await click('#breturn');await settings();await click('#settingsAPI');await waitOpen('#apiDialog');await parked();await shot('red-api');
  await click('#apiClose');await waitOpen('#apiDialog',false);await settings();await click('#settingsAbout');await waitOpen('#welcomeDialog');await parked();await shot('red-intro');
  await click('#welcomeEnter');await waitOpen('#welcomeDialog',false);
+ await settings();await click('#kzEnhanced');await later(()=>disk().kzEnhanced===false,'standard mode persisted');
+ ok(await kz()==='false|false|off'&&await evaluate('UKS.project()===window.__originalMap'),'standard editing mode preserves the open project');
+ await closeSettings();
  for(const value of colors){
   if(await skin()!==value){await settings();await selectSkin(value);await closeSettings()}
   await uiReady(await startServer());await settings();
+  ok(await kz()==='false|false|off'&&disk().kzEnhanced===false,value+' restores standard editing mode');
   ok(!await isOpen('#welcomeDialog')&&await skin()===value&&await evaluate(el(radio(value))+'.checked && UKS.Flight.speed===840 && $("lookSensitivity").valueAsNumber===175'),value+' restored on relaunch, intro and camera settings retained');
   await closeSettings();
  }
@@ -239,7 +247,7 @@ async function run(){
  ok(await skin()==='system'&&await theme()==='dark'&&!await evaluate('document.documentElement.hasAttribute("data-color-skin")'),'switching back to system clears the preset and survives restart');
  fs.writeFileSync(prefs,JSON.stringify({theme:'light',skipWelcome:true}));
  await uiReady(await startServer());
- ok(await skin()==='light'&&await theme()==='light'&&!await isOpen('#welcomeDialog')&&await evaluate('UKS.Flight.speed===480'),'two-field legacy preferences still work');
+ ok(await kz()==='true|true|on'&&await skin()==='light'&&await theme()==='light'&&!await isOpen('#welcomeDialog')&&await evaluate('UKS.Flight.speed===480'),'two-field legacy preferences still work');
  fs.writeFileSync(prefs,JSON.stringify({theme:'#abcdef',skipWelcome:true}));
  await uiReady(await startServer());await waitOpen('#welcomeDialog');
  ok(await skin()==='system'&&await theme()==='dark','invalid preference file falls back to safe system defaults');

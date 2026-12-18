@@ -67,7 +67,7 @@ const BuildView=(()=>{
  }
  $('buildPublish').onclick=async()=>{
   if(busy||!previous?.OK)return;
-  try{await PublishView.open()}catch(e){showBuildError('无法打开投稿打包。'+e.message)}
+  try{await PublishView.open()}catch(e){showBuildError('无法打开'+$('buildPublish').textContent+'。'+e.message)}
  };
  $('buildHide').onclick=()=>$('build').close();
  $('buildStop').onclick=async()=>{

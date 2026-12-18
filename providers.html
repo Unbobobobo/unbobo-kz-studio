@@ -3,7 +3,15 @@
 .uksDialog .apiEntry p{margin:0;font-size:12px;line-height:1.75;color:var(--subtle)}
 .uksDialog .apiEntry button{padding:8px 13px;background:var(--soft);font-weight:600;color:var(--fine)}
 .uksDialog .apiEntry button:hover{border-color:var(--fine)}
-#welcomeDialog .apiEntry{margin:0 30px;padding:13px 0 16px;border-top:1px solid var(--stroke)}
+#welcomeDialog .apiEntry{margin:0 30px;padding:11px 0;border-top:1px solid var(--stroke)}
+#welcomeDialog .apiEntry button{min-width:104px;white-space:nowrap}
+#welcomeDialog .apiEntry p:has(#welcomePricing){text-wrap:pretty}
+#welcomePricing{display:block;margin-top:4px}
+#welcomePricing,#apiDialog #apiPricing{text-wrap:balance}
+#apiDialog #apiPricing{padding:8px 12px;margin:9px 0;background:var(--soft);border-left:3px solid var(--fine);font-size:12px;line-height:1.65}
+#apiTryStatus{white-space:pre-line}
+@media(max-height:720px){#welcomeDialog .apiEntry{padding-block:8px}}
+@media(max-width:525px){#welcomeDialog .apiEntry{margin-inline:17px;gap:10px}#welcomeDialog .apiEntry button{min-width:88px;padding-inline:6px}}
 #settingsDialog .apiEntry{padding-top:16px;margin-top:14px;border-top:1px solid var(--stroke)}
 #apiDialog{width:800px}
 #apiDialog .apiBody{min-height:0;overflow:auto;padding:23px 26px 18px}
@@ -36,8 +44,9 @@ html[data-theme=light] #apiNotice[data-error=yes]{color:#ac3a10}
  <div class="apiBody">
   <h2 id="apiTitle">AI 与 API</h2>
   <p id="apiIntro">可只配置一项，也可分别选用不同平台。默认使用本地模式，离线制图和编译都无需密钥。</p>
+  <p id="apiPricing"><!--API_PRICING--></p>
   <div class="apiGrid" id="apiGrid"></div>
-  <p>只有主动发起在线识别、预览或生成时，UKS 才会向所选平台发送描述和选用的参考图。不会自动发送整个工程。API 费用由你承担。</p>
+  <p>只有主动发起在线识别、预览或生成时，UKS 才会向所选平台发送描述和选用的参考图。不会自动发送整个工程。</p>
   <p>手填密钥仅供本次运行使用，退出 UKS.exe 后清除。留空沿用同平台密钥，清除后会尝试读取环境变量。</p>
  </div>
  <div class="actions">

@@ -43,6 +43,10 @@ async function handle(req){
   const raw=req.method==='POST'?Buffer.from(await req.arrayBuffer()):undefined;
   const r=await bridge.request(req.method,uri,raw);
   const headers={'content-type':r.type||'application/octet-stream','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
+  if(uri==='/bsp'&&r.status===200){
+   if(r.disposition)headers['content-disposition']=r.disposition;
+   headers['content-length']=String(r.body.byteLength);
+  }
   if(r.policy)headers['content-security-policy']=r.policy;
   return new Response(r.body,{status:r.status,headers});
  }catch{return new Response('本机任务繁忙或数据过大。',{status:503})}

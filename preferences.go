@@ -14,6 +14,7 @@ import (
 type preferences struct {
 	Theme           string `json:"theme"`
 	SkipWelcome     bool   `json:"skipWelcome"`
+	KZEnhanced      bool   `json:"kzEnhanced"`
 	LookSensitivity int    `json:"lookSensitivity"`
 	FlightSpeed     int    `json:"flightSpeed"`
 }
@@ -25,6 +26,7 @@ func parsePrefs(data []byte) (preferences, bool) {
 	var raw struct {
 		Theme           string `json:"theme"`
 		Skip            *bool  `json:"skipWelcome"`
+		KZEnhanced      *bool  `json:"kzEnhanced"`
 		LookSensitivity *int   `json:"lookSensitivity"`
 		FlightSpeed     *int   `json:"flightSpeed"`
 	}
@@ -36,8 +38,11 @@ func parsePrefs(data []byte) (preferences, bool) {
 	default:
 		return preferences{}, false
 	}
-	// Older installations only saved the theme and welcome-screen choice.
-	p := preferences{Theme: raw.Theme, SkipWelcome: *raw.Skip, LookSensitivity: 100, FlightSpeed: 480}
+	// Older installs use KZ by default. Missing and explicit false must stay distinct.
+	p := preferences{Theme: raw.Theme, SkipWelcome: *raw.Skip, KZEnhanced: true, LookSensitivity: 100, FlightSpeed: 480}
+	if raw.KZEnhanced != nil {
+		p.KZEnhanced = *raw.KZEnhanced
+	}
 	if raw.LookSensitivity != nil {
 		p.LookSensitivity = *raw.LookSensitivity
 	}

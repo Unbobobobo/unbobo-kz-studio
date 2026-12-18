@@ -6,6 +6,13 @@
  let selecting=false;
  const busy=()=>!!window.UKS?.BuildView?.busy;
  const native=()=>typeof window.uksDesktop?.chooseCompiler==='function';
+ function welcomeHint(f){
+  if(!f)return '将地图编译为 BSP 需要 VHLT。编辑和保存工程无需编译器。';
+  if(f.ready)return (f.source==='embedded'?'内置 VHLT V34':'外部 VHLT')+' 已就绪，可直接将地图编译为 BSP，供 CS 1.6 加载。';
+  if(f.source==='none')return '首次编译 BSP 前，请先配置 VHLT。编辑和保存工程无需编译器。';
+  if(f.source==='embedded')return '内置 VHLT 未就绪。编译 BSP 前，请检查缺失的程序或选择外部目录。';
+  return '当前 VHLT 目录不可用。编译 BSP 前，请检查目录和所需程序。';
+ }
  function controls(){
   const disabled=selecting||busy()||!native();
   $('compilerChoose').disabled=$('buildCompilerChoose').disabled=disabled;
@@ -27,6 +34,8 @@
   $('compilerStatus').textContent=candidate?'缺少程序 · 未保存':label;
   $('compilerStatus').dataset.ready=String(ready);
   $('settingsCompilerState').textContent='VHLT · '+label;
+  const hint=welcomeHint(f);
+  if($('welcomeCompilerHint').textContent!==hint)$('welcomeCompilerHint').textContent=hint;
   $('compilerPath').title=diagnostic?.tools||'';
   $('compilerPath').textContent=embedded&&ready?'内置 VHLT V34 · Windows x64':diagnostic?.tools||(f?.Detail&&f.source!=='none'?f.Detail:'尚未选择工具目录');
   const files=diagnostic?.compilers||[];
@@ -66,7 +75,8 @@
   }catch{feedback.textContent='无法选择目录，请检查本机服务后重试。'}
   finally{selecting=false;controls()}
  }
- $('settingsCompiler').onclick=()=>{
+ $('welcomeCompiler').onclick=$('settingsCompiler').onclick=event=>{
+  $('compilerClose').textContent=event.currentTarget===$('welcomeCompiler')?'返回欢迎页':'返回设置';
   $('compilerFeedback').textContent='';
   settings.showModal();settings.querySelector('.compilerBody').scrollTop=0;
   render(features);status()

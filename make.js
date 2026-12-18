@@ -22,6 +22,7 @@ const vhltRelease='https://github.com/twhl-community/VHLT-V34/releases/tag/V34';
 const compilerNotice='<p class="compilerNotice"><b>免责声明</b>VHLT 是第三方工具，请遵守其<a href="https://github.com/twhl-community/VHLT-V34/blob/master/src/Terms%20of%20Use.txt" target="_blank" rel="noopener noreferrer">许可条款</a>。UKS 不保证编译结果。</p>';
 const render=name=>read(name).replaceAll('<!--COMPILER_NOTICE-->',()=>compilerNotice).replaceAll('{{VHLT_RELEASE}}',vhltRelease).replaceAll('{{UKS_VERSION}}',displayVersion).replaceAll('{{UKS_NUMBER}}',version).replaceAll('{{UKS_TITLE}}',()=>title);
 const bioBody=bio.paragraphs.map(p=>'<p>'+escapeText(p)+'</p>').join('')+
+ '<p class="independence">'+escapeText(bio.independence)+'</p>'+
  '<p class="contact">联系邮箱<a href="mailto:'+escapeText(bio.email)+'">'+escapeText(bio.email)+'</a></p>'+
  '<p class="thanks">'+escapeText(bio.thanks)+'</p>';
 const header=render('workbench.html').replace('<!--TEXLAB-->',()=>read('texlab.html')).replace('<!--VISION-->',()=>read('vision.html')).replace('<!--GUIDE-->',()=>read('reference.html'));
@@ -46,8 +47,9 @@ const template=render('ui.html')
  .replace('</head>',()=>'<script>'+read('start.js')+'</script></head>')
  .replace('<body><main>',()=>'<body>'+header+'<style>'+read('theme.css')+read('studio10.css')+read('landscape.css')+read('refine.css')+read('vision.css')+read('texlab.css')+read('flight.css')+read('rockify.css')+read('model110.css')+'</style>'+intro+read('providers.html')+'<style>'+read('skins.css')+'</style><main id="classic" hidden>')
  .replace('<button id="undo"', '<button id="breturn">返回三视图</button><button class="primary" id="bsend">送入三视图</button><button id="undo"');
-const out=template.replace('/*LIB*/',()=>read('package/build/three.min.js'))
+const out=template.replaceAll('<!--API_PRICING-->',()=>escapeText(bio.apiPricing)).replace('/*LIB*/',()=>read('package/build/three.min.js'))
  .replace('/*ENGINE*/',()=>code.replace(/<\/script/gi,'<\\/script'))
  .replace('/*APP*/',()=>read('app.js')+'\n;'+render('workbench.js').replace('/*GUIDE*/',()=>plugins.map(render).join('\n;')+'\n;'+guide)+'\n;'+read('compiler_ui.js')+'\n;'+read('onboarding.js'));
 if(!out.includes('<title>'+title+'</title>')||/\{\{UKS_(?:TITLE|VERSION)\}\}/.test(out))throw Error('请检查窗口标题和版本号。');
+if(!bio.apiPricing||out.split(escapeText(bio.apiPricing)).length!==4)throw Error('请检查欢迎页、API 设置和参考图建造的费用说明。');
 fs.writeFileSync('UKS.html',out);

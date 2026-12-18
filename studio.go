@@ -476,7 +476,7 @@ func run(in request) (res result) {
 	}
 	lastName = name
 	res.Installed = true
-	res.Detail = "BSP 已生成，贴图和隐藏署名已核验。独立试跳副本已复制到 cstrike\\maps。"
+	res.Detail = "BSP 已生成，贴图和隐藏署名已核验。独立测试副本已复制到 cstrike\\maps。"
 	return
 }
 func serve(w http.ResponseWriter, r *http.Request) {
@@ -560,7 +560,7 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		var x struct{ Name string }
 		json.NewDecoder(io.LimitReader(r.Body, 1000)).Decode(&x)
 		if game == "" || runtime.GOOS != "windows" || x.Name != lastName || lastName == "" || !isfile(filepath.Join(mapdir(), lastName+".bsp")) || !isfile(filepath.Join(game, "hl.exe")) {
-			reply(w, result{Detail: "请在游戏控制台输入试跳命令。"})
+			reply(w, result{Detail: "请在游戏控制台输入换图命令。"})
 			return
 		}
 		cmd := exec.Command(filepath.Join(game, "hl.exe"), "-steam", "-game", "cstrike", "-console", "+map", lastName)
@@ -570,7 +570,7 @@ func serve(w http.ResponseWriter, r *http.Request) {
 			reply(w, result{Detail: e.Error()})
 		} else {
 			go cmd.Wait()
-			reply(w, result{OK: true, Detail: "已向本地 hl.exe 传入试跳命令。若游戏已运行，请在控制台粘贴命令。"})
+			reply(w, result{OK: true, Detail: "已向本地 hl.exe 传入换图命令。若游戏已运行，请在控制台粘贴命令。"})
 		}
 	default:
 		http.NotFound(w, r)

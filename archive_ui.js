@@ -25,7 +25,7 @@ const ArchiveView=(()=>{
  async function load(input,companions=[]){
    if(!input)return;
    if(!/\.(zip|bsp|res)$/i.test(input.name))bad('请选择 RES、GoldSrc BSP 或地图 ZIP。');
-   const single=/\.bsp$/i.test(input.name),res=/\.res$/i.test(input.name);
+   const single=/\.bsp$/i.test(input.name),res=/\.res$/i.test(input.name),kzEnhanced=UKSPrefs.prefs.kzEnhanced;
    if(res&&input.size>R.RES_LIMIT)bad('RES 文件上限为 2 MiB。');
    if(input.size>(single?R.ENTRY_LIMIT:R.ZIP_LIMIT))bad(single?'单张 BSP 上限为 128 MiB。':'ZIP 超过 300 MB，请精简或拆分地图包。');
    if(cancel)cancel();
@@ -55,7 +55,7 @@ const ArchiveView=(()=>{
      }
      const name=a.name.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,64);
      const save=wbtn('保存检查记录',()=>{
-       const text=['UKS V{{UKS_VERSION}}　·　KZ 投稿检查',top.textContent,summary.textContent,'',...R.report(a,true).map(([tag,line])=>'['+tag+'] '+line),'','报告只包含静态检查结果。'].join('\r\n');
+       const text=['UKS V{{UKS_VERSION}}　·　'+(kzEnhanced?'KZ 投稿检查':'CS 1.6 地图与资源检查'),top.textContent,summary.textContent,'',...R.report(a,true).map(([tag,line])=>'['+tag+'] '+line),'','报告只包含静态检查结果。'].join('\r\n');
        saveBlob(name+'_check.txt',new Blob(['\ufeff'+text],{type:'text/plain;charset=utf-8'}))
      });
      const n=wrap10(row10(top,el('span',null,'spc'),save),summary,rows);
@@ -74,7 +74,7 @@ const ArchiveView=(()=>{
        const choose=wbtn('核对资源目录',()=>picker.click());choose.id='bresChoose';
        const render=(paths,folder='')=>{
         if(!live())return;
-        const info=R.checkRes(input.name,bytes,{paths,names:loose,bspName:map?.name,bsp:meta});
+        const info=R.checkRes(input.name,bytes,{paths,names:loose,bspName:map?.name,bsp:meta,kzEnhanced});
         result.replaceChildren(report(info));clear.hidden=!paths;
         status.textContent=[map?.name,loose.length?loose.length+' 个散文件':'',paths?folder+'　·　'+paths.length+' 个目录文件':''].filter(Boolean).join('　')||'仅检查清单';
         b('error').textContent=''
@@ -94,7 +94,7 @@ const ArchiveView=(()=>{
        done.textContent='关闭';render();return
      }
      if(single){
-       const a=await R.analyze(input.name,bytes,signal);if(!live())return;
+       const a=await R.analyze(input.name,bytes,signal,kzEnhanced);if(!live())return;
        panel.replaceChildren(report(a));done.textContent='关闭';return
      }
      const z=R.openZip(bytes),{source,bsps,wads,assets}=await R.catalog(z,signal);
@@ -113,9 +113,9 @@ const ArchiveView=(()=>{
        content.replaceChildren();b('error').textContent='';apply.hidden=true;apply.onclick=null;
        done.textContent='取消';
        if(index>=source.length){
-         done.textContent='关闭';state.textContent='检查 BSP 和投稿资源中…';
+         done.textContent='关闭';state.textContent=kzEnhanced?'检查 BSP 和投稿资源中…':'正在检查 BSP 和配套资源…';
          try{
-           const a=await R.inspect(z,f,signal);if(!current())return;
+           const a=await R.inspect(z,f,signal,kzEnhanced);if(!current())return;
            content.replaceChildren(report(a));state.textContent='只读检查，不反编译，不替换当前工程。'
          }catch(e){if(current())err(e)}
          return

@@ -148,7 +148,7 @@
 <div id="buildControls">
 <fieldset id="buildPrefs" class="buildPrefs"><div class="two">
 <label>编译质量<select id="quality"><option value="fast">快速试跳 · VIS Fast / 1 次反弹</option><option value="full">精细光照 · VIS / RAD Extra</option><option value="custom">自定义参数</option></select></label>
-<label class="inline"><input type="checkbox" id="install" checked>复制独立试跳副本到游戏</label></div>
+<label class="inline"><input type="checkbox" id="install" checked><span id="installLabel">复制独立试跳副本到游戏</span></label></div>
 <details id="compileExtras"><summary>高级参数与碰撞诊断</summary>
 <div class="settingsGrid">
 <label>线程数<input id="jobThreads" type="number" min="1" max="32" value="4"></label>
@@ -167,7 +167,7 @@
 <label class="inline"><input id="jobKeepHulls" type="checkbox">保留碰撞线框 .p0–.p3</label></div>
 <p class="hint">节点尺寸可填 64–8192。节点、平滑角度、最低光照、伽马和亮度倍率填 0 时采用工具默认值。改变碰撞方式后请在游戏中复测边角与滑坡。</p>
 </details></fieldset>
-<p class="hint">自动内嵌纹理并检查隐藏署名。也可以选择 MAP、RMF、JMF 或 UKS 工程及路线 JSON，搭配 WAD 直接转换，撤销可恢复原工程。模型、声音与天空图请另附。</p>
+<p class="hint">自动内嵌纹理并检查隐藏署名。也可以选择 MAP、RMF、JMF 或 UKS 工程<span data-kz-only>及路线</span> JSON，搭配 WAD 直接转换，撤销可恢复原工程。模型、声音与天空图请另附。</p>
 <input type="file" id="directFiles" accept=".map,.rmf,.jmf,.json,.wad" multiple>
 <div class="flex compileButtons"><button class="primary" id="compile">编译当前地图</button><button id="buildFilePick">选文件直接转换</button><button id="refresh">刷新路径</button></div>
 </div>
@@ -177,7 +177,7 @@
 <div class="row"><span class="hint">后台编译使用启动时的地图副本。</span><div class="flex"><button id="buildStop" disabled>停止编译</button><button id="buildHide">返回编辑</button></div></div>
 </div>
 <pre id="report" hidden></pre>
-<div class="flex" id="buildBottom"><button class="primary" id="downloadBsp" hidden>另存 BSP</button><button id="buildPublish" hidden>投稿打包</button><button id="openBuildDir" hidden>打开输出目录</button><button id="buildLog" hidden>保存日志</button><button id="buildDebug">编译诊断</button></div><div id="play" hidden><div class="tools"><button class="primary" id="launch">启动 CS 1.6</button><button id="copy">复制换图命令</button></div><p class="hint">若游戏已开，直接在控制台使用上面的命令。安装配套 KZ 插件后，可用 kz_mode 0 和 kz_mpbhop 0 试跳，聊天中用 /cp 存点、/gc 读点。</p></div></dialog>
+<div class="flex" id="buildBottom"><button class="primary" id="downloadBsp" hidden>另存 BSP</button><button id="buildPublish" hidden>投稿打包</button><button id="openBuildDir" hidden>打开输出目录</button><button id="buildLog" hidden>保存日志</button><button id="buildDebug">编译诊断</button></div><div id="play" hidden><div class="tools"><button class="primary" id="launch">启动 CS 1.6</button><button id="copy">复制换图命令</button></div><p class="hint">若游戏已开，直接在控制台使用上面的命令。<span data-kz-only>安装配套 KZ 插件后，可用 kz_mode 0 和 kz_mpbhop 0 试跳，聊天中用 /cp 存点、/gc 读点。</span></p></div></dialog>
 <script>/*LIB*/</script>
 <script>/*ENGINE*/</script>
 <script>/*APP*/</script>

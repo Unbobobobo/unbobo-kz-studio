@@ -415,7 +415,9 @@ async function run(){
  await uiReady(await startServer());await waitOpen('#welcomeDialog');
  const welcome=await evaluate("$('welcomeDialog').innerText");
  ok(await evaluate("document.querySelector('#welcomeDialog .version')?.innerText.trim()")==='V'+[version,edition].filter(Boolean).join(' '),'welcome identifies V'+version);
- ok(/API/.test(welcome)&&/参考图|图片|识别/.test(welcome)&&/费用|花费/.test(welcome),'welcome explains the image feature and personal API costs');
+ const pricing=JSON.parse(fs.readFileSync(path.join(root,'../welcome.json'),'utf8')).apiPricing;
+ ok(/参考图|图片|识别/.test(welcome)&&welcome.includes(pricing),'welcome explains reference images and API provider pricing');
+ ok((await evaluate("$('bvisionSend').textContent")).includes(pricing),'visual analysis uses the same notice');
  await snapshot('00-welcome');
  await click('#welcomeEnter');await waitOpen('#welcomeDialog',false);
  ok(await evaluate('document.title')===productName+' V'+[version,edition].filter(Boolean).join(' '),'editor matches the current desktop release');

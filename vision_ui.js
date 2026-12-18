@@ -264,7 +264,7 @@ const VisionUI=(()=>{
   try{
    onlineReady();
    if(!v('Width').checkValidity()||!Number.isInteger(num('Width')))bad('整图宽度需为 128 到 4096 u 的整数。');
-   const prompt=v('Prompt').value.trim()||'参考图片和选定重点，规划一段便于编辑的 KZ 场景。';
+   const prompt=v('Prompt').value.trim()||'参考图片和选定重点，规划一段便于编辑的 '+(kzMode()?'KZ':'CS 1.6')+' 场景。';
    if(new TextEncoder().encode(prompt).length>8000)bad('请缩短描述到 8000 字节以内。');
    const vision={view:v('View').value,focus:v('Focus').value,width:num('Width')};
    const before=context(),previous=pending,source=photo;
@@ -353,5 +353,17 @@ const VisionUI=(()=>{
  v('Analyze').onclick=analyze;v('Run').onclick=makePreview;
  v('Close').onclick=()=>{stop();dlg.close()};dlg.oncancel=stop;dlg.onclose=()=>{if(!dlg.open)stop()};
  listen('vision',open);listen('visionAdjust',open);
- return {open,clear}
+ function modeChanged(){
+  const on=kzMode();
+  v('Prompt').placeholder=on?'例如，保留两侧岩壁，中央留出通道，沿右侧布置一组跳台。':'例如，保留建筑轮廓和拱门，中央留出通道。';
+  for(const [key,value,fallback] of [['Mode','markers','plan'],['Focus','route','balanced']]){
+   const sel=v(key),opt=[...sel.options].find(o=>o.value===value);
+   opt.hidden=opt.disabled=!on;
+   if(!on&&sel.value===value){
+    sel.value=fallback;
+    if(key==='Mode')sel.onchange();else invalidate()
+   }
+  }
+ }
+ return {open,clear,modeChanged}
 })();

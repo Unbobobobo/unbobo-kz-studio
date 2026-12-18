@@ -12,6 +12,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {once} from 'node:events';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const {productName,version,edition}=JSON.parse(fs.readFileSync(path.join(root,'../desktop/package.json'),'utf8'));
+const pricing=JSON.parse(fs.readFileSync(path.join(root,'../welcome.json'),'utf8')).apiPricing;
 const stage=fs.mkdtempSync(path.join(root,'texlab-'));
 const toolDir=process.argv.find(s=>s.startsWith('--tools-dir='))?.slice('--tools-dir='.length);
 if(toolDir){
@@ -540,7 +541,8 @@ async function testOnline(){
  const n=await evaluate('__texQA.confirmations.length');
  await click('#btxGenerate');
  ok(await evaluate('__texQA.confirmations.length')===n+1&&!await calls()&&!await rows(),'canceling the online confirmation prevents every request');
- ok(await evaluate("/3/.test(__texQA.confirmations.at(-1))&&/费用|花费/.test($('btxDialog').innerText+__texQA.confirmations.at(-1))"),'online mode shows the number of requested assets and responsibility for API costs');
+ ok((await evaluate("__texQA.confirmations.at(-1)")).includes(pricing),'batch confirmation names the provider as the source of prices');
+ ok(await evaluate("/3/.test(__texQA.confirmations.at(-1))&&/费用|花费/.test($('btxDialog').innerText+__texQA.confirmations.at(-1))"),'online mode shows the number of requested assets and warns about possible charges');
  await accept(true);
  await evaluate("void(__texQA.replies=['ok','ok','reject'])");await click('#btxGenerate');
  await later(async()=>await calls()===3&&await rows()===2&&await visible('#btxRetry'),'retain partial online success',30000);

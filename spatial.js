@@ -70,12 +70,12 @@ const Spatial=(()=>{
   if(!parts.has(items))parts.set(items,X.create(items));
   return parts.get(items)
  }
- function context(items,selection,height=128){
+ function context(items,selection,height=128,kzEnhanced=true){
   bound(height,72,512,'上方净空');
   const solids=selection.filter(J.solid),bounds=B.bounds(solids),primary=bounds.size[0]>=bounds.size[1]?0:1;
   const tree=index(items),region=expanded(bounds,1024),near=solids.length?tree.query(region):[];
-  const ids=new Set(solids.map(it=>it.id)),pads=solids.filter(horizontal);
-  const neighbors=near.filter(i=>!ids.has(i.id)&&candidate(i));
+  const ids=new Set(solids.map(it=>it.id)),pads=kzEnhanced?solids.filter(horizontal):[];
+  const neighbors=kzEnhanced?near.filter(i=>!ids.has(i.id)&&candidate(i)):[];
   const zones=[],spawn=[];
   function protect(kind,lo,hi,items){
    zones.push({id:zones.length,g:box(lo,hi),kind,items})
@@ -97,7 +97,7 @@ const Spatial=(()=>{
    protect('spawn',[x-16,y-16,z-36],[x+16,y+16,z+Math.max(36,height-36)],[i]);spawn.push(i)
   }
   const guards=X.create(zones,()=>true),nearIDs=new Set(near.map(it=>it.id));
-  return {tree,bounds,solids,primary,ignored:selection.length-solids.length,pads,near,nearIDs,neighbors,zones,guards,spawn,height,items}
+  return {tree,bounds,solids,primary,kzEnhanced,ignored:selection.length-solids.length,pads,near,nearIDs,neighbors,zones,guards,spawn,height,items}
  }
  // Extra candidate tops outside the selection neighbourhood are queried near the *new*
  // geometry as well, so large terrain cannot silently cover a more distant platform.
@@ -113,7 +113,7 @@ const Spatial=(()=>{
     }
    }
    if(zones.length>=limit)break;
-   if(extra){
+   if(extra&&ctx.kzEnhanced){
     const below=box([region.lo[0]-16,region.lo[1]-16,region.lo[2]-ctx.height],[region.hi[0]+16,region.hi[1]+16,region.hi[2]]);
     for(const it of ctx.tree.query(below))if(!nearIDs.has(it.id)&&!seen.has(it)&&candidate(it)){
      const z=it.g.hi[2],q=box([it.g.lo[0]-16,it.g.lo[1]-16,z],[it.g.hi[0]+16,it.g.hi[1]+16,z+ctx.height]);

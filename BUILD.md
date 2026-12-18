@@ -1,8 +1,12 @@
-# Unbobo KZ Studio V1.1.0 evo 桌面版源码
+# Unbobo KZ Studio V1.1.1 evo 桌面版源码
 
-## V1.1.0 evo 本机开发与试跳
+## V1.1.1 evo 本机开发与试跳
 
 本次开发版使用 `node build-desktop.cjs --personal`。准备下文“本地开发版”列出的 VHLT 原始缓存，再执行这条命令。开发版位于 `personal/`，解压后可直接启动。源码包保留两种构建方式，第三方二进制缓存单独存放。直接运行 `build.cmd` 会使用不内置 VHLT 的默认配置。
+
+## 使用指南与版本记录
+
+在源码根目录编辑 `README.txt` 的操作步骤。每次更新的功能和修复按版本倒序写到同目录的 `version data.txt`。两个文件都使用带 BOM 的 UTF-8 和 Windows 换行。开发版构建会自动调整 VHLT 说明，再把两份文档放入 `personal/`。要修改开屏和各在线入口共用的费用说明，请编辑 `welcome.json` 的 `apiPricing` 字段，并同步更新指南。
 
 ## 生成 Windows x64 的 UKS.exe
 
@@ -14,7 +18,7 @@
        node build-desktop.cjs
 
 3. 脚本会拼装编辑器、运行 JS 和 Go 测试、生成图标和版本资源、编译后台程序、校验并封装运行库、试解压、验证二次启动缓存，最后输出根目录的 UKS.exe。构建失败请看首条报错，勿分发上次残留的 EXE。
-4. 发布时把 UKS.exe、README.txt、paths.ini 和 licenses 目录放在一起。桌面组件、编辑器、示例和纹理都在这一个 EXE 里。发布前将 paths.ini 的 VHLT= 和 HalfLife= 留空。请勿分发本地 tools 目录、个人偏好、备份、构建缓存或 API 配置。
+4. 发布时把 UKS.exe、README.txt、`version data.txt`、paths.ini 和 licenses 目录放在一起。桌面组件、编辑器、示例和纹理都在这一个 EXE 里。发布前将 paths.ini 的 VHLT= 和 HalfLife= 留空。请勿分发本地 tools 目录、个人偏好、备份、构建缓存或 API 配置。
 
 首次构建会从 Electron 官方 GitHub Releases 下载固定版本，失败时尝试 npmmirror，两个地址都使用同一份 SHA-256 校验。源码包不重复分发大型 Electron 二进制。离线重建前，请自行将未改动的 [官方 Windows x64 压缩包](https://github.com/electron/electron/releases/download/v45.7.0/electron-v45.7.0-win32-x64.zip) 放在下列位置。已构建好的 Windows 版在启动时无需下载。
 
@@ -35,16 +39,22 @@ VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实
 
 开发版生成在单独的 `personal/` 文件夹。其 UKS.exe 内置四个 x64 程序和五个配套文件，首次启动随运行库解压并校验。编译器路径留空即可使用。选过其他目录后，可在“设置 → BSP 编译器”点“恢复内置”。`personal-build/` 是独立的构建缓存。
 
-公开发行请运行 `node build-desktop.cjs`，只使用源码根目录生成的 UKS.exe、空白 paths.ini、README.txt 和 licenses。公开构建会检查并排除 VHLT。勿把 personal、personal-build、distcache 和本地设置打入公开压缩包。
+公开发行请运行 `node build-desktop.cjs`，只使用源码根目录生成的 UKS.exe、空白 paths.ini、README.txt、`version data.txt` 和 licenses。公开构建会检查并排除 VHLT。勿把 personal、personal-build、distcache 和本地设置打入公开压缩包。
 
 ## 桌面入口
 
 - build-desktop.cjs 是 Windows 本机与跨平台的统一入口。make.js 生成 UKS.html 中间文件，Go 用 embed 嵌入 uks-core.exe。windowsgui 只用于最外层的启动器。后台程序由桌面进程在隐藏窗口下以匿名管道启动。
-- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本和应用清单将 desktop/package.json 中的 1.1.0 补零为 1.1.0.0。产品版本文本带有后缀，显示为 1.1.0.0 evo。
+- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本和应用清单将 desktop/package.json 中的 1.1.1 补零为 1.1.1.0。产品版本文本带有后缀，显示为 1.1.1.0 evo。
 - launcher 作为完整 Go 包编译以链接 .syso。首次启动先解压至用户缓存的临时子目录，核验每个文件后才使用。后续运行按清单校验已有副本。缓存异常时会从 EXE 释放干净副本。程序旁的 paths.ini、uks-preferences.json、recovery 和 builds 独立于组件缓存。
-- desktop/package.json 中的 `version` 为 `1.1.0`，`edition` 为 `evo`。desktop/main.cjs 与 make.js 将两者组合为显示版本，窗口标题为“Unbobo KZ Studio V1.1.0 evo”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 只写 `1.1.0`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
+- desktop/package.json 中的 `version` 为 `1.1.1`，`edition` 为 `evo`。desktop/main.cjs 与 make.js 将两者组合为显示版本，窗口标题为“Unbobo KZ Studio V1.1.1 evo”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 只写 `1.1.1`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
 - desktop/main.cjs 创建沙盒窗口并处理 uks://editor/ 私有协议、系统另存为、快捷键和退出提示。preload.cjs 通过受限接口向编辑器提供保存文件和选择编译器目录等操作。desktop/bridge.cjs 和 desktop_io.go 用匿名管道交换带编号的请求与响应。Windows 发行版不启动 HTTP 监听器。仅非 Windows 的本机开发程序在无 --pipe 参数时保留旧版回归测试入口。
 - flight_ui.js 和 flight.css 供两个 3D 视口共用，处理右键飞行、Z 切换、鼠标锁定与捕获回退、按键清理和滚轮调速。设置由 onboarding.js 维护，经 preferences.go 校验后保存。
+
+## CS 1.6 创作模式
+
+本版本只面向 CS 1.6。start.js 在界面绘制前读取 kzEnhanced，旧偏好缺少此字段时默认为 true。onboarding.js 更新开关并派发 uks-kz-change，preferences.go 验证并保存布尔值。模式属于软件偏好，项目格式仍是 schemaVersion 2。欢迎页的独立开发声明来自 welcome.json 的 independence 字段，README.txt 保留同一原文。
+
+workbench.js 区分两种启动内容并按偏好切换工具、建造提示和检查条件。切换不调用 setDoc 或 edit。model.js 的 room 默认沿用 KZ 出生点布局，传 false 时分别补足两队的起始出生点。UKS-CS16.fgd 追加 9 种普通地图任务实体。手工载入的同名定义在会话内优先。spatial.js 的普通模式保留固体碰撞和出生点、传送落点保护。archive.js、publish.js 的检查及打包入口接收当前模式，省略参数时沿用 KZ 规则。
 
 ## 代码结构
 
@@ -72,11 +82,14 @@ VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实
 - formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
 - ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图和配套贴图，package/build 目录含 Three.js 离线构建。
 - reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
-- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.1.0。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 的第 01 节“欢迎来到 UKS”与开屏共用同一份介绍和鸣谢，修改时请同步更新 welcome.json。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.1.1。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
 - studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
 - compiler_ui.js 显示四项编译程序的状态、简短免责声明和许可链接。studio.go 按版本和本机设置检查工具，仅在生成 BSP 时调用编译器。自用版用编译时标记选择已校验的运行库目录，恢复内置时只清空 VHLT 的路径。
 
 ## 验证范围
+
+V1.1.1 evo 可直接运行 node cs16.test.js 检查两队出生、任务实体、选区净空和 MAP 回读。追加 --vhlt <编译器所在目录> 可实编译 DE、CS、AS、ES 四张小图并回读 BSP。node archive.test.js 和 node publish.test.js 分别检查普通模式与 KZ 模式的报告和打包行为。node make.js 后用本机 Electron 运行 qa09/modes111.cjs，可检查开屏、模式切换、工程和贴图内容一致、撤销重做、通用建造、FGD 选择及重新打开窗口。qa09/skins.mjs 可配合原生开发后端测试设置持久化、旧配置兼容和七种皮肤。desktop_io_test.go 还会验证桌面管道传递的 BSP 内容和文件名一致。自动化检查不覆盖真实 CS 1.6 客户端及服务器插件。
+
 
 V1.1.0 evo 可以单独运行以下四项，也可用 node testall.js 一并执行。附加的 BSP 检查需要本机可运行的 VHLT。把下方的 <编译器所在目录> 换成实际路径，含空格的路径请加引号。
 

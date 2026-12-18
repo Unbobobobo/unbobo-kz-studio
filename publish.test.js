@@ -64,6 +64,22 @@ P.checkHeader('sound/test/song.mp3',make('ID3',32));P.checkHeader('models/test/x
  for(const f of z.files)await z.read(f);
  const report=await R.analyze('xy_cave.zip',new Uint8Array(await a.arrayBuffer()));
  assert(report.root&&report.res&&report.discord);assert.deepEqual([...report.missing,...report.missingSky,...report.resMissing,...report.unlisted],[]);
+ // A non-KZ package never requires or includes Discord or re-submission
+ // details. Keep the same file validation, matching and ZIP size checks.
+ const mode=P.inspect('de_hall_v2.bsp',fixture('{"classname" "info_player_start"}\n{"classname" "info_player_deathmatch"}'),false);
+ assert(!mode.warnings.some(s=>/Discord|批准|投稿|起点|版本后缀|回血|计时|出生点/.test(s)));
+ const basic=await P.build(mode,resources,{});
+ const unpacked=R.openZip(new Uint8Array(await basic.arrayBuffer()));
+ assert.deepEqual(unpacked.files.map(f=>f.p),['maps/de_hall_v2.bsp','maps/de_hall_v2.res',...paths.slice(4)]);
+ assert.equal(basic.size,P.plan(mode,resources,ok).size);
+ const genericMeta=await R.analyze('de_hall_v2.zip',new Uint8Array(await basic.arrayBuffer()),undefined,false);
+ assert.equal(genericMeta.refCount,resources.length);
+ assert(R.report(genericMeta).some(([label,line])=>label==='已查'&&line.includes('CT 出生点 1 个，T 出生点 1 个')));
+ assert.deepEqual(Object.keys(P.plan(mode,[],ok).content),['maps/de_hall_v2.bsp','maps/de_hall_v2.res']);
+ await assert.rejects(P.build(mode,[P.candidate(mode,file('flow.wav',make('MZ',50)))],{}),/文件头/);
+ assert.throws(()=>P.plan(mode,[sound,sound],{}),/重复/);
+ assert.throws(()=>P.plan(mode,[{...sound,file:{...sound.file,size:300000000}}],{}),e=>/300 MB/.test(e.message)&&!/Discord/.test(e.message));
+ assert.throws(()=>P.plan(m,[],{}),/Discord/);
  const none=await P.build(m,[],{...ok,resubmit:false});
  assert.deepEqual(R.openZip(new Uint8Array(await none.arrayBuffer())).files.map(f=>f.p),paths.slice(0,3));
  await assert.rejects(P.build(m,[P.candidate(m,file('flow.wav',make('MZ',50)))],ok),/文件头/);

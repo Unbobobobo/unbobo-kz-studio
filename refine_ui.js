@@ -140,7 +140,7 @@ const RefineUI=(()=>{
     ModelUI.fromPrompt(text);return
    }
    const cmd=Refine.read(text);
-   const {plan,ctx,box}=R.next(pending,cmd,{items,selection:selected(),mat,level:b('level').value});
+   const {plan,ctx,box}=R.next(pending,cmd,{items,selection:selected(),mat,kzEnhanced:kzMode(),level:b('level').value});
    const check=SpaceUI.check(plan,ctx);
    if(plan.spatial&&check.blocked)bad('空间检查未通过。'+check.warning);
    const updated={...plan,...check,texture:mat,level:b('level').value,indices:selIds.join(','),revision};
@@ -167,7 +167,7 @@ const RefineUI=(()=>{
  function begin(){
   const list=selected();
   if(b('refineSelected').hidden)bad('请先选择 1–40 个普通固体。成组工坊地形请用“重新塑形”，复杂机关请用几何工具。');
-  const plan=R.selectedPlan(list),ctx=P.context(items.filter(i=>!plan.replacing.has(i.id)),[]);
+  const plan=R.selectedPlan(list),ctx=P.context(items.filter(i=>!plan.replacing.has(i.id)),[],128,kzMode());
   stagePlan(plan,'文字修改选区　·　'+list.length+' 个固体','按点选顺序从 1 编号。可位移、加厚、顶面对齐、等距复制或向内挖空。',B.bounds(list),ctx);
   input.focus({preventScroll:true})
  }

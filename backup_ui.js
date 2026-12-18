@@ -46,6 +46,7 @@ const Backup=(()=>{
    importContent([{name:entry.Name+'.uks.json',bytes:new TextEncoder().encode(JSON.stringify(r.Project))}],true);
    b('modal').close();msg('已恢复 '+entry.Name+'。如需回退，按 Ctrl+Z。')
   }else{
+   if(!kzMode())bad('恢复路线前，请在设置中开启“KZ 地图创作增强”。也可以先另存文件。');
    const x=verify(r.Project);if(routeUnsaved())await flush('route',true);b('modal').close();b('classic').click();markRoute(x);captureRoute()
   }
  }

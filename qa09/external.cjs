@@ -156,6 +156,20 @@ app.on('browser-window-created',(_,w)=>{
    w.setContentSize(1280,800);w.focus();wc.focus();await pause(220);
    check(await run("typeof window.uksDesktop.chooseCompiler==='function'"),'native directory picker is available');
    check(await run("! /可乐|支持作者|赞助/.test($('welcomeDialog').innerText)"),'welcome has no support promotion');
+   const compilerHint=await run("$('welcomeCompilerHint').innerText");
+   check(/BSP/.test(compilerHint)&&(personal?/内置 VHLT V34 已就绪/:/请先配置 VHLT/).test(compilerHint),'welcome describes the detected VHLT state');
+   await snapshot('00-welcome');
+   const pricing=JSON.parse(fs.readFileSync(path.join(root,'welcome.json'),'utf8')).apiPricing;
+   check(await run("$('welcomePricing').innerText")===pricing,'welcome shows the API provider pricing notice');
+   await click('welcomeAPI');await ready("$('apiDialog').open&&!$('apiSave').disabled");
+   check(await run("$('apiPricing').innerText")===pricing,'provider setup shows the same pricing notice');
+   await snapshot('00-api');
+   await click('apiClose');await ready("!$('apiDialog').open&&$('welcomeDialog').open");
+   await click('welcomeCompiler');await ready("$('compilerDialog').open");
+   await checkNotice('welcome compiler check');
+   check(await run("$('compilerClose').innerText==='返回欢迎页'&&!$('settingsDialog').open"),'compiler check knows its parent');
+   await click('compilerClose');await ready("!$('compilerDialog').open&&$('welcomeDialog').open");
+   check(readIni()===initial&&!opened&&!links.length,'checking VHLT from the welcome panel has no side effects');
    await click('welcomeEnter');await ready("!$('welcomeDialog').open");
    check(await run("! /可乐|支持作者|赞助/.test(document.body.innerText)"),'editor has no support promotion');
    const project=await run('UKS.project()');
@@ -195,6 +209,7 @@ app.on('browser-window-created',(_,w)=>{
     check(readIni()===initial&&opened===0,'first real build needs no path configuration or directory pick');
     await click('close');w.setContentSize(1024,640);await pause(180);
     await settings();await click('settingsCompiler');await ready("$('compilerDialog').open&&/内置/.test($('compilerStatus').innerText)");
+    check(await run("$('compilerClose').innerText==='返回设置'"),'compiler panel remembers the settings entry point');
     await checkNotice('personal embedded tool check');await snapshot('04-personal-compiler');
     await select('compilerChoose',partial);
     check((await status()).source==='embedded'&&readIni()===initial,'an incomplete override preserves the working embedded toolchain');
@@ -203,6 +218,7 @@ app.on('browser-window-created',(_,w)=>{
     check(alternate.personal===true&&alternate.source==='configured'&&alternate.tools===complete&&alternate.ready&&
      readIni().includes(complete),'a valid manual override takes priority over the embedded tools');
     await checkNotice('personal external tool check');await snapshot('05-personal-override');
+    check(await run("$('welcomeCompilerHint').textContent.includes('外部 VHLT 已就绪')"),'welcome reflects the new external override');
     const picks=opened;
     await click('compilerRestore');
     await ready("$('compilerDialog').open&&/内置/.test($('compilerStatus').innerText)");
@@ -214,6 +230,7 @@ app.on('browser-window-created',(_,w)=>{
      after.includes('HalfLife="my games/CS 1.6"\r\nOtherOption=old\r\n'),
      'restore clears only the compiler override and retains paths.ini encoding, game location and comments');
     await checkNotice('restored embedded tool check');await snapshot('06-personal-restored');
+    check(await run("$('welcomeCompilerHint').textContent.includes('内置 VHLT V34 已就绪')"),'welcome reflects restored embedded tools');
     check(await run('UKS.project()')===project,'personal build and manual override keep the project unchanged');
     check(!links.length&&!remoteRequests,'personal build makes no HTTP requests and opens no external pages');
     check(!errors.length,'renderer errors: '+(errors.join(' | ')||'none'));
@@ -241,6 +258,7 @@ app.on('browser-window-created',(_,w)=>{
    check(configured.tools===complete&&configured.source==='configured'&&configured.compilers.length===4&&!configured.missing.length,'parent folder selection discovers all four tools in the nested tools directory');
    check(saved.includes(complete)&&saved.includes('; original comment')&&saved.includes('; keep this comment')&&saved.includes('HalfLife="my games/CS 1.6"')&&saved.includes('OtherOption=old'),'paths.ini preserves game path, extra options and comments');
    await checkNotice('ready tool check');await snapshot('05-compiler-ready');
+   check(await run("$('welcomeCompilerHint').textContent.includes('外部 VHLT 已就绪')"),'welcome reflects configured external tools');
    await select('compilerChoose',partial);
    check(readIni()===saved&&(await status()).tools===complete,'a subsequent invalid choice leaves the valid toolchain intact');
    await click('compilerClose');if(await run("$('settingsDialog').open"))await click('settingsClose');
@@ -250,6 +268,7 @@ app.on('browser-window-created',(_,w)=>{
    const rad=path.join(complete,'hlrad');
    fs.renameSync(rad,rad+'.moved');await click('refresh');await ready("$('compile').disabled");
    check((await status()).missing.join(',')==='hlrad'&&readIni()===saved,'refresh detects a relocated tool without rewriting user settings');
+   check(await run("$('welcomeCompilerHint').textContent.includes('VHLT 目录不可用')"),'welcome stops promising BSP compilation after losing a tool');
    fs.renameSync(rad+'.moved',rad);await select('buildCompilerChoose',complete);
    await ready("!$('compile').disabled");
    check((await status()).tools===complete&&await run('UKS.project()')===project,'direct selection restores the build panel and leaves the project untouched');

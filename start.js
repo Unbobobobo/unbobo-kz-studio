@@ -12,6 +12,7 @@ const UKSPrefs = (() => {
   const prefs={
     theme: ['light','dark','system',...colorSkins].includes(saved?.theme)?saved.theme:'system',
     skipWelcome: saved?.skipWelcome===true,
+    kzEnhanced: saved?.kzEnhanced!==false,
     lookSensitivity: control(saved?.lookSensitivity,25,300,5,flightDefaults.lookSensitivity),
     flightSpeed: control(saved?.flightSpeed,60,1920,30,flightDefaults.flightSpeed)
   };
@@ -21,6 +22,7 @@ const UKSPrefs = (() => {
     // The editor chrome can change without recoloring texture previews or map geometry.
     const theme=skin==='system' ? (media.matches?'dark':'light') : colored?'light':skin;
     dataset.skin=skin;
+    dataset.kz=prefs.kzEnhanced?'on':'off';
     if(colored)dataset.colorSkin=skin;
     else delete dataset.colorSkin;
     if(dataset.theme!==theme){

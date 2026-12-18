@@ -1,4 +1,8 @@
 <style>
+html[data-kz="off"] [data-kz-only]{display:none!important}
+#bench #bmodeLabel{font-size:11px;line-height:18px;border:1px solid var(--border);padding:1px 7px;color:var(--light);border-radius:5px;white-space:nowrap}
+html[data-kz="off"] #bench .topb #bfileName{display:inline-block}
+@media(max-width:910px){#bench #bmodeLabel{display:none}}
 #bench{--surf:#191f27;--border:#313945;--light:#98aabd;--mint:#72e8c0;display:grid;grid-template-columns:minmax(580px,1fr) 286px;grid-template-rows:60px 46px minmax(350px,1fr) auto 29px;background:#10151c;color:#e5edf4;height:100dvh;min-width:940px;min-height:640px;font-size:13px;line-height:1.45;letter-spacing:.05px}
 #classic[hidden],#bench [hidden],#bench[hidden]{display:none!important}
 #bench *{box-sizing:border-box}
@@ -116,9 +120,9 @@
 <div class="topb rowb">
 <div class="word rowb" title="{{UKS_TITLE}}" aria-label="{{UKS_TITLE}}"><svg viewBox="0 0 36 36"><path d="M2 21 12 15 22 21 12 27Z" fill="#56c3a9"/><path d="M14 13 24 7 34 13 24 19Z" fill="#91f5ce"/><path d="M2 23 12 29 12 34 2 28ZM14 29 22 24 22 29 14 34Z" fill="#397970"/><path d="M14 15 24 21 24 26 14 20ZM26 21 34 16 34 21 26 26Z" fill="#68bfa7"/></svg>UKS <small>V{{UKS_VERSION}}</small></div>
 <i class="vr"></i><button class="ghost" id="bnew" data-ic="new">新建</button><button class="ghost" id="bopen" data-ic="open" title="打开 UKS、MAP、JMF、RMF、WAD 或地图 ZIP，BSP 和 RES 可只读检查">打开</button><button class="ghost" id="bsave" data-ic="save">保存工程</button><input id="bfiles" type="file" accept=".map,.jmf,.rmf,.wad,.json,.zip,.bsp,.res,.mdl,.spr,.wav,.mp3,.tga,.bmp,.bik,.txt" multiple>
-<i class="vr"></i><span id="bfileName"></span><span class="spc"></span><input type="file" id="bfgdfile" accept=".fgd" multiple><button id="bfgd" class="ghost" title="载入实体定义文件，可多选">载入 FGD</button><button class="ghost" id="bclassic" data-ic="route">KZ 路线</button><button id="brefOpen" class="ghost" title="人物尺寸、板距、跳高、滑坡、切固体、空中加速与转弯">KZ 速查</button><button class="ghost" id="bmaker" data-ic="magic">纹理工坊</button>
+<i class="vr"></i><span id="bfileName"></span><span id="bmodeLabel" title="在设置中开启 KZ 地图创作增强" hidden>CS 1.6 · 普通</span><span class="spc"></span><input type="file" id="bfgdfile" accept=".fgd" multiple><button id="bfgd" class="ghost" title="载入实体定义文件，可多选">载入 FGD</button><button class="ghost" id="bclassic" data-kz-only data-ic="route">KZ 路线</button><button id="brefOpen" data-kz-only class="ghost" title="人物尺寸、板距、跳高、滑坡、切固体、空中加速与转弯">KZ 速查</button><button class="ghost" id="bmaker" data-ic="magic">纹理工坊</button>
 <i class="vr"></i><button class="ghost" id="bcheck">地图检查</button><button id="bzip" data-ic="down">导出 MAP</button><button class="primary" id="bcompile" data-ic="play">生成 BSP</button>
-<button class="ghost" id="bsettings" aria-haspopup="dialog" title="设置 · 界面皮肤、3D 飞行、AI 与 API、作者介绍"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>设置</button>
+<button class="ghost" id="bsettings" aria-haspopup="dialog" title="设置 · KZ 地图创作增强、界面皮肤、3D 飞行、AI 与 API、作者介绍"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>设置</button>
 </div>
 <div class="subb rowb">
 <button class="ghost" id="bundo" data-ic="undo" title="撤销 Ctrl+Z"></button><button class="ghost" id="bredo" data-ic="redo" title="重做 Ctrl+Shift+Z"></button><i class="vr"></i>
@@ -141,7 +145,7 @@
 <button class="ghost" id="blandscape" title="山体、峡谷与岩壁生成，局部笔刷塑形">地形工坊</button>
 <button id="bmodel" class="ghost" title="多段切割、倒角、推拉、挤出、内缩与阵列">快速建模</button>
 <button id="brockify" class="ghost" title="选中固体，生成岩石并保护原落脚面">岩石化</button>
-<button class="ghost" id="bjump"  title="先选起跳台，Shift 再选落点">试算跳跃</button>
+<button class="ghost" id="bjump" data-kz-only  title="先选起跳台，Shift 再选落点">试算跳跃</button>
 <button class="ghost" id="bdebug">编译诊断</button>
 <span class="spc"></span>
 <button class="ghost" id="bbackup" title="自动备份与恢复"><span id="bbackStatus"></span>恢复中心</button>
@@ -170,7 +174,7 @@
  <button id="blandAdjust" hidden>调整地形</button>
  <button id="bspaceAdjust"  hidden>调整位置</button>
  <button id="bcancel">放弃</button>
- <button id="bplanRoute" class="primary" hidden>带入 KZ 路线</button>
+ <button id="bplanRoute" data-kz-only class="primary" hidden>带入 KZ 路线</button>
  <button id="baccept" class="primary" hidden>应用到地图</button>
 </div>
 <div id="brefineBar" hidden>

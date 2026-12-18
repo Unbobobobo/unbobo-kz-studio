@@ -64,14 +64,19 @@ const Build=(()=>{
   const s=K.initial('arch');s.poly=poly;s.depth=thick;s.axis=axis[2]===2?'xy':axis[2]===1?'xz':'yz';s.origin[axis[2]]=axis[2]===1?depth+thick:depth;s.front=s.side=t;
   return K.geometry(s).map(block=>block.map(f=>I.line(f.p.slice(0,3),t)))
  }
- function room(doc){
+ function room(doc,kzEnhanced=true){
   const list=flatten(doc),bb=bounds(list);
   let [l,b,z]=bb.lo.map((x,i)=>Math.floor((x-(i===2?96:160))/16)*16),[r,t,h]=bb.hi.map((x,i)=>Math.ceil((x+(i===2?208:160))/16)*16);
   if(!list.length){l=-640;r=640;b=-448;t=448;z=-128;h=320}
   if([l,b,z,r,t,h].some(x=>abs(x)>4048))fail('外壳超出 UKS 编辑范围，请先缩小范围。');
   const shell=[[l-16,b-16,z-16,r+16,t+16,z],[l-16,b-16,h,r+16,t+16,h+16],[l-16,b-16,z,l,t+16,h],[r,b-16,z,r+16,t+16,h],[l,b-16,z,r,b,h],[l,t,z,r,t+16,h]];
   shell.forEach((v,i)=>doc[0].solids.push(block(v.slice(0,3),v.slice(3),i<2?'KB_SIDE':'KB_TILE')));
-  if(!doc.some(e=>e.kv.classname==='info_player_start')){let x=l+96,y=b+96;for(const dx of [0,48,96,144])for(const dy of [0,48,96,144])doc.push(point('info_player_start',[x+dx,y+dy,z+40],{angles:'0 0 0'}))}
+  if(!kzEnhanced){
+   // Keep authored spawns. New ones sit inside the padding around the geometry.
+   for(const [cls,x,yaw] of [['info_player_start',l+96,0],['info_player_deathmatch',r-96,180]]){
+    if(!doc.some(e=>e.kv.classname===cls))doc.push(point(cls,[x,b+96,z+40],{angles:'0 '+yaw+' 0'}))
+   }
+  }else if(!doc.some(e=>e.kv.classname==='info_player_start')){let x=l+96,y=b+96;for(const dx of [0,48,96,144])for(const dy of [0,48,96,144])doc.push(point('info_player_start',[x+dx,y+dy,z+40],{angles:'0 0 0'}))}
   if(!doc.some(e=>e.kv.classname==='light')){
    for(let x=l+192;x<r;x+=448)for(let y=b+156;y<t;y+=384){
     if(x+48>r||y+12>t)continue;doc.push(point('light',[x,y,h-40],{_light:'250 241 220 540'}));doc[0].solids.push(block([x-48,y-8,h-8],[x+48,y+8,h],'UKS_LIGHT'))

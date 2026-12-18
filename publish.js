@@ -1,4 +1,4 @@
-// Local, uncompressed community package. Only the caller's BSP and selected
+// Local, uncompressed CS 1.6 or KZ community package. Only the caller's BSP and selected
 // resources are included. BSP strings are hints, never paths to read from disk.
 const Publish=(()=>{
  'use strict';
@@ -9,7 +9,7 @@ const Publish=(()=>{
  function valid(p){
   return typeof p==='string'&&p.length<=127&&allowed.test(p)&&!p.split('/').some(s=>unsafe.test(s))
  }
- function inspect(filename,bytes){
+ function inspect(filename,bytes,kzEnhanced=true){
   if(!/^[\w-]{1,52}\.bsp$/i.test(filename)||unsafe.test(filename))fail('请使用字母、数字、短横线和下划线命名，再重新编译。');
   if(!(bytes instanceof Uint8Array)||bytes.length>MAX)fail('BSP 过大或没有读到有效数据。');
   const info=KZRead.bsp(bytes),name=filename.slice(0,-4),paths=new Map(),warnings=[];
@@ -31,16 +31,20 @@ const Publish=(()=>{
    for(const file of wad)add(file);
    warnings.push('发现 '+info.external+' 张外部纹理。WAD 文件名仅供核对，请确认所需纹理已提供。')
   }
-  if(/^(?:untitled|route_draft|lidu_edit)$|_(?:beta\d*|alpha\d*|v\d+|rc\d*|export)(?:_|$)/i.test(name))warnings.push('当前名称可能是临时名或有版本后缀，请改名后重新编译。');
-  if(/^kz_/i.test(name))warnings.push('kz_ 前缀须在社区批准后使用。');
-  if([...paths.values()].some(p=>/^(?:models|sprites|sound)\/[^/]+$/i.test(p)))warnings.push('有资源直接放在公共目录。请在工程里改为专属子目录与文件名，再重新编译。');
-  if(info.ct<16||info.starts!==1||info.ends!==1||!info.heal)warnings.push('识别到 '+info.ct+' 个 CT 出生点，起点 '+info.starts+' 个，终点 '+info.ends+' 个，回血装置 '+info.heal+' 个。请核对计时目标名、出生点和回血设置。');
+  if(kzEnhanced){
+   if(/^(?:untitled|route_draft|lidu_edit)$|_(?:beta\d*|alpha\d*|v\d+|rc\d*|export)(?:_|$)/i.test(name))warnings.push('当前名称可能是临时名或有版本后缀，请改名后重新编译。');
+   if(/^kz_/i.test(name))warnings.push('kz_ 前缀须在社区批准后使用。');
+   if([...paths.values()].some(p=>/^(?:models|sprites|sound)\/[^/]+$/i.test(p)))warnings.push('有资源直接放在公共目录。请在工程里改为专属子目录与文件名，再重新编译。');
+   if(info.ct<16||info.starts!==1||info.ends!==1||!info.heal)warnings.push('识别到 '+info.ct+' 个 CT 出生点，起点 '+info.starts+' 个，终点 '+info.ends+' 个，回血装置 '+info.heal+' 个。请核对计时目标名、出生点和回血设置。');
+  }else if(!info.ct||!info.classes.info_player_deathmatch){
+   warnings.push('识别到 CT 出生点 '+info.ct+' 个、T 出生点 '+(info.classes.info_player_deathmatch||0)+' 个。请检查两队出生点。')
+  }
   const names=new Map();
   for(const p of paths.values()){
    const key=lower(base(p));
    names.set(key,names.has(key)?null:p)
   }
-  return {filename,name,bytes,info,paths,names,warnings,wad}
+  return {filename,name,bytes,info,paths,names,warnings,wad,kzEnhanced}
  }
  // Folder imports retain cstrike-relative paths. A loose file is mapped only
  // by an unambiguous reference, or when its root is fixed (TGA or WAD).
@@ -74,8 +78,9 @@ const Publish=(()=>{
   if(!ok)fail('文件头与预期格式不符，请替换或排除　'+path)
  }
  function plan(meta,rows,opt={},preview=false){
-  const discord=(opt.discord||'').trim().replace(/^@/,''),changes=(opt.changes||'').trim().replace(/\r\n?|\n/g,'\r\n');
-  if(!preview){
+  const kz=meta.kzEnhanced!==false;
+  const discord=kz?(opt.discord||'').trim().replace(/^@/,''):'',changes=kz?(opt.changes||'').trim().replace(/\r\n?|\n/g,'\r\n'):'';
+  if(kz&&!preview){
    if(!/^[a-z0-9_.]{2,32}(?:#\d{4})?$/i.test(discord)||!/[a-z0-9]/i.test(discord)||discord.includes('..'))fail('请输入 Discord 用户名，例如 unbobo。请勿填写显示名、邮箱或邀请链接。');
    if(opt.resubmit&&(!changes||changes.length>8192||/[\0-\x08\x0b\x0c\x0e-\x1f]/.test(changes)))fail('重投时请填写简短的改动说明，最多 8192 个字符。');
    if(!opt.confirm)fail('请先核对资源、地图名和社区标志，并勾选确认。')
@@ -94,13 +99,15 @@ const Publish=(()=>{
   const content=Object.create(null);
   content[root+'.bsp']=meta.bytes;
   content[root+'.res']=encode.encode((included.map(r=>r.path).join('\r\n')||'// No additional resources')+'\r\n');
-  content['author.txt']=encode.encode('Discord: '+discord+'\r\n');
-  if(opt.resubmit)content['changes.txt']=encode.encode('\ufeff'+changes+'\r\n');
+  if(kz){
+   content['author.txt']=encode.encode('Discord: '+discord+'\r\n');
+   if(opt.resubmit)content['changes.txt']=encode.encode('\ufeff'+changes+'\r\n')
+  }
   // ZIP STORE has 76 bytes of metadata per entry and a 22 byte end record.
   let size=22;
   for(const [key,data] of Object.entries(content))size+=76+2*key.length+data.length;
   for(const r of included)size+=76+2*r.path.length+r.file.size;
-  if(!preview&&size>MAX)fail('压缩包超过 300 MB。请精简资源，或在 Discord 联系社区管理员。');
+  if(!preview&&size>MAX)fail(kz?'压缩包超过 300 MB。请精简资源，或在 Discord 联系社区管理员。':'压缩包超过 300 MB，请精简资源后再试。');
   return {size,content,included,missing}
  }
  async function build(meta,rows,opt){

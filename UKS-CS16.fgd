@@ -1,0 +1,45 @@
+// UKS · CS 1.6 常用任务实体。两队出生点和方位字段与基础定义共用。
+@BaseClass = UKS_CSZone
+[
+ zhlt_invisible(integer) : "编译时隐藏区域表面" : 1
+]
+
+@SolidClass base(UKS_CSZone) = func_buyzone : "购买区域"
+[
+ team(choices) : "适用队伍（留空为双方）" =
+ [
+  1 : "T 队"
+  2 : "CT 队"
+ ]
+]
+
+@SolidClass base(UKS_CSZone) = func_bomb_target : "爆破目标区域"
+[
+ target(target_destination) : "任务完成后触发"
+]
+@PointClass = info_bomb_target : "爆破目标点"
+[
+]
+
+@PointClass base(Direction) = hostage_entity : "人质"
+[
+ model(studio) : "自定义模型路径"
+ skin(integer) : "模型皮肤编号"
+ body(integer) : "子模型编号"
+]
+@SolidClass base(UKS_CSZone) = func_hostage_rescue : "人质救援区域"
+[
+]
+@PointClass = info_hostage_rescue : "人质救援点"
+[
+]
+
+@PointClass base(Direction) = info_vip_start : "VIP 出生点"
+[
+]
+@SolidClass base(UKS_CSZone) = func_vip_safetyzone : "VIP 安全区域"
+[
+]
+@SolidClass base(UKS_CSZone) = func_escapezone : "逃脱区域"
+[
+]

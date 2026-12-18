@@ -56,6 +56,26 @@ function deflate(name,bytes){
  const water='sound/demo/water.wav',rock='models/demo/rock.mdl',spr='sprites/demo/glow.spr';
  const asRes=(s,opt)=>R.checkRes('demo.res',Buffer.from(s),opt);
  const rendered=(info,full=false)=>R.report(info,full).map(row=>row.join(' ')).join('\n');
+ // Ordinary CS reports still check RES paths and both team spawns. No
+ // contact files need to be opened, even when a submission TXT is present.
+ const generic=await R.inspect({...zip,read(f,...args){assert(!/\.txt$/i.test(f.p));return zip.read(f,...args)}},cat.bsps[0],undefined,false);
+ assert.equal(generic.discord,false);
+ assert.deepEqual(generic.resMissing,['sound/demo/water.wav']);
+ const kzWords=/Discord|投稿|社区|计时|counter_start|补血|回程|mpbhops|获准|专属子目录|捷径|通关录像/;
+ for(const a of [generic,await R.analyze('plain.bsp',bspFixture(),undefined,false),await R.analyze('plain.zip',archive,undefined,false)]){
+   for(const full of [true,false]){
+    const txt=rendered(a,full);
+    assert.match(txt,/CT 出生点 16 个，T 出生点 0 个/);
+    assert.match(txt,/光照数据/);
+    assert.doesNotMatch(txt,kzWords)
+   }
+ }
+ assert.match(rendered(generic),/sound\/demo\/water.wav/);
+ assert.match(rendered(summary),/Discord/);
+ const ordinaryRes=await R.analyze('plain.res',Buffer.from('models/only.mdl\nmodels/only.mdl'),undefined,false);
+ assert.equal(ordinaryRes.problems,1);assert.equal(ordinaryRes.duplicate,1);
+ assert.doesNotMatch(rendered(ordinaryRes),kzWords);
+ assert.match(rendered(ordinaryRes),/重复/);
  const clean=await R.analyze('demo.RES',Buffer.from('// header\r\n"'+water+'" // audio\r\n; comment\r\n'+rock+' ; rock\r\n'));
  assert.ok(clean.resOnly);assert.equal(clean.name,'demo');assert.equal(clean.problems,0);assert.deepEqual(clean.refs,[water,rock]);
  assert.equal(clean.compared,false);assert.deepEqual(clean.resMissing,[]);assert.match(rendered(clean),/无法核验文件是否存在/);

@@ -60,7 +60,7 @@ const LandUI=(()=>{
   if(!safe(top)||spec.sideMat&&!safe(spec.sideMat))bad('请选择材质库中的常规纹理。工具纹理不能作为地形表面。');
   if(anchors.some(i=>!i||!JumpLab.solid(i)))bad('请只选实心跳台或固体作为参考，或者取消选择后从起面建造。');
   const replacing=replace?new Set(replace.members):null,list=replace?items.filter(i=>!replacing.has(i.id)):items;
-  const ctx=P.context(list,anchors,opts.height),spatial=opts.side!=='center';
+  const ctx=P.context(list,anchors,opts.height,kzMode()),spatial=opts.side!=='center';
   let plan;
   if(spatial){
    const req={spec,options:opts,fit:!!draft.fit};

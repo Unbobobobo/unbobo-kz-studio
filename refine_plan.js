@@ -270,7 +270,7 @@ const RefinePlan=(()=>{
   let ctx,plan;
   if(command.scopeOnly){
    const height=old.spatial?.options.height||land?.opts.height||128;
-   return {plan:{...old,scope,note:''},ctx:P.context(world,anchors,height),box:B.bounds([...old.items,...anchors])}
+   return {plan:{...old,scope,note:''},ctx:P.context(world,anchors,height,env.kzEnhanced),box:B.bounds([...old.items,...anchors])}
   }
   if(old.refineSelection)plan=positions(old,cmd,delta,scope,selection,mat);
   else if(sequence(old.spec))plan=steps(old,cmd,delta,scope,selection,level,mat);
@@ -298,13 +298,13 @@ const RefinePlan=(()=>{
     }
     const first=variants[spatial.placements[0].side];
     revised={spec:first.spec,opts:{...first.opts,side:'both'}};
-    ctx=P.context(world,anchors,revised.opts.height);
+    ctx=P.context(world,anchors,revised.opts.height,env.kzEnhanced);
     plan=pair(ctx,variants,material,old,target)
    }else{
     revised=change(base,opts);
     const {spec,opts:options}=revised;
     if(options.side!=='center'){
-     ctx=P.context(world,anchors,options.height);
+     ctx=P.context(world,anchors,options.height,env.kzEnhanced);
      // Resolve auto only on request. Later changes stay on the side the user saw.
      const fixed=options.side==='auto'&&spatial?.placements.length===1&&!cmd.ops.some(o=>o.key==='side')?
       {...options,side:spatial.placements[0].side}:options;
@@ -324,7 +324,7 @@ const RefinePlan=(()=>{
   }
   if(invalidBounds(plan.items))fail('修改后超出 ±4095 u 编辑边界，请缩小尺寸或减少位移。');
   if(world.length+plan.items.length>45000)fail('修改后超过 45000 个物体，请减少数量或增大网格。');
-  if(!ctx)ctx=P.context(world,anchors,land?.opts.height||128);
+  if(!ctx)ctx=P.context(world,anchors,land?.opts.height||128,env.kzEnhanced);
   return {plan:{...plan,scope},ctx,box:B.bounds([...plan.items,...anchors])}
  }
  return {next,selectedPlan,selectable,commitSelection,pair,sequence}

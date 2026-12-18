@@ -28,7 +28,8 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
 .uksDialog .actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:16px 28px;background:var(--soft);gap:12px;border-top:1px solid var(--stroke)}
 .uksDialog label{flex-direction:row;align-items:center;gap:8px;color:var(--copy);font-size:13px;cursor:pointer}
 .uksDialog :is(input[type=checkbox],input[type=radio]){accent-color:var(--fine);width:16px;height:16px;margin:0;cursor:pointer}
-#welcomeDialog{width:596px}
+#welcomeDialog{width:666px}
+#welcomeCopy p,#welcomeDialog .apiEntry p{text-wrap:balance}
 #welcomeDialog .welcomeHead{position:relative;overflow:hidden;background:linear-gradient(118deg,#122c36 2%,#104340 100%);flex:0 0 auto;padding:23px 30px 25px;isolation:isolate}
 #welcomeDialog .level{height:100%;width:auto;position:absolute;right:0;top:0;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 22%)}
 #welcomeDialog .brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:550;color:#b9eddb}
@@ -38,12 +39,31 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
 #welcomeCopy{padding:22px 30px;overflow:auto;min-height:0;overscroll-behavior:contain}
 #welcomeCopy p:first-child{font-size:15px;color:var(--heading);font-weight:550}
 #welcomeCopy p:nth-child(3){color:var(--heading);font-weight:600}
+#welcomeCopy .independence{color:var(--subtle);font-size:13px;line-height:1.65;border-left:3px solid var(--fine);padding:1px 0 1px 12px;margin:14px 0}
 #welcomeCopy .contact{display:flex;align-items:center;gap:12px;color:var(--subtle);font-size:13px;margin:16px 0 11px}
 #welcomeCopy .contact a{font-size:14px;font-weight:550;color:var(--fine);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb, currentColor 42%, transparent)}
 #welcomeCopy .thanks{color:var(--subtle);font-size:13px;margin:0}
 #settingsDialog{width:526px}
 #settingsDialog .settingsBody{padding:24px 26px;overflow:auto;min-height:0}
 #settingsDialog h2{font-size:20px;margin:0 0 19px}
+#settingsDialog .kzMode{margin-bottom:14px;padding:10px 13px;border:1px solid var(--stroke);border-radius:10px;background:var(--soft)}
+#settingsDialog .kzMode label{display:flex;justify-content:space-between;color:var(--heading);font-weight:600;font-size:14px}
+#settingsDialog #kzModeHint{font-size:12px;line-height:1.55;color:var(--subtle);margin:4px 0 0}
+#settingsDialog #kzEnhanced{appearance:none;display:flex;align-items:center;flex:none;width:38px;height:22px;padding:3px;background:var(--subtle);border:0;border-radius:16px}
+#settingsDialog #kzEnhanced::before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:var(--surface)}
+#settingsDialog #kzEnhanced:checked{background:var(--cta)}
+#settingsDialog #kzEnhanced:checked::before{transform:translateX(16px);background:var(--ctatext)}
+@media(prefers-reduced-motion:no-preference){#settingsDialog #kzEnhanced::before{transition:transform .14s ease}}
+@media(forced-colors:active){#settingsDialog #kzEnhanced{appearance:auto}#settingsDialog #kzEnhanced::before{display:none}}
+@media(max-height:720px){
+ #settingsDialog .kzMode{padding-block:7px;margin-bottom:10px}
+ #welcomeDialog .welcomeHead{padding:16px 30px 18px}
+ #welcomeDialog h2{margin-top:7px;font-size:25px}
+ #welcomeDialog #welcomeCopy{padding-block:15px}
+ #welcomeDialog #welcomeCopy p{margin-block:0 7px;line-height:1.65}
+ #welcomeDialog #welcomeCopy .thanks{margin:0}
+ #welcomeDialog .actions{padding-block:12px;flex:none}
+}
 #settingsDialog fieldset{padding:0;margin:0;min-width:0;border:none}
 #settingsDialog legend{padding:0 0 9px;font-size:14px;font-weight:600}
 #settingsDialog .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
@@ -91,7 +111,8 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
   <h2 id="welcomeTitle"><!--TITLE--></h2>
 </div>
 <div id="welcomeCopy"><!--INTRO--></div>
-<div class="apiEntry"><p>UKS 可离线识别草图。接入自己的 API，还能按你的要求解析复杂参考图、规划场景和生成纹理。API 费用由你承担。</p><button id="welcomeAPI">AI 与 API</button></div>
+<div class="apiEntry"><p>UKS 可离线识别草图。接入 API 后，还能解析复杂参考图、规划场景和生成纹理。<span id="welcomePricing"><!--API_PRICING--></span></p><button id="welcomeAPI">AI 与 API</button></div>
+<div class="apiEntry"><p id="welcomeCompilerHint" role="status">将地图编译为 BSP 需要 VHLT。编辑和保存工程无需编译器。</p><button id="welcomeCompiler" aria-haspopup="dialog" aria-controls="compilerDialog" aria-describedby="welcomeCompilerHint">BSP 编译器</button></div>
 <div class="actions">
   <label><input type="checkbox" id="welcomeSkip">下次不再显示</label>
   <button class="go" id="welcomeEnter" autofocus>进入 UKS<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
@@ -100,6 +121,10 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
 <dialog class="uksDialog" id="settingsDialog" aria-labelledby="settingsTitle">
  <div class="settingsBody">
   <h2 id="settingsTitle">设置 <span style="font-size:12px;letter-spacing:.15px;font-weight:500;color:var(--subtle);margin-left:8px">Unbobo KZ Studio　V{{UKS_VERSION}}</span></h2>
+  <div class="kzMode">
+   <label for="kzEnhanced">KZ 地图创作增强<input type="checkbox" role="switch" id="kzEnhanced" aria-describedby="kzModeHint"></label>
+   <p id="kzModeHint"></p>
+  </div>
   <fieldset>
    <legend>界面皮肤</legend>
    <div class="themes"><!--THEMES--></div>
@@ -115,7 +140,7 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
    <div class="flightHeading"><b id="flightSettingsTitle">3D 飞行</b><button id="resetFlight" aria-label="恢复默认飞行设置">恢复默认</button></div>
    <div class="flightLine"><label for="lookSensitivity">鼠标灵敏度</label><input type="range" min="25" max="300" step="5" value="100" id="lookSensitivity"><output for="lookSensitivity" id="lookSensitivityValue">100%</output></div>
    <div class="flightLine"><label for="flightSpeed">默认飞行速度</label><input type="range" min="60" max="1920" step="30" value="480" id="flightSpeed"><output for="flightSpeed" id="flightSpeedValue">480 u/s</output></div>
-   <p>三视图和 KZ 路线共用。飞行时滚轮临时调速，按住 Shift 加速。</p>
+   <p>飞行时用滚轮临时调速，按住 Shift 加速。</p>
   </div>
   <div class="apiEntry toolEntries">
    <button id="settingsAPI"><strong>AI 与 API</strong><span>选择模型，填写 API Key</span></button>

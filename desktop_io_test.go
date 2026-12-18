@@ -15,6 +15,12 @@ import (
 )
 
 func TestLocalFrames(t *testing.T) {
+	previousBSP := currentBSP
+	defer func() { currentBSP = previousBSP }()
+	content := []byte("UKS local BSP packet")
+	if _, err := saveBSP(t.TempDir(), "de_uksroom", content); err != nil {
+		t.Fatal(err)
+	}
 	oldURL, oldKey := origin, key
 	defer func() { origin = oldURL; key = oldKey }()
 	var b, out bytes.Buffer
@@ -27,6 +33,7 @@ func TestLocalFrames(t *testing.T) {
 	req(2, "POST /providers", "{\"action\":\"get\"}")
 	req(3, "GET /unknown", "")
 	req(4, "POST /job", "{}")
+	req(5, "GET /bsp", "")
 	desktopIO(&b, &out)
 	responses := map[uint32]bool{}
 	for out.Len() > 0 {
@@ -35,8 +42,8 @@ func TestLocalFrames(t *testing.T) {
 			t.Fatal("header")
 		}
 		var meta struct {
-			Status       int
-			Type, Policy string
+			Status                    int
+			Type, Policy, Disposition string
 		}
 		m := make([]byte, h[1])
 		d := make([]byte, h[2])
@@ -44,6 +51,9 @@ func TestLocalFrames(t *testing.T) {
 		io.ReadFull(&out, d)
 		if json.Unmarshal(m, &meta) != nil {
 			t.Fatal("metadata")
+		}
+		if h[0] != 5 && meta.Disposition != "" {
+			t.Fatal("unexpected BSP filename on another request")
 		}
 		responses[h[0]] = true
 		switch h[0] {
@@ -59,13 +69,17 @@ func TestLocalFrames(t *testing.T) {
 			if meta.Status == 200 {
 				t.Fatal("unexpected route")
 			}
+		case 5:
+			if meta.Status != 200 || meta.Disposition != `attachment; filename="de_uksroom.bsp"` || !bytes.Equal(d, content) {
+				t.Fatal("BSP identity or payload lost in the desktop pipe", meta)
+			}
 		case 4:
 			if !json.Valid(d) {
 				t.Fatal("job")
 			}
 		}
 	}
-	if len(responses) != 4 {
+	if len(responses) != 5 {
 		t.Fatal("lost packet")
 	}
 }

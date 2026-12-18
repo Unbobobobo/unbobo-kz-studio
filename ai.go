@@ -221,7 +221,7 @@ func planAI(ctx context.Context, cfg aiConfig, in aiInput) (map[string]any, erro
 			return nil, err
 		}
 		if strings.TrimSpace(in.Prompt) == "" {
-			in.Prompt = "请根据参考图的布局和所选重点规划可编辑的 KZ 地图构件。"
+			in.Prompt = "请根据参考图的布局和所选重点规划可编辑的 CS 1.6 地图构件。"
 		}
 	}
 	schema, keys := geometrySchema(in.Layout)

@@ -201,7 +201,13 @@ func desktopIO(in io.Reader, out io.Writer) {
 				}
 				serve(rec, req)
 			}()
-			meta, _ := json.Marshal(map[string]any{"status": rec.Code, "type": rec.Header().Get("Content-Type"), "policy": rec.Header().Get("Content-Security-Policy")})
+			response := map[string]any{"status": rec.Code, "type": rec.Header().Get("Content-Type"), "policy": rec.Header().Get("Content-Security-Policy")}
+			// The packager checks the file identity against the completed build.
+			// Preserve that metadata across the pipe while keeping local paths private.
+			if route == "GET /bsp" && rec.Code == http.StatusOK {
+				response["disposition"] = rec.Header().Get("Content-Disposition")
+			}
+			meta, _ := json.Marshal(response)
 			lock.Lock()
 			defer lock.Unlock()
 			binary.Write(out, binary.LittleEndian, [3]uint32{id, uint32(len(meta)), uint32(rec.Body.Len())})

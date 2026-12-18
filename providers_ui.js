@@ -33,7 +33,7 @@ const AISettings=(()=>{
   f.key.placeholder=active?'已配置，留空保留':'粘贴此平台的 API Key';
   f.help.textContent=role==='plan'?'用于智能建造、组合建造和参考图建造。识图需选择支持图片输入的模型。':v.id==='minimax'?'当前仅开放文生图。制作图生图纹理请切换平台。':'纹理工坊可用文生图和图生图，预览后可保存为 WAD3。';
   f.probe.disabled=!active||testing||!!f.key.value||current.model!==f.model.value.trim();
-  f.probe.title=f.probe.disabled?'请先应用该项配置':'发送示例描述，API 费用由你承担';
+  f.probe.title=f.probe.disabled?'请先应用该项配置':'发送示例描述。'+apiPricing;
   f.env.textContent=v.env;f.link.href=v.portal;f.link.title=v.label+' 官方控制台';
   f.remove.disabled=!(f.clear||same&&current.source==='session'||f.key.value);
   f.remove.textContent=f.clear?'撤销清除':'清除临时密钥';
@@ -76,7 +76,7 @@ const AISettings=(()=>{
   $('apiTryTitle').textContent=isPlan?'测试建造规划':'测试纹理生成';
   $('apiTryTarget').textContent=name(role)+' · '+saved.model;
   $('apiTryPrompt').textContent=sample;
-  outcome.textContent='会向该平台发送上面的示例描述和生成要求，调用一次模型，API 费用由你承担。不会发送地图或你的参考图，也不会修改工程。';
+  outcome.textContent='会向该平台发送上面的示例描述和生成要求，调用一次模型。不会发送地图或你的参考图，也不会修改工程。\n\n'+apiPricing;
   dismiss.textContent='取消';send.hidden=false;preview.hidden=true;
   trial.showModal();
   send.onclick=async()=>{
@@ -145,7 +145,7 @@ const AISettings=(()=>{
  if(host)for(const role of roles)field(role);
  else{
   grid.hidden=true;
-  dialog.querySelectorAll('.apiBody>p').forEach(p=>p.hidden=true);
+  dialog.querySelectorAll('.apiBody>p:not(#apiPricing)').forEach(p=>p.hidden=true);
   const help=el('p','当前为离线网页。使用 Windows 版时，运行 UKS.exe，再从开屏或右上角“设置”接入自己的 API。建造规划和纹理生成可以分开配置。');
   dialog.querySelector('.apiBody').append(help)
  }

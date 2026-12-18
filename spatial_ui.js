@@ -48,11 +48,11 @@ const SpaceUI=(()=>{
  }
  function asText(req){return (req.fit?'沿选区 ':'')+req.text.replaceAll(',','，')}
  function build(req,opts){
-  const ctx=P.context(items,selected(),opts.height),plan=P.place(ctx,req,mat,opts);
+  const ctx=P.context(items,selected(),opts.height,kzMode()),plan=P.place(ctx,req,mat,opts);
   const pl=plan.spatial.placements;
   const loc=pl.map(p=>P.labels[p.side]+' '+p.sideGap+' u'+(p.cross?'（侧移 '+(p.cross>0?'+':'')+p.cross+'）':'')).join(' / ');
   const title=plan.desc+'　·　'+loc;
-  const detail='已避开固体与保护区　·　所选台面 '+ctx.pads.length+' 个，附近候选 '+ctx.neighbors.length+' 个　·　上方净空 '+opts.height+' u';
+  const detail=!kzMode()?'已检查周围固体、出生点与传送落点。':'已避开固体与保护区　·　所选台面 '+ctx.pads.length+' 个，附近候选 '+ctx.neighbors.length+' 个　·　上方净空 '+opts.height+' u';
   stagePlan(plan,title,detail,B.bounds([...selected(),...plan.items]),ctx);
   retry={text:asText(req),opts};
   b('spaceAdjust').hidden=false
@@ -95,7 +95,7 @@ const SpaceUI=(()=>{
   }
  }
  function open(useRetry=false){
-  const ctx=P.context(items,selected()),initial=useRetry&&retry?retry:null;
+  const ctx=P.context(items,selected(),128,kzMode()),initial=useRetry&&retry?retry:null;
   const opts=initial?.opts||P.settings;
   const control=(n,k)=>{n.id='bspace'+k;return n};
   const distance=(k,min,val)=>{
@@ -108,13 +108,13 @@ const SpaceUI=(()=>{
   map.width=448;map.height=212;map.setAttribute('aria-label','选区俯视图，世界坐标方向');map.setAttribute('role','img');
   const dims=ctx.bounds.size.map(round).join(' × ');
   summary.append(el('strong',ctx.solids.length?'选中 '+ctx.solids.length+' 个固体　·　'+dims+' u':'还没有选中固体'),
-   el('span','水平顶面 '+ctx.pads.length+' 个　·　附近候选台面 '+ctx.neighbors.length+' 个'),
-   el('small',ctx.ignored?'请取消选择点实体、触发区和非实心对象。':ctx.solids.length?'两侧按选区长轴 '+names[ctx.primary]+' 布置在'+(ctx.primary?'左、右':'前、后')+'。方向与相机无关。':'返回三视图，按住 Shift 依次多选跳台。'));
+   el('span',!kzMode()?'已选实心物体 '+ctx.solids.length+' 块':'水平顶面 '+ctx.pads.length+' 个　·　附近候选台面 '+ctx.neighbors.length+' 个'),
+   el('small',ctx.ignored?'请取消选择点实体、触发区和非实心对象。':ctx.solids.length?'两侧按选区长轴 '+names[ctx.primary]+' 布置在'+(ctx.primary?'左、右':'前、后')+'。方向与相机无关。':'返回三视图，按住 Shift 依次多选固体。'));
   card.append(summary,map);side.onchange=()=>sketch(map,ctx,side.value);side.onchange();
   const presets=row10(el('small','填入示例'),...Object.entries(samples).map(([k,t])=>wbtn(P.kinds[k],()=>{text.value=t;text.focus()})),
    wbtn('双侧岩壁',()=>{text.value='沿选区生成岩壁，高 256，起伏 64';side.value='both';side.onchange();text.focus()}));
   const panel=wrap10(card,presets,lab10('构件描述',text),row10(lab10('放置方位',side),lab10('水平预留（u）',gap),lab10('上方净空（u）',height)),
-   el('small','描述里的方位和预留值优先。仅移动新构件，找不到位置会保留原图。静态检查后仍需进游戏试跳。'));
+   el('small','描述里的方位和预留值优先。仅移动新构件，找不到位置会保留原图。静态检查后仍需进游戏测试。'));
   panel.classList.add('spacePanel');
   panel.oninput=()=>{b('error').textContent=''};
   function run(){
@@ -140,7 +140,7 @@ const SpaceUI=(()=>{
    b('prompt').value=asText(req)+'，'+P.labels[current.side]+'，预留 '+current.gap+'，净空 '+current.height;
    b('prompt').setSelectionRange(0,0);b('prompt').scrollLeft=0
   }
-  popup('空间建造','在本机检查周围固体和落脚净空，预览后再决定是否加入地图。',[['取消'],['预览位置',run]],[panel]);wide10();
+  popup('空间建造',kzMode()?'在本机检查周围固体和落脚净空，预览后再决定是否加入地图。':'在本机检查周围固体、出生点和传送落点，预览后再决定是否加入地图。',[['取消'],['预览位置',run]],[panel]);wide10();
   b('actions').lastElementChild.id='bspaceRun';
   text.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();b('spaceRun').click()}}
  }

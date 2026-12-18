@@ -206,7 +206,7 @@ function checkRes(name,bytes,opt={}){
   if(!assetExt.test(path)){warn(i,'无法识别此类资源，请检查扩展名和路径　'+path.slice(0,120));continue}
   if(key.startsWith('cstrike/')||key.startsWith('valve/'))warn(i,'路径应从游戏目录内开始，请去掉 '+parts[0]+'/ 前缀。');
   else if(Object.hasOwn(folders,ext)&&!key.startsWith(folders[ext])||ext==='wad'&&parts.length!==1||ext==='txt'&&!/^(maps|overviews|sprites)\//.test(key)||ext==='bmp'&&!/^(gfx|overviews)\//.test(key))warn(i,'资源所在目录需要核对　'+path.slice(0,120)+(Object.hasOwn(folders,ext)?'　建议使用 '+folders[ext]:''));
-  else if(/^(models|sprites|sound)\/[^/]+$/i.test(path))warn(i,'请给投稿资源使用专属子目录　'+path.slice(0,120));
+  else if(opt.kzEnhanced!==false&&/^(models|sprites|sound)\/[^/]+$/i.test(path))warn(i,'请给投稿资源使用专属子目录　'+path.slice(0,120));
   if(path.length>127||/[^\x21-\x7e]/.test(path))warn(i,'路径较长、含空格或非 ASCII 字符，请验证下载和加载兼容性。');
   if(seen.has(key)){const old=seen.get(key);duplicate++;warn(i,'与第 '+old.i+' 行重复'+(old.path===path?'':'，路径大小写不一致')+'　'+path.slice(0,100));continue}
   seen.set(key,{path,i});refs.push(path)
@@ -277,14 +277,14 @@ function resLines(r,full=false){
  if(!r.zip)add('提示','检查在本机完成，仅比较路径与已选数据。请另查模型附带文件和游戏自带资源。');
  return lines
 }
-async function inspect(z,file,signal){
+async function inspect(z,file,signal,kzEnhanced=true){
  if(!file||!/\.bsp$/i.test(file.p))fail('请选择一张 BSP。');
  const paths=z.files.map(o=>o.p),id=base(file.p).slice(0,-4),a=bsp(await z.read(file,ENTRY_LIMIT,signal));
  const r=z.files.find(x=>low(x.p)===low('maps/'+id+'.res'));
  const candidates=z.files.filter(f=>/\.res$/i.test(f.p));
  const candidate=r||candidates.find(f=>low(base(f.p))===low(id+'.res'))||(candidates.length===1?candidates[0]:null);
- const resCheck=candidate?checkRes(candidate.p,await z.read(candidate,RES_LIMIT,signal),{bspName:file.p,bsp:a,paths,zip:true}):null;
- const docs=z.files.filter(f=>/\.txt$/i.test(f.p)&&f.size<=512*1024);
+ const resCheck=candidate?checkRes(candidate.p,await z.read(candidate,RES_LIMIT,signal),{bspName:file.p,bsp:a,paths,zip:true,kzEnhanced}):null;
+ const docs=kzEnhanced?z.files.filter(f=>/\.txt$/i.test(f.p)&&f.size<=512*1024):[];
  let discord=false;
  for(const f of docs.slice(0,20)){
    try{const t=td.decode(await z.read(f,512*1024,signal));if(/discord\s*[:：=@-]?\s*[a-z0-9_.]{2,}/i.test(t)){discord=true;break}}catch{checkSignal(signal)}
@@ -294,47 +294,56 @@ async function inspect(z,file,signal){
  const bare=assets.filter(p=>/^(?:models|sprites|sound)\/[^/]+$/i.test(p));
  const missing=uniq(a.resources.filter(p=>!pp.has(low(p))));
  const skyPaths=skyResources(a.sky);
- return {name:id,file:file.p,bytes:z.size,...a,root:file.p==='maps/'+id+'.bsp',res:!!r,resCheck,refCount:resCheck?.refCount||0,discord,txt:docs.map(f=>f.p),bare,missing,
+ return {name:id,file:file.p,bytes:z.size,...a,kzEnhanced,root:file.p==='maps/'+id+'.bsp',res:!!r,resCheck,refCount:resCheck?.refCount||0,discord,txt:docs.map(f=>f.p),bare,missing,
   caseMismatch:resCheck?.caseMismatch||[],missingSky:skyPaths.filter(p=>!pp.has(low(p))),
   resMissing:resCheck?.resMissing||[],unlisted:resCheck?.unlisted||[],
   invalidName:/_(?:beta\d*|v\d+(?:\.\d+)*|alpha\d*|rc\d*)(?:_|$)/i.test(id),tag:/^kz_/i.test(id)}
 }
-async function analyze(name,bytes,signal){
+async function analyze(name,bytes,signal,kzEnhanced=true){
  checkSignal(signal);
- if(/\.res$/i.test(name))return checkRes(name,bytes);
- if(/\.bsp$/i.test(name))return {name:base(name).slice(0,-4),file:name,bytes:bytes.length,...bsp(bytes),single:true};
+ if(/\.res$/i.test(name))return checkRes(name,bytes,{kzEnhanced});
+ if(/\.bsp$/i.test(name))return {name:base(name).slice(0,-4),file:name,bytes:bytes.length,...bsp(bytes),single:true,kzEnhanced};
  const z=openZip(bytes),bs=z.files.filter(x=>/\.bsp$/i.test(x.p));
  if(bs.length!==1)fail('压缩包有 '+bs.length+' 张 BSP，请从地图包列表中选择。');
- return inspect(z,bs[0],signal)
+ return inspect(z,bs[0],signal,kzEnhanced)
 }
 function report(a,full=false){
  if(a.resOnly)return resLines(a,full);
+ const kz=a.kzEnhanced!==false;
  const lines=[],add=(tag,s)=>lines.push([tag,s]);
  const check=(ok,s)=>add(ok?'已查':'复查',s);
  const paths=(names,s)=>{if(names.length)add('核对',s+'（'+names.length+'）　'+names.slice(0,6).map(n=>n.slice(0,180)).join('、')+(names.length>6?' …':''))};
- check(a.ct>=16,'CT 出生点 '+a.ct+' 个'+(a.ct<16?'，还需补 '+(16-a.ct)+' 个。':'，仍需检查空间。'));
- check(a.starts===1&&a.ends===1,'常用计时按钮　counter_start × '+a.starts+'，counter_off × '+a.ends+'。其他命名或转发需人工确认。');
- add(a.heal?'候选':'复查','可能的补血设施 '+a.heal+' 个。确认可用或准备无补血通关录像。');
- if(a.zero.length)add('复查','下沉门中有 '+a.zero.length+' 个显式设置 lip 0，请检查贴图冲突。');
- if(a.breaks)add('复查','可破坏实体 '+a.breaks+' 个。请检查插件删除后会不会出现捷径。');
+ if(kz){
+  check(a.ct>=16,'CT 出生点 '+a.ct+' 个'+(a.ct<16?'，还需补 '+(16-a.ct)+' 个。':'，仍需检查空间。'));
+  check(a.starts===1&&a.ends===1,'常用计时按钮　counter_start × '+a.starts+'，counter_off × '+a.ends+'。其他命名或转发需人工确认。');
+  add(a.heal?'候选':'复查','可能的补血设施 '+a.heal+' 个。确认可用或准备无补血通关录像。');
+  if(a.zero.length)add('复查','下沉门中有 '+a.zero.length+' 个显式设置 lip 0，请检查贴图冲突。');
+  if(a.breaks)add('复查','可破坏实体 '+a.breaks+' 个。请检查插件删除后会不会出现捷径。');
+ }else{
+  const t=a.classes.info_player_deathmatch||0;
+  check(a.ct>0&&t>0,'CT 出生点 '+a.ct+' 个，T 出生点 '+t+' 个。请检查两队的出生空间。')
+ }
  check(a.hasVis&&a.hasLight,'可见性数据'+(a.hasVis?'已找到':'为空')+'，光照数据'+(a.hasLight?'已找到。':'为空。'));
  if(a.external)add('复查','有 '+a.external+' 张外部纹理，请确认 WAD 依赖。');
- if(a.single)add('跳过','本次只检查 BSP。请用发布 ZIP 检查 maps/ 路径、RES 和联系方式。');
+ if(a.single)add('跳过',kz?'本次只检查 BSP。请用发布 ZIP 检查 maps/ 路径、RES 和联系方式。':'本次只检查 BSP。打开地图 ZIP 可核对 maps/ 路径、RES 和配套资源。');
  else{
   check(a.root,'BSP 路径　'+a.file+'　要求放在 ZIP 根目录下的 maps/ 内。');
-  check(a.bytes<=ZIP_LIMIT,'ZIP 大小 '+(a.bytes/1000000).toFixed(2)+' MB，社区上限为 300 MB。');
-  if(a.invalidName||a.tag)add('复查',(a.invalidName?'去掉版本、测试后缀。':'')+(a.tag?'请确认已获准使用 kz_ 前缀。':''));
+  check(a.bytes<=ZIP_LIMIT,'ZIP 大小 '+(a.bytes/1000000).toFixed(2)+(kz?' MB，社区上限为 300 MB。':' MB。'));
+  if(kz&&(a.invalidName||a.tag))add('复查',(a.invalidName?'去掉版本、测试后缀。':'')+(a.tag?'请确认已获准使用 kz_ 前缀。':''));
   check(a.res,a.res?'同名 RES 列出 '+a.refCount+' 项。':'未找到 maps/'+a.name+'.res。');
-  add(a.discord?'候选':'复查',a.discord?'TXT 中发现 Discord 联系字段，请核对账号。':'未识别到 Discord 联系字段，请检查投稿 TXT。');
+  if(kz)add(a.discord?'候选':'复查',a.discord?'TXT 中发现 Discord 联系字段，请核对账号。':'未识别到 Discord 联系字段，请检查投稿 TXT。');
   if(a.resCheck){
    if(!a.res)add('复查','以下按候选清单 '+a.resCheck.file.slice(0,180)+' 核对，请更正路径或文件名。');
    for(const pair of resLines(a.resCheck,full))lines.push(pair)
   }
-  paths(a.bare,'资源缺少专属子目录');paths(a.missing,'BSP 引用，包内未见，请区分游戏自带资源');
+  if(kz)paths(a.bare,'资源缺少专属子目录');
+  paths(a.missing,'BSP 引用，包内未见，请区分游戏自带资源');
   if(a.missingSky.length)add('核对','天空 '+a.sky.slice(0,90)+' 缺少 '+a.missingSky.length+' 面，请确认是否使用自带天空。')
  }
- add('实测','检查 mpbhops 关闭时的完整路线、回程、陷阱、捷径、标距及稳定 100 FPS。常规图以 60 秒为目标，特殊短图至少 20 秒，Slide 至少 30 秒。');
- add('人工','核对重名、社区标志和授权标签。重新投稿需附改动清单。检查结果不能替代社区审核。');
+ if(kz){
+  add('实测','检查 mpbhops 关闭时的完整路线、回程、陷阱、捷径、标距及稳定 100 FPS。常规图以 60 秒为目标，特殊短图至少 20 秒，Slide 至少 30 秒。');
+  add('人工','核对重名、社区标志和授权标签。重新投稿需附改动清单。检查结果不能替代社区审核。');
+ }else add('实测','请在 CS 1.6 中检查出生位置、实体触发和资源加载。');
  return lines
 }
 return {openZip,bsp,analyze,inspect,catalog,bundle,report,checkRes,RES_LIMIT,ZIP_LIMIT,ENTRY_LIMIT,SELECT_LIMIT}
