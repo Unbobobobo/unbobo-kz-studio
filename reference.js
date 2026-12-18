@@ -75,7 +75,7 @@ const refs=[
  ['Jiangwei Chong · Half-Life Physics Reference 第 6 章 Strafing','https://jwchong.com/hl/strafing.html'],
  ['ReGameDLL_CS · PM_AirAccelerate 空中加速实现','https://github.com/rehlds/ReGameDLL_CS/blob/master/regamedll/pm_shared/pm_shared.cpp#L1268-L1302']
 ];
-const toText=()=>['Unbobo KZ Studio V1.0.2 · CS 1.6 KZ 制图速查　｜　单位 u','物理条件与制作建议须区分。数据按 2026-12-14 核对。',...groups.map(([n,rows])=>'\n【'+n+'】\n'+rows.map(([k,v])=>k+'\n'+v).join('\n\n')),'\n'+airRecord(),'\n【资料】\n'+refs.map(([name,url],j)=>'['+(j+1)+'] '+name+'\n'+url).join('\n')].join('\n').replace(/\n/g,'\r\n');
+const toText=()=>['Unbobo KZ Studio V{{UKS_VERSION}} · CS 1.6 KZ 制图速查　｜　单位 u','物理条件与制作建议须区分。数据按 2026-12-14 核对。',...groups.map(([n,rows])=>'\n【'+n+'】\n'+rows.map(([k,v])=>k+'\n'+v).join('\n\n')),'\n'+airRecord(),'\n【资料】\n'+refs.map(([name,url],j)=>'['+(j+1)+'] '+name+'\n'+url).join('\n')].join('\n').replace(/\n/g,'\r\n');
 let tab=0;
 function selectedHint(){
  const a=selected();if(a.length===1&&fi>=0&&a[0].g.fs[fi]){

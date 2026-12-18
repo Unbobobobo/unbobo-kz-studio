@@ -55,7 +55,7 @@ const ArchiveView=(()=>{
      }
      const name=a.name.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,64);
      const save=wbtn('保存检查记录',()=>{
-       const text=['UKS V1.0.2　·　KZ 投稿检查',top.textContent,summary.textContent,'',...R.report(a,true).map(([tag,line])=>'['+tag+'] '+line),'','报告只包含静态检查结果。'].join('\r\n');
+       const text=['UKS V{{UKS_VERSION}}　·　KZ 投稿检查',top.textContent,summary.textContent,'',...R.report(a,true).map(([tag,line])=>'['+tag+'] '+line),'','报告只包含静态检查结果。'].join('\r\n');
        saveBlob(name+'_check.txt',new Blob(['\ufeff'+text],{type:'text/plain;charset=utf-8'}))
      });
      const n=wrap10(row10(top,el('span',null,'spc'),save),summary,rows);

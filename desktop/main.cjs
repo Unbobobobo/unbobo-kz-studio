@@ -2,14 +2,15 @@
 const {app,protocol,BrowserWindow,Menu,dialog,shell,session,ipcMain}=require('electron');
 const path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto');
 const Bridge=require('./bridge.cjs');
-const ROOT='uks://editor/',TITLE='Unbobo KZ Studio V1.0.2';
+const {productName,version}=require('./package.json');
+const ROOT='uks://editor/',TITLE=productName+' V'+version;
 const portable=app.isPackaged?path.resolve(process.env.UKS_PORTABLE_HOME||path.dirname(process.execPath)):path.resolve(__dirname,'../maccheck');
 const worker=app.isPackaged?path.join(process.resourcesPath,'uks-core.exe'):path.join(portable,'runner');
 const allowedLinks=new Set(['platform.openai.com','platform.claude.com','aistudio.google.com','platform.deepseek.com','platform.minimax.cn','console.volcengine.com','platform.kimi.com','bailian.console.aliyun.com','kz-rush.ru','github.com','kreedz.com','jwchong.com']);
 const routes=new Set(['preferences','providers','image','plan','backup','job','stop','status','build','match','reveal','launch']);
 const isRoot=url=>url===ROOT;
 const message='请重新打开 UKS。如仍无法启动，请确认文件完整，所在目录允许写入。';
-app.setName('Unbobo KZ Studio');
+app.setName(productName);
 if(process.platform==='win32')app.setAppUserModelId('Unbobo.KZ.Studio');
 app.commandLine.appendSwitch('lang','zh-CN');
 app.commandLine.appendSwitch('disable-pinch');
@@ -78,6 +79,8 @@ function create(){
  win=new BrowserWindow({title:TITLE,width:1500,height:940,minWidth:980,minHeight:620,autoHideMenuBar:true,show:false,backgroundColor:'#17212b',icon:path.join(__dirname,'uks.png'),
   webPreferences:{session:ses,preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,webviewTag:false,devTools:false,spellcheck:false,disableBlinkFeatures:'Auxclick'}
  });
+ // Keep the native title bar stable even when the document title is updated.
+ win.on('page-title-updated',event=>event.preventDefault());
  win.removeMenu();
  const wc=win.webContents;
  wc.setWindowOpenHandler(({url})=>{external(url);return {action:'deny'}});

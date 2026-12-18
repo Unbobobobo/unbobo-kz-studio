@@ -1,10 +1,14 @@
 const fs=require('fs'),{code,read}=require('./boot');
+const {productName,version}=require('./desktop/package.json');
+if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('UKS 版本号应为 X.X.X');
 const bio=JSON.parse(read('welcome.json'));
 const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const title=escapeText(productName+' V'+version);
+const render=name=>read(name).replaceAll('{{UKS_VERSION}}',version).replaceAll('{{UKS_TITLE}}',()=>title);
 const bioBody=bio.paragraphs.map(p=>'<p>'+escapeText(p)+'</p>').join('')+
  '<p class="contact">联系邮箱<a href="mailto:'+escapeText(bio.email)+'">'+escapeText(bio.email)+'</a></p>'+
  '<p class="thanks">'+escapeText(bio.thanks)+'</p>';
-const header=read('workbench.html').replace('<!--GUIDE-->',()=>read('reference.html'));
+const header=render('workbench.html').replace('<!--GUIDE-->',()=>read('reference.html'));
 const logo=header.match(/class="word rowb"[^>]*>(<svg.*?<\/svg>)/)[1];
 function preview(type,label){
  function swatch(dark,w){
@@ -18,15 +22,16 @@ function preview(type,label){
  const art=type==='system'?swatch(false,64)+'<g transform="translate(64)"><svg width="64" height="64" viewBox="64 0 64 64" preserveAspectRatio="none">'+swatch(true,128)+'</svg></g>':swatch(type==='dark',128);
  return '<label><span class="mini"><svg aria-hidden="true" viewBox="0 0 128 64" preserveAspectRatio="none">'+art+'</svg></span><input type="radio" name="uksTheme" value="'+type+'">'+label+'</label>';
 }
-const intro=read('onboarding.html').replace('<!--LOGO-->',()=>logo).replace('<!--TITLE-->',()=>escapeText(bio.title))
+const intro=render('onboarding.html').replace('<!--LOGO-->',()=>logo).replace('<!--TITLE-->',()=>escapeText(bio.title))
  .replace('<!--INTRO-->',()=>bioBody).replace('<!--THEMES-->',()=>preview('dark','深色模式')+preview('light','浅色模式')+preview('system','跟随系统'));
-const guide=read('reference.js').replace('/*AIRGUIDE*/',()=>read('airguide.js'));
-const plugins=['providers_ui.js','advanced_ui.js','assets_ui.js','scene_ui.js','jump_ui.js','backup_ui.js','build_ui.js','tools_ui.js','spatial_ui.js','landscape_view.js','landscape_ui.js','archive_ui.js','publish_ui.js','flight_ui.js'];
-const template=read('ui.html')
+const guide=render('reference.js').replace('/*AIRGUIDE*/',()=>read('airguide.js'));
+const plugins=['providers_ui.js','advanced_ui.js','assets_ui.js','scene_ui.js','jump_ui.js','backup_ui.js','build_ui.js','tools_ui.js','spatial_ui.js','landscape_view.js','landscape_ui.js','refine_ui.js','archive_ui.js','publish_ui.js','flight_ui.js'];
+const template=render('ui.html')
  .replace('</head>',()=>'<script>'+read('start.js')+'</script></head>')
- .replace('<body><main>',()=>'<body>'+header+'<style>'+read('theme.css')+read('studio10.css')+read('landscape.css')+read('flight.css')+'</style>'+intro+read('providers.html')+'<style>'+read('skins.css')+'</style><main id="classic" hidden>')
+ .replace('<body><main>',()=>'<body>'+header+'<style>'+read('theme.css')+read('studio10.css')+read('landscape.css')+read('refine.css')+read('flight.css')+'</style>'+intro+read('providers.html')+'<style>'+read('skins.css')+'</style><main id="classic" hidden>')
  .replace('<button id="undo"', '<button id="breturn">返回三视图</button><button class="primary" id="bsend">送入三视图</button><button id="undo"');
 const out=template.replace('/*LIB*/',()=>read('package/build/three.min.js'))
  .replace('/*ENGINE*/',()=>code.replace(/<\/script/gi,'<\\/script'))
- .replace('/*APP*/',()=>read('app.js')+'\n;'+read('workbench.js').replace('/*GUIDE*/',()=>plugins.map(read).join('\n;')+'\n;'+guide)+'\n;'+read('onboarding.js'));
+ .replace('/*APP*/',()=>read('app.js')+'\n;'+render('workbench.js').replace('/*GUIDE*/',()=>plugins.map(render).join('\n;')+'\n;'+guide)+'\n;'+read('onboarding.js'));
+if(!out.includes('<title>'+title+'</title>')||/\{\{UKS_(?:TITLE|VERSION)\}\}/.test(out))throw Error('请检查窗口标题和版本号。');
 fs.writeFileSync('UKS.html',out);

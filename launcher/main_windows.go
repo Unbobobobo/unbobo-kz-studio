@@ -17,9 +17,11 @@ var runtimeZIP string
 //go:embed manifest.json
 var fileManifest string
 
+var releaseTitle = "Unbobo KZ Studio"
+
 func alert(s string) {
 	p, _ := syscall.UTF16PtrFromString(s)
-	title, _ := syscall.UTF16PtrFromString("Unbobo KZ Studio V1.0.2")
+	title, _ := syscall.UTF16PtrFromString(releaseTitle)
 	syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(p)), uintptr(unsafe.Pointer(title)), 0x10)
 }
 func start() error {

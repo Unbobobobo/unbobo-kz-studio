@@ -2,6 +2,8 @@
 // Shared by build.cmd and cross builds on other platforms. No npm packages.
 const {spawnSync}=require('node:child_process');
 const path=require('node:path'),fs=require('node:fs');
+const {productName,version}=require('./desktop/package.json');
+const releaseTitle=productName+' V'+version;
 const root=__dirname;
 process.chdir(root);
 const [major,minor]=process.versions.node.split('.').map(Number);
@@ -33,7 +35,7 @@ go('run','packager/main.go');
 console.log('[4/5] Verify first launch and cache reuse');
 run('go',['test','-count=1','-v','.'],host,launcher);
 console.log('[5/5] Link Windows GUI launcher');
-run('go',[...flags,'-ldflags=-s -w -H=windowsgui -buildid=','-o',path.join(root,'UKS.exe'),'.'],win,launcher);
+run('go',[...flags,`-ldflags=-s -w -H=windowsgui -buildid= -X "main.releaseTitle=${releaseTitle}"`,'-o',path.join(root,'UKS.exe'),'.'],win,launcher);
 const fd=fs.openSync('UKS.exe','r'),head=Buffer.alloc(4096);
 fs.readSync(fd,head);fs.closeSync(fd);
 const pe=head.readUInt32LE(60);

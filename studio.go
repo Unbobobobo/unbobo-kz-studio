@@ -460,7 +460,7 @@ func developmentServer() {
 	}
 	origin = "http://" + ln.Addr().String()
 	url := origin + "/" + key + "/"
-	fmt.Println("Unbobo KZ Studio V1.0.2 (UKS) | 编辑器已启动，使用时请保留此窗口。关闭窗口即可停止服务。")
+	fmt.Println("Unbobo KZ Studio V1.0.3 (UKS) | 编辑器已启动，使用时请保留此窗口。关闭窗口即可停止服务。")
 	fmt.Println(url)
 	srv := http.Server{Handler: http.HandlerFunc(serve), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 100 * time.Second, IdleTimeout: 60 * time.Second}
 	fmt.Println(srv.Serve(ln))

@@ -30,16 +30,18 @@ const LandUI=(()=>{
  }
  // Draw the actual outer surface. Internal triangular prism edges would obscure the relief.
  function ghost(group,plan){
-  const fill=[],line=[],skirt=[];
-  for(const it of plan.items){
+  const fill=[],line=[],skirt=[],accent=[];
+  for(const [index,it] of plan.items.entries()){
+   const surface=RefineUI.targeted(plan,index)?accent:fill;
    const poly=it.g.fs[0].poly;
-   for(let i=1;i<poly.length-1;i++)fill.push(...poly[0],...poly[i],...poly[i+1]);
+   for(let i=1;i<poly.length-1;i++)surface.push(...poly[0],...poly[i],...poly[i+1]);
    for(let i=0;i<poly.length;i++)line.push(...poly[i],...poly[(i+1)%poly.length]);
    for(const f of it.g.fs.slice(1)){
     const p=f.poly;for(let i=1;i<p.length-1;i++)skirt.push(...p[0],...p[i],...p[i+1])
    }
   }
-  for(const [vs,color,opacity] of [[skirt,0x8064ad,.9],[fill,0xbb98fa,1]]){
+  for(const [vs,color,opacity] of [[skirt,0x8064ad,.9],[fill,0xbb98fa,1],[accent,0xe1c5ff,1]]){
+   if(!vs.length)continue;
    const geo=geom3(vs);geo.computeVertexNormals();
    group.add(new T.Mesh(geo,new T.MeshLambertMaterial({color,opacity,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})))
   }
@@ -62,7 +64,7 @@ const LandUI=(()=>{
   let plan;
   if(spatial){
    const req={spec,options:opts,fit:!!draft.fit};
-   plan=P.place(ctx,req,top,opts);
+   plan=draft.variants?RefinePlan.pair(ctx,draft.variants,top):P.place(ctx,req,top,opts);
    spec.width=plan.spatial.placements[0].width
   }else plan=L.make(spec,anchors,level,top);
   const f=plan.field||L.field(spec);
@@ -91,11 +93,11 @@ const LandUI=(()=>{
   },message,false,()=>{
    const index=new Map(items.map(it=>[it.lines,it.id]));
    const row={spec:clone(d.spec),texture:d.texture,opts:{...d.opts},level:d.level,
-    anchors:anchors.map(line=>index.get(line)),members:plan.blocks.map(x=>index.get(x)),fingerprint:LT.fingerprint(plan.blocks)};
+    ...(d.variants?{variants:d.variants}:{}),anchors:anchors.map(line=>index.get(line)),members:plan.blocks.map(x=>index.get(x)),fingerprint:LT.fingerprint(plan.blocks)};
    sceneMeta={...sceneMeta,landscapes:[...(sceneMeta.landscapes||[]),row]}
   })
  }
- function open(source=null){
+ function open(source=null,which=null){
   const fresh=!source,hasSelection=selIds.length>0;
   const anchorBox=B.bounds((source?.anchors||selIds).map(n=>items[n]));
   const longSide=Math.max(anchorBox.size[0],anchorBox.size[1]);
@@ -104,7 +106,10 @@ const LandUI=(()=>{
    opts:{...P.settings,side:hasSelection?(selIds.length>1?'both':'auto'):'center'},level:Number(b('level').value),texture:texture(),anchors:selIds.slice()}:source;
   const replace=base.replace;
   if(replace)validate(replace);
-  const s=clone(base.spec),ctrl={},id=(name,node)=>{node.id='bland'+name;ctrl[name]=node;return node};
+  const keys=base.variants?Object.keys(base.variants):[],split=keys.length>0;
+  if(split&&(keys.length!==2||keys.some(k=>!['left','right','front','back'].includes(k)||!base.variants[k]?.spec||base.variants[k].opts?.side!==k)))bad('两侧地形记录不完整，请重新生成。');
+  const active=which||keys[0],initial=split?base.variants[active]:base;
+  const s=clone(initial.spec),ctrl={},id=(name,node)=>{node.id='bland'+name;ctrl[name]=node;return node};
   const select=(key,rows,val)=>id(key,options10(rows,val));
   const number=(key,val,min,max)=>{const n=id(key,el('input'));n.type='number';n.min=min;n.max=max;n.step=1;n.value=val;return n};
   const button=(name,label,fn,cls='')=>id(name,wbtn(label,fn,cls));
@@ -112,7 +117,7 @@ const LandUI=(()=>{
   const label=(name,n)=>lab10(name,n);
   const profile=select('Profile',types,s.profile),width=number('Width',s.width,64,3072),depth=number('Depth',s.depth,8,2048),height=number('Height',s.height,16,2048);
   const step=number('Step',s.step,32,256),amp=number('Amplitude',s.amplitude,0,640),seed=number('Seed',s.seed,0,999999);
-  const side=select('Side',sides,base.opts.side),gap=number('Gap',base.opts.gap,0,512),air=number('Air',base.opts.height,72,512),dir=select('Direction',directions,s.direction);
+  const side=select('Side',sides,initial.opts.side),gap=number('Gap',initial.opts.gap,0,512),air=number('Air',base.opts.height,72,512),dir=select('Direction',directions,s.direction);
   const depthBox=label('进深',depth),brush=select('Brush',modes,'orbit'),radius=number('Radius',1,0,4),power=number('Strength',24,1,2048),target=number('Target',Math.min(112,s.height),8,2048);
   const map=group('landMap',id('Canvas',el('canvas'))),canvas=ctrl.Canvas;canvas.setAttribute('aria-label','地形形状预览和笔刷编辑区');
   const count=el('strong'),hint=el('small'),tip=el('span'),point=el('span'),zone=el('small'),warn=el('div',null,'landWarning');
@@ -139,6 +144,15 @@ const LandUI=(()=>{
    group('landHead',el('strong','放置位置'),zone),
    group('landPlace',label('参考方位',side),label('水平预留',gap),label('上方净空',air)));
   const panel=group('landPanel',left,right);
+  if(split){
+   side.disabled=true;
+   const other=keys.find(k=>k!==active);
+   const swap=button('Switch','切到'+P.labels[other],()=>{
+    b('modal').addEventListener('close',()=>guard(()=>open(base,other)),{once:true});b('modal').close()
+   });
+   swap.title='切换侧面会放弃面板中尚未预览的更改。';
+   right.prepend(group('landHead',el('strong','正在修改'+P.labels[active]),el('small','切换前请先预览更改'),swap));
+  }
   function controls(){
    const mode=brush.value,painting=mode!=='orbit',spatial=side.value!=='center',wall=field.kind==='wall';
    radius.disabled=!painting;power.disabled=!['raise','lower'].includes(mode);target.disabled=mode!=='flatten';target.max=field.max;
@@ -193,6 +207,14 @@ const LandUI=(()=>{
    update();if(!valid)bad(warn.textContent);
    const d={...base,flat:null,spec:{...activeSpec,edits:{...field.edits}},fit:false,texture:top.value,
     opts:{side:side.value,gap:side.value==='center'?64:+gap.value,height:side.value==='center'?128:+air.value}};
+   if(split){
+    const variants={};
+    for(const k of keys){
+     const part=k===active?d:base.variants[k];
+     variants[k]={spec:clone(part.spec),opts:{...part.opts,side:k,height:d.opts.height}}
+    }
+    d.variants=variants;d.spec=variants[keys[0]].spec;d.opts={...variants[keys[0]].opts,side:'both'}
+   }
    previewDraft(d);
    b('prompt').value=LT.describe(d.spec,d.opts);b('prompt').setSelectionRange(0,0);b('prompt').scrollLeft=0;
    pending.workshopText=b('prompt').value;
@@ -200,6 +222,7 @@ const LandUI=(()=>{
     b('prompt').title='底栏文字只描述基础造型。要保留手绘点、贴图与替换目标，请使用“调整地形”。'
   }
   popup(replace?'重新塑形　·　整组替换':'地形工坊',replace?'将更新原地形的 '+replace.members.length+' 个固体。应用前仍可放弃，原工程保持不变。':'用种子生成地貌，再用笔刷修改局部。预览通过后可加入地图。',[['取消'],[replace?'预览替换':'预览到地图',run]],[panel,warn]);
+  if(split)b('desc').textContent='两侧独立塑形。表面贴图和净空对两侧生效。切换前请先预览要保留的更改。';
   const modal=b('modal');modal.classList.add('landDialog');b('actions').lastElementChild.id='blandRun';
   view=LandView.create(canvas,{
    begin(){before={...field.edits};b('error').textContent=''},
@@ -229,5 +252,5 @@ const LandUI=(()=>{
  listen('landscape',()=>open());
  listen('landAdjust',()=>open(retry));
  listen('landEdit',()=>{const row=record();if(!row)bad('请先选中地形中的一个固体。');open({...row,replace:row})});
- return {inspect,clear,runText,apply,ghost,canRetry:()=>!!retry}
+ return {inspect,clear,runText,apply,ghost,record,previewDraft,bind(d){retry=d;b('landAdjust').hidden=false},canRetry:()=>!!retry}
 })();

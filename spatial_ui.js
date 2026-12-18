@@ -71,6 +71,11 @@ const SpaceUI=(()=>{
   retry={text,opts:{...P.settings}};
   b('spaceAdjust').hidden=false
  }
+ function bind(plan){
+  const sp=plan.spatial;if(!sp||sp.variants)return;
+  adjust({spec:{...sp.request.spec,width:sp.placements[0].width}});
+  if(retry)retry.opts={...sp.options}
+ }
  function sketch(canvas,ctx,side){
   const g=canvas.getContext('2d'),light=uksLightCanvas(),ink=light?'#40556b':'#abc0d4',accent=light?'#007c7a':'#6eebcc';
   g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,224,106);
@@ -141,5 +146,5 @@ const SpaceUI=(()=>{
  }
  listen('spatial',()=>open());
  listen('spaceAdjust',()=>open(true));
- return {draw,lines,check,runText,adjust,canRetry:()=>!!retry,clear:()=>{retry=null}}
+ return {draw,lines,check,runText,adjust,bind,canRetry:()=>!!retry,clear:()=>{retry=null}}
 })();

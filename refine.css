@@ -1,0 +1,25 @@
+/* The refinement strip is present only while a local draft is visible. */
+#bench:has(#brefineBar:not([hidden])){grid-template-rows:52px 42px 36px minmax(246px,1fr) auto 27px}
+#bench #brefineSelected{width:100%;margin-top:9px;border-color:var(--border);color:var(--mint);font-weight:600;background:transparent}
+#bench #brefineSelected:hover,#bench #brefineScope:hover{background:color-mix(in srgb,var(--mint) 10%,transparent)}
+#bench #brefineBar{margin-top:7px;padding:7px 0 0 4px;border-top:1px solid var(--border)}
+#bench .refineLine{gap:6px}
+#bench .refineLine label{display:inline-block;color:var(--light);font-size:12px;white-space:nowrap;margin-right:3px}
+#bench .refineLine button{flex:none;padding:5px 9px;white-space:nowrap}
+#bench #brefineInput{flex:1;min-width:55px;padding:6px 10px;border:1px solid var(--border);background:var(--surf);font-size:12px}
+#bench #brefineInput:focus{border-color:var(--mint);outline:none}
+#bench #brefineRun,#bench #brefineScope{color:var(--mint);border-color:color-mix(in srgb,var(--mint) 40%,var(--border));background:transparent}
+#bench #brefineScope{border-radius:14px;padding:3px 9px;font-size:11px}
+#bench #brefineRun:hover{background:color-mix(in srgb,var(--mint) 12%,transparent)}
+#bench .refineLine button:disabled{opacity:.4}
+#bench #brefineError{margin:5px 2px 0;color:var(--gold);font-size:12px;max-height:40px;overflow:auto;line-height:18px}
+#bench .refineLog{max-height:48vh;overflow:auto;display:grid;gap:5px;padding:3px}
+#bench .refineLog button{display:grid;grid-template-columns:70px minmax(0,1fr);justify-items:start;align-items:center;padding:9px 11px;text-align:left;overflow-wrap:anywhere}
+#bench .refineLog small{color:var(--light);font-variant-numeric:tabular-nums}
+#bench .refineLog b{font-weight:550}
+@media(max-width:1120px){
+ #bench .refineLine{gap:4px}
+ #bench .refineLine .vr{display:none}
+ #bench .refineLine button{padding:5px 7px}
+ #bench .refineLine #brefineInput{padding:6px}
+}

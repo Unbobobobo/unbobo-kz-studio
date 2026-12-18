@@ -4,7 +4,7 @@ cd /d "%~dp0"
 where node >nul 2>nul || goto missing
 where go >nul 2>nul || goto missing
 node build-desktop.cjs || goto fail
-echo UKS Desktop V1.0.2 build OK
+echo UKS Desktop V1.0.3 build OK
 exit /b 0
 :missing
 echo Node.js and Go are required for building UKS.

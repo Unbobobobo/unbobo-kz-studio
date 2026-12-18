@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import {setTimeout as delay} from 'node:timers/promises';
 import {once} from 'node:events';
 const root=path.dirname(fileURLToPath(import.meta.url));
+const {productName,version}=JSON.parse(fs.readFileSync(path.join(root,'../desktop/package.json'),'utf8'));
 const stage=fs.mkdtempSync(path.join(root,'spatial-'));
 const runner=path.join(stage,'runner');
 const original=process.argv.slice(2).find(x=>!x.startsWith('--'))||path.resolve(root,'../maccheck/runner');
@@ -145,7 +146,8 @@ async function run(){
  await startChrome();await viewport(1280,720);
  await uiReady(await startServer());await waitOpen('#welcomeDialog');
  await click('#welcomeEnter');await waitOpen('#welcomeDialog',false);
- ok(await evaluate("UKS.version==='1.0.2' && JSON.parse(UKS.project()).schemaVersion===2 && JSON.parse(UKS.project()).appVersion==='1.0.2'"),'version 1.0.2 keeps the existing project schema');
+ ok(await evaluate('document.title')===productName+' V'+version,'the page title matches the desktop release');
+ ok(await evaluate("UKS.version==='"+version+"' && JSON.parse(UKS.project()).schemaVersion===2 && JSON.parse(UKS.project()).appVersion==='"+version+"'"),'V'+version+' keeps project schema 2');
  ok(await evaluate("$('bengine').value==='local' && UKS.selected().length===1 && UKS.selected()[0].cls==='func_door'"),'starts offline on the LIDU moving platform');
  await capture();
  ok(await visible('#bspatial'),'space-aware construction is reachable from the bottom bar');
