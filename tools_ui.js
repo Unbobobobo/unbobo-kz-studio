@@ -1,23 +1,30 @@
 listen('geometry',()=>{
- popup('几何工具','对当前选区操作，所有几何修改可通过 Ctrl+Z 撤销。',[['关闭']],[wrap10(
-  cmd10('智能岩石化','保留落脚面，切出碎岩、层岩或峭壁',()=>ModelUI.rock()),
-  cmd10('快速建模','等分、推拉、挤出、倒角、内缩与三种阵列',()=>ModelUI.open({kind:fi>=0?'push':'split'})),
-  cmd10('3D 表面建造','拖矩形、拉出厚度，按住 Shift 复用尺寸',()=>surfaceTool.toggle(true),toolLabel('r')),
-  cmd10('3D 面推拉','在透视图拖面，按住 Shift 拖出独立固体',()=>FaceDrag.toggle(true),toolLabel('t')),
-  cmd10('3D 轮廓拉伸','在平面或斜面上逐点描边，闭合后向外拉伸',()=>directTool.open('poly'),'1'),
-  cmd10('3D 顶点与边','拖动顶点或边中点，按住 Shift 调整高度',()=>directTool.open('vertex'),'2'),
-  cmd10('3D 面上切割','在固体表面画切线，预览并选择保留侧',()=>directTool.open('cut'),'3'),
-  cmd10('3D 材质刷','取材、连续刷面、整块换材、贴合和沿边对齐',()=>directTool.open('paint'),'4'),
-  cmd10('3D 折线建造','岩壁、台阶、护栏、连拱门与平台，支持重编路径',()=>directTool.open('path'),'5'),
-  cmd10('变换选区','任意角旋转、镜像、倾斜、缩放及自定中心',SolidUI.transform),
-  Repeat112.command(),
-  cmd10('切割设置','拖线预览并微调，切换保留侧，按 Enter 应用',SolidUI.cutOptions,toolLabel('c')),
-  cmd10('批量 CSG 挖孔','用一块凸固体给其他选中固体挖孔，预览后确认',CarveUI.open),
-  cmd10('顶点焊接','选中一个固体，合并两个或多个顶点',Vertex107UI.weld,'Ctrl+Alt+W'),
-  cmd10('多顶点编辑','精确移动、旋转与缩放，自动重建非共面表面',SolidUI.vertices,toolLabel('x')),
-  cmd10('凸包合并','合并同一实体内的凸体，先检查填补的空间',SolidUI.merge),
-  cmd10('组合建造','用多行描述一次生成岩壁、拱门、台阶和跳台',layoutEditor)
- )]);wide10();b('fields').firstElementChild.classList.add('geometryMenu110')
+ const section=(title,...nodes)=>[el('h3',title,'geometryTitle166'),...nodes];
+ const panel=wrap10(
+  ...section('切割与布尔',
+   cmd10('3D 面上切割','在固体表面画切线，预览并选择保留侧',()=>directTool.open('cut'),'3'),
+   cmd10('切割设置','拖线预览并微调，切换保留侧，按 Enter 应用',SolidUI.cutOptions,toolLabel('c')),
+   cmd10('矩形挖孔','在选中固体上拖出矩形并贯穿整块',()=>setMode2('hole'),toolLabel('h')),
+   cmd10('挖空','按壁厚保留固体外壳',()=>b('hollow').click()),
+   cmd10('批量 CSG 挖孔','用一块凸固体给其他选中固体挖孔，预览后确认',CarveUI.open)
+  ),
+  ...section('3D 建造',
+   cmd10('3D 表面建造','拖矩形、拉出厚度，按住 Shift 复用尺寸',()=>surfaceTool.toggle(true),toolLabel('r')),
+   cmd10('3D 面推拉','在透视图拖面，按住 Shift 拖出独立固体',()=>FaceDrag.toggle(true),toolLabel('t')),
+   cmd10('3D 轮廓拉伸','在平面或斜面上逐点描边，闭合后向外拉伸',()=>directTool.open('poly'),'1'),
+   cmd10('3D 折线建造','岩壁、台阶、护栏、连拱门与平台，支持重编路径',()=>directTool.open('path'),'5')
+  ),
+  ...section('选区编辑',
+   cmd10('3D 顶点与边','拖动顶点或边中点，按住 Shift 调整高度',()=>directTool.open('vertex'),'2'),
+   cmd10('多顶点编辑','精确移动、旋转与缩放，自动重建非共面表面',SolidUI.vertices,toolLabel('x')),
+   cmd10('顶点焊接','选中一个固体，合并两个或多个顶点',Vertex107UI.weld,'Ctrl+Alt+W'),
+   cmd10('变换选区','任意角旋转、镜像、倾斜、缩放及自定中心',SolidUI.transform),
+   cmd10('凸包合并','合并同一实体内的凸体，先检查填补的空间',SolidUI.merge),
+   Repeat112.command()
+  )
+ );
+ panel.classList.add('geometryMenu110');
+ popup('几何工具','几何修改可通过 Ctrl+Z 撤销。',[['关闭']],[panel]);wide10()
 });
 listen('groups',openGroups);listen('uvPlus',SolidUI.uv);listen('entities',entityList);listen('paths',pathEditor);
 listen('cameras',cameraMenu);listen('assets',AssetView.open);listen('jump',JumpView.open);

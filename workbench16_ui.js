@@ -57,10 +57,10 @@ const Workbench16=(()=>{
    search.oninput=refresh;refresh();popup('选区属性','选中单项可查看实际归属与参数。',[['关闭']],[wrap10(search,rows)]);return
   }
   if(it.ei)return editEntity16([it],it);
-  const act=[['关闭'],['地图属性',()=>setTimeout(()=>editEntity16([]),0)],['转为实体…',()=>{choose(it.id,false,fi);selIds=[it.id];inspect();setTimeout(()=>b('convert').click(),0)}]];
+  const act=[['关闭'],['地图属性',()=>setTimeout(()=>editEntity16([]),0)],['固体转实体…',()=>{choose(it.id,false,fi);selIds=[it.id];inspect();setTimeout(()=>b('convert').click(),0)}]];
   const locked=Locked16.has(it.id);
   if(locked)act.pop();
-  popup('笔刷属性 · 基础固体',locked?'此固体已锁定，属于 worldspawn。按 Ctrl+L 解锁后可编辑。':'属于 worldspawn，没有独立实体参数。可在右侧修改尺寸，也可将这块固体绑定为实体。',act,[info(it)])
+  popup('笔刷属性 · 基础固体',locked?'此固体已锁定，属于 worldspawn。请在编辑菜单或右键菜单解锁后再修改。':'属于 worldspawn，没有独立实体参数。可在右侧修改尺寸，也可将这块固体绑定为实体。',act,[info(it)])
  }
  const label=b('class');
  label.title='查看属性 · Alt+Enter';label.tabIndex=0;label.setAttribute('role','button');
@@ -118,12 +118,12 @@ const Workbench16=(()=>{
   const old=current;current=null;old.panel.hidden=true;old.button.setAttribute('aria-expanded','false');
   if(restore)old.button.focus()
  }
- function group(id,name,rows){
+ function group(id,name,rows,{anchor=nav,refresh=()=>{}}={}){
   const panel=el('div',null,'menu16'),button=el('button',name,'ghost');
   button.id='b'+id+'16';button.setAttribute('aria-haspopup','menu');button.setAttribute('aria-expanded','false');
   panel.id=button.id+'Menu';panel.hidden=true;panel.setAttribute('role','menu');panel.setAttribute('aria-label',name);
   button.setAttribute('aria-controls',panel.id);
-  nav.append(button);$('bench').append(panel);
+  anchor.append(button);$('bench').append(panel);
   for(const entry of rows){
    if(entry==='-'){panel.append(el('hr'));continue}
    const [key,caption,fn,shortcut]=Array.isArray(entry)?entry:[entry],n=b(key)||wbtn(caption,fn);
@@ -134,31 +134,73 @@ const Workbench16=(()=>{
   }
   button.onclick=()=>{
    const old=current;close();if(old?.button===button)return;
+   refresh();
    current={panel,button};button.setAttribute('aria-expanded','true');
    const r=button.getBoundingClientRect();panel.hidden=false;
-   panel.style.top=r.bottom+6+'px';panel.style.left=Math.min(innerWidth-panel.offsetWidth-8,r.left)+'px';
+   panel.style.maxHeight='';
+   const below=innerHeight-r.bottom-12,above=r.top-12;
+   const showAbove=panel.offsetHeight>below&&above>below;
+   panel.style.maxHeight=Math.max(68,showAbove?above:below)+'px';
+   panel.style.top=(showAbove?r.top-panel.offsetHeight-6:r.bottom+6)+'px';
+   panel.style.left=Math.max(6,Math.min(innerWidth-panel.offsetWidth-8,r.left))+'px';
+   panel.scrollTop=0;
    panel.querySelector('button:not([hidden]):not(:disabled)')?.focus({preventScroll:true})
   };
-  panel.addEventListener('click',e=>{if(e.target.closest('button'))close()},true);
+  panel.addEventListener('click',e=>{if(e.target.closest('button'))close(true)},true);
+  return button
  }
  group('fileMenu','文件',[
-  'new',['open',null,null,'Ctrl+O'],['saveAs',null,null,'Ctrl+Shift+S'],['portable165','导出可携工程 ZIP…',()=>Resource16.portable()],'backup','-','zip','native','fgd']);
+  ['new',null,null,'Ctrl+N'],['open',null,null,'Ctrl+O'],['menuSave166','保存',()=>b('save').click(),'Ctrl+S'],
+  ['saveAs',null,null,'Ctrl+Shift+S'],['portable165','导出可携工程 ZIP…',()=>Resource16.portable()],'backup','-','zip','native','fgd']);
  group('editMenu','编辑',[
-  ['lock16','锁定选区',()=>Locked16.toggle(),'Ctrl+L'],['unlock16','全部解锁',()=>Locked16.clear()],'groups','macro14','-',
+  ['menuUndo166','撤销',()=>b('undo').click(),'Ctrl+Z'],['menuRedo166','重做',()=>b('redo').click(),'Ctrl+Y'],'-',
+  ['selectAll166','全选可见对象',()=>selectAll166(),'Ctrl+A'],
+  ['menuCopy166','复制',()=>Quick14.clipboard('copy'),'Ctrl+C'],['menuCut166','剪切',()=>Quick14.clipboard('cut'),'Ctrl+X'],
+  ['menuPaste166','粘贴并偏移',()=>Quick14.clipboard('paste'),'Ctrl+V'],['menuPasteHere166','原位粘贴',()=>Quick14.clipboard('inPlace'),'Ctrl+Shift+V'],'-',
+  ['lock16','锁定选区',()=>Locked16.toggle(),'Ctrl+L'],['unlock16','全部解锁',()=>Locked16.clear()],'groups',
+  ['menuUngroup166','解组选区',()=>ungroup(),'Ctrl+Shift+G'],'macro14','-',
   ['center3','定位 3D 视图',()=>center(true),'Ctrl+3'],['center2','定位三个二维视图',()=>center(false),'Ctrl+E'],
-  ['scaleIn','同步放大三视图',()=>scale(1),'Shift+]'],['scaleOut','同步缩小三视图',()=>scale(-1),'Shift+[']]);
- group('makeMenu','建造',['geometry','model','uvPlus','-','landscape','rockify','room']);
+  ['restoreView166','恢复四视图',()=>restoreViewLayout166(),'Ctrl+4'],
+  ['scaleIn','同步放大三视图',()=>scale(1),'Shift+]'],['scaleOut','同步缩小三视图',()=>scale(-1),'Shift+[']],{refresh(){
+   const status=Quick14.clipboardStatus();
+   b('menuUndo166').disabled=b('undo').disabled;
+   b('menuRedo166').disabled=b('redo').disabled;
+   b('menuCopy166').disabled=!status.copy;
+   b('menuCut166').disabled=!status.cut;
+   b('menuPaste166').disabled=b('menuPasteHere166').disabled=!status.paste;
+  }});
+ group('makeMenu','建造',['geometry','model','-','landscape','rockify','room']);
  group('sceneMenu','地图',[
-  ['map16','地图属性',()=>editEntity16([])],['sky16','选择或制作天空盒',()=>SkyUI16.open()],'assets','cameras','-','entities','paths','jump','debug']);
+  ['map16','地图属性',()=>editEntity16([])],['sky16','选择或制作天空盒',()=>SkyUI16.open()],'sky','-','assets','cameras','-','entities','paths','jump','debug']);
+ const materialTrigger=group('materialMenu','贴图工具',[
+  ['materialBrush166','3D 材质刷',()=>directTool.open('paint'),'4'],
+  'uvPlus',['faceUV166','当前面 UV',()=>b('uv').click()],
+  ['applyFace166','贴到当前面',()=>b('face').click()],
+  ['applySolid166','贴到所选物体',()=>b('all').click()]
+ ],{anchor:b('material').parentElement,refresh(){
+  for(const [id,source] of [['faceUV166','uv'],['applyFace166','face'],['applySolid166','all']])b(id).disabled=b(source).disabled;
+ }});
+ materialTrigger.classList.add('smallb');
+ b('menuPaste166').title='从此菜单粘贴时，物体从原位偏移一个网格。将鼠标指向视口后按 Ctrl+V 可指定落点。';
  cmd.hidden=true;
  b('jump').textContent='两台跳跃试算';
- b('basicEntity').textContent='基础实体';
  const assist=b('help');assist.before(b('basicEntity'));
+ b('check').title='地图检查 · Alt+P';
+ b('compile').title='生成 BSP · F9';
  b('snap').title='三个视图共用的网格步长 · [ 缩小，] 放大。按 Shift 同步缩放视图。';
  b('focus').title='全部视图聚焦 F · 3D 定位 Ctrl+3 · 二维定位 Ctrl+E';
  b('props').title='查看笔刷或实体属性 · Alt+Enter';
  b('classic').title='独立 KZ 路线草稿 · 按 5 在当前地图沿折线排台';
- document.addEventListener('pointerdown',e=>{if(current&&!current.panel.contains(e.target)&&!nav.contains(e.target))close()},true);
+ function updateCommandHints(){
+  const jack=UKSPrefs.prefs.keyProfile==='jack';
+  for(const [id,shortcut] of [['saveAs','Ctrl+Shift+S'],['lock16','Ctrl+L'],['menuUngroup166','Ctrl+Shift+G']]){
+   if(jack)delete b(id).dataset.shortcut;
+   else b(id).dataset.shortcut=shortcut;
+  }
+ }
+ updateCommandHints();
+ window.addEventListener('uks-hotkeys-change',updateCommandHints);
+ document.addEventListener('pointerdown',e=>{if(current&&!current.panel.contains(e.target)&&!current.button.contains(e.target)&&!nav.contains(e.target))close()},true);
  window.addEventListener('blur',()=>close());window.addEventListener('resize',()=>close());
  function center(three){
   if(!selIds.length)bad('请先选择要定位的对象。');
@@ -178,9 +220,15 @@ const Workbench16=(()=>{
    if(['ArrowUp','ArrowDown','Tab'].includes(e.key)){
     const list=[...current.panel.querySelectorAll('button:not([hidden]):not(:disabled)')].filter(x=>x.offsetWidth);
     const pos=list.indexOf(document.activeElement),dir=e.shiftKey||e.key==='ArrowUp'?-1:1;
-    list[(pos+dir+list.length)%list.length]?.focus();e.stopImmediatePropagation();e.preventDefault();return
+    if(list.length)list[pos<0?(dir<0?list.length-1:0):(pos+dir+list.length)%list.length]?.focus();
+    e.stopImmediatePropagation();e.preventDefault();return
    }
-   if(!['Enter',' '].includes(e.key))close();else{e.stopImmediatePropagation();return}
+   e.stopImmediatePropagation();
+   if(!['Enter',' '].includes(e.key)){
+    e.preventDefault();
+    if(!e.isComposing&&!['Control','Shift','Alt','Meta'].includes(e.key))close(true)
+   }
+   return
   }
   if(e.isComposing||$('bench').hidden||document.querySelector('dialog[open]')||Quick14?.opened||Preview13?.immersive||Flight.active||drag||orbitPointer!=null||e.target.isContentEditable||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
   const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
@@ -189,7 +237,7 @@ const Workbench16=(()=>{
   if(!e.altKey&&!e.shiftKey&&mod){
    if(k==='3'||e.code==='Digit3')fn=()=>center(true);
    if(k==='e')fn=()=>center(false);
-   if(k==='l')fn=()=>Locked16.toggle()
+   if(k==='l'&&!jackKeys166())fn=()=>Locked16.toggle()
   }else if(!mod&&!e.altKey&&bracket){
    fn=()=>{if(e.shiftKey)return scale(bracket);
     const s=b('snap');s.selectedIndex=ct(s.selectedIndex+bracket,0,s.options.length-1);
@@ -198,5 +246,5 @@ const Workbench16=(()=>{
   }
   if(fn){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat||bracket)guard(fn)}
  },true);
- return {properties,info,inspect:inspect16,groupList,trackSources,center,scale}
+ return {properties,info,inspect:inspect16,groupList,trackSources,center,scale,get menuOpen(){return !!current}}
 })();

@@ -17,6 +17,7 @@ const UKSPrefs = (() => {
     [...s].every(k=>/^[a-z]$/.test(k)&&!Object.hasOwn(reservedKeys,k));
   const prefs={
     ...(validKeys(saved?.toolKeys)?{toolKeys:saved.toolKeys}:{}),
+    keyProfile: saved?.keyProfile==='jack'?'jack':'uks',
     theme: ['light','dark','system',...colorSkins].includes(saved?.theme)?saved.theme:'system',
     skipWelcome: saved?.skipWelcome===true,
     kzEnhanced: saved?.kzEnhanced!==false,

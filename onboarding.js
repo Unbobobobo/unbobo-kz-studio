@@ -61,7 +61,13 @@
   // A draft stays in this dialog until Apply. Cancel and Esc never modify the project or preferences.
   const {toolNames,defaultKeys,reservedKeys}=UKSPrefs;
   const hotkeys=$('hotkeysDialog'),keyStatus=$('toolKeyStatus'),swap=$('swapToolKey'),saveKeys=$('saveToolKeys');
+  const keyProfile=$('toolKeyProfile'),profileHint=$('toolKeyProfileHint');
   let draft=[],editing=-1,conflict=-1;
+  function showProfile(){
+    profileHint.textContent=keyProfile.value==='jack'
+      ?'启用 J.A.C.K. 常用组合键，可继续使用下方的单字母键。F5 仍为 UKS 试跳。'
+      :'使用 UKS 原有键位。两种方案都支持 Shift+X 切割和 Alt+Backspace 撤销。';
+  }
   const actionName=i=>toolNames[defaultKeys[i]];
   const keyButtons=[...defaultKeys].map((key,i)=>{
     const button=document.createElement('button');
@@ -91,9 +97,15 @@
   }
   $('settingsHotkeys').onclick=()=>{
     draft=[...(prefs.toolKeys||defaultKeys)];
+    keyProfile.value=prefs.keyProfile;
+    showProfile();
     endKeyEdit('修改后，点“应用”保存。');
     hotkeys.showModal();
     hotkeys.querySelector('.keysBody').scrollTop=0;
+  };
+  keyProfile.onchange=()=>{
+    showProfile();
+    endKeyEdit('点“应用”保存键位方案。');
   };
   hotkeys.addEventListener('keydown',e=>{
     if(editing<0||e.isComposing||['Tab','Enter',' '].includes(e.key))return;
@@ -122,6 +134,8 @@
   };
   $('resetToolKeys').onclick=()=>{
     draft=[...defaultKeys];
+    keyProfile.value='uks';
+    showProfile();
     endKeyEdit('已恢复默认按键。点“应用”保存。');
   };
   $('cancelToolKeys').onclick=()=>hotkeys.close();
@@ -130,6 +144,7 @@
     const next=draft.join('');
     if(next===defaultKeys)delete prefs.toolKeys;
     else prefs.toolKeys=next;
+    prefs.keyProfile=keyProfile.value==='jack'?'jack':'uks';
     window.dispatchEvent(new Event('uks-hotkeys-change'));
     persist();
     hotkeys.close();

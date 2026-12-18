@@ -20,6 +20,7 @@ type preferences struct {
 	LookSensitivity int    `json:"lookSensitivity"`
 	FlightSpeed     int    `json:"flightSpeed"`
 	ToolKeys        string `json:"toolKeys,omitempty"`
+	KeyProfile      string `json:"keyProfile,omitempty"`
 }
 
 var prefMu sync.Mutex
@@ -33,6 +34,7 @@ func parsePrefs(data []byte) (preferences, bool) {
 		LookSensitivity *int   `json:"lookSensitivity"`
 		FlightSpeed     *int   `json:"flightSpeed"`
 		ToolKeys        string `json:"toolKeys"`
+		KeyProfile      string `json:"keyProfile"`
 	}
 	if json.Unmarshal(data, &raw) != nil || raw.Skip == nil {
 		return preferences{}, false
@@ -52,6 +54,12 @@ func parsePrefs(data []byte) (preferences, bool) {
 	}
 	if raw.FlightSpeed != nil {
 		p.FlightSpeed = *raw.FlightSpeed
+	}
+	switch raw.KeyProfile {
+	case "", "uks", "jack":
+		p.KeyProfile = raw.KeyProfile
+	default:
+		return preferences{}, false
 	}
 	// Empty means the original bindings. Only single, distinct, unreserved letters are accepted.
 	if raw.ToolKeys != "" {

@@ -75,7 +75,7 @@ async function chooseCompiler(event,restore=false){
 // File handles stay in the native process. The preload accepts only a real File
 // delivered by Chromium; exports, imports from archives, and backups never bind.
 const projectFiles=new Map(),projectLimit=128*1024*1024;
-const fileConflict='原工程已被外部修改、移动或删除。为保护原件，请按 Ctrl+Shift+S 另存为其他文件。';
+const fileConflict='原工程已被外部修改、移动或删除。为保护原件，请在“文件 → 工程另存为”中换一个文件名。';
 function projectHandle(target,digest,prior){
  const handle=prior||crypto.randomBytes(24).toString('hex');
  projectFiles.delete(handle);
@@ -134,7 +134,7 @@ async function saveProject(event,name,bytes,handle,as){
   if(!trusted(event)||await projectFingerprint(target)!==expected)return {error:fileConflict};
   await fs.promises.rename(tmp,target);tmp=null;
   return {ok:true,handle:projectHandle(target,digest,prior?handle:null),filename:path.basename(target)}
- }catch{return {error:'工程未写入。请检查文件是否被占用、目录权限和磁盘空间，或按 Ctrl+Shift+S 另存。'}}
+ }catch{return {error:'工程未写入。请检查文件是否被占用、目录权限和磁盘空间，或在“文件 → 工程另存为”中换一个文件名。'}}
  finally{if(tmp)await fs.promises.unlink(tmp).catch(()=>{});saving=false}
 }
 async function saveFile(event,name,bytes){
@@ -306,7 +306,7 @@ function create(){
   if(k==='f11'&&input.type==='keyDown'&&!input.isAutoRepeat){e.preventDefault();win.setFullScreen(!win.isFullScreen());return}
   // The focused editor consumes F5; while playing, Ctrl is the duck key.
   const duckMove=previewMovement&&input.control&&!input.meta&&(k==='w'||k==='r');
-  if(k==='f12'||(mod&&!duckMove&&['r','w','n','p','+','-','=','0'].includes(k))||(input.alt&&['arrowleft','arrowright'].includes(k)))e.preventDefault()
+  if(k==='f12'||(mod&&!duckMove&&['r','w','p','+','-','=','0'].includes(k))||(input.alt&&['arrowleft','arrowright'].includes(k)))e.preventDefault()
  });
  win.on('blur',()=>{previewMovement=false});
  wc.on('will-prevent-unload',e=>{

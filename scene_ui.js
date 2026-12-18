@@ -18,7 +18,7 @@ function sceneIndex(list){
    if(g.kind==='group'&&(!linksById.has(id)||g.members.length>linksById.get(id).length))linksById.set(id,g.members);
    if(g.kind==='vis'||!groupColor.has(id))groupColor.set(id,g.color)
  }
- selIds=selIds.filter(id=>list[id]&&!hiddenItems.has(id));if(selIds.length!==1)fi=-1
+ selIds=selIds.filter(id=>list[id]&&!hiddenItems.has(id)&&!(hideDetail166()&&list[id].cls==='func_detail'));if(selIds.length!==1)fi=-1
 }
 // Invalid optional metadata must never replace the live MAP geometry. Retain
 // only a transient warning for the affected brushes, not a second copy of MAP.
@@ -45,7 +45,7 @@ function setSceneMeta(meta,list=items){
  }
  sceneIndex(list);reloadBackdrop()
 }
-function visibleItem(i){return !!i&&!hiddenItems.has(i.id)&&(!isolated||isolated.includes(i.id))}
+function visibleItem(i){return !!i&&!hiddenItems.has(i.id)&&!(hideDetail166()&&i.cls==='func_detail')&&(!isolated||isolated.includes(i.id))}
 function sceneGroup(id){return (linksById.get(id)||[id]).filter(n=>visibleItem(items[n]))}
 function startSceneEdit(){
  tagSources=new WeakMap();

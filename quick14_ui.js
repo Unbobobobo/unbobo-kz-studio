@@ -28,15 +28,15 @@ Quick14=(()=>{
   quit.title='关闭 · Esc';quit.setAttribute('aria-label','关闭');quit.onclick=()=>close(true);
   const h=el('strong',title);h.title=title;head.append(h,quit);root.append(head)
  }
- function position(){
+ function position(focus=true){
   root.hidden=false;root.style.left='0';root.style.top='0';
   const {x,y}=token,w=root.offsetWidth,h=root.offsetHeight;
   const left=x+w+12>innerWidth?x-w-6:x+6;
   root.style.left=ct(left,6,Math.max(6,innerWidth-w-6))+'px';
   root.style.top=ct(y-6,6,Math.max(6,innerHeight-h-6))+'px';
-  root.scrollTop=0;root.focus({preventScroll:true})
+  if(focus){root.scrollTop=0;root.focus({preventScroll:true})}
  }
- function action(id,label,run,key='',hover){
+ function action(id,label,run,key='',hover,parent=root){
   const n=el('button',null,'qItem14 ghost');n.dataset.action=id;
   n.append(el('span',label));if(key)n.append(el('small',key));
   n.onclick=()=>guard(()=>{
@@ -45,7 +45,22 @@ Quick14=(()=>{
    return run()
   });
   if(hover){n.onpointerenter=()=>repaint(hover());n.onpointerleave=()=>repaint([])}
-  root.append(n);return n
+  parent.append(n);return n
+ }
+ function advanced(fill){
+  const more=el('button',null,'qItem14 ghost qDisclosure166'),panel=el('div',null,'qAdvanced166');
+  more.dataset.action='advanced';panel.id='bqAdvanced166';panel.hidden=true;
+  more.setAttribute('aria-controls',panel.id);more.setAttribute('aria-expanded','false');
+  more.append(el('span','进阶操作'),el('small','›'));
+  fill((id,label,run,key='',hover)=>action(id,label,run,key,hover,panel));
+  if(!panel.children.length)return;
+  more.onclick=()=>{
+   if(!valid()){close(true);return}
+   panel.hidden=!panel.hidden;
+   more.setAttribute('aria-expanded',String(!panel.hidden));
+   position(false);more.focus({preventScroll:true});more.scrollIntoView({block:'nearest'})
+  };
+  root.append(more,panel)
  }
  function select(ids,face=-1){
   if(!ids.length||ids.some(id=>!visibleItem(items[id])))bad('没有可用的匹配项，请重新筛选。');
@@ -175,44 +190,49 @@ Quick14=(()=>{
   start(x,y,head,source);
   if(!it){
    action('block','新建固体',()=>d3?surfaceTool.toggle(true):setMode2('block'),d3?toolLabel('r'):toolLabel('b'));
-   action('entity','放置实体',()=>{choose(null);if(d3)BasicEntity115.open();else setMode2('point')},d3?'':toolLabel('e'));
+   action('entity',d3?'实体预设':'放置点实体',()=>{choose(null);if(d3)BasicEntity115.open();else setMode2('point')},d3?'Ctrl+Shift+T':toolLabel('e'));
    pasteOption(point,normal,'在起面粘贴');
    if(Preview13.canRetry)action('retry','回到试跳存点',()=>Preview13.retry(),'Alt+F5');
    action('play','从视角试跳',()=>Preview13.begin(false),'F5');
    action('fit','显示全图',()=>b('fit').click(),'A');
-   action('macro','操作录制',()=>MacroUI14.open());
+   advanced(add=>add('macro','操作录制',()=>MacroUI14.open()));
    position();return
   }
-  if(!it.point)action('brushInfo','查看笔刷属性',use(()=>Workbench16.properties(it.id)),'Alt+Enter');
+  if(it.point)action('props','查看实体属性',use(()=>b('props').click()),'Alt+Enter');
+  else action('brushInfo','查看笔刷属性',use(()=>Workbench16.properties(it.id)),'Alt+Enter');
   action('similar','选择相似',()=>similar(it,index,x,y,source),'›');
   if(brushes){
    if(single&&d3)action('dimension','修改尺寸',use(()=>DimensionUI14.open(face?face.n.map(Math.abs).indexOf(Math.max(...face.n.map(Math.abs))):0)),'XYZ');
-   if(list.length===2&&kzMode())action('gap','调整台间距',use(()=>gapEdit(list)),measure(list[0].g,list[1].g).gap+' u');
-   if(kzMode()&&list.every(i=>i.ei===0||Q.isDoor(i)))action('bhop','设置 Bhop 跳台',use(()=>{BasicEntity115.open();b('kz115Bhop')?.click()}));
-   if(list.every(JumpLab.solid))action('fill15','给选区补光',use(()=>LightingUI15.open(true)));
-   if(single&&JumpLab.solid(it))action('stand','从这块试跳',()=>Preview13.startOn(it.id));
-   if(Preview13.canRetry)action('retry','回到试跳存点',()=>Preview13.retry(),'Alt+F5');
-   sep();
-   if(face&&single){
-    action('extrude','沿面挤出',use(()=>ModelUI.open('extrude')));
-    action('inset','面内缩',use(()=>ModelUI.open('inset')));
-    action('uv','贴图与对齐',use(()=>b('uvPlus').click()),'UV')
+   if(list.length===2&&kzMode()){
+    action('gap','调整台间距',use(()=>gapEdit(list)),measure(list[0].g,list[1].g).gap+' u');
+    action('jump','两台跳跃试算',use(()=>b('jump').click()))
    }
+   if(kzMode()&&list.every(i=>i.ei===0||Q.isDoor(i)))action('bhop','设置 Bhop 跳台',use(()=>{BasicEntity115.open();b('kz115Bhop')?.click()}));
+   if(single&&JumpLab.solid(it))action('stand','从这块试跳',()=>Preview13.startOn(it.id));
    action('cut',d3?'面上切割':'切割',use(()=>d3?directTool.open('cut'):setMode2('cut')),d3?'3':toolLabel('c'));
-   action('bevel','倒角',use(()=>ModelUI.open('bevel')));
-   if(single)action('hollow','挖空',use(()=>b('hollow').click()));
-   action('macro',MacroUI14.recording?'停止并查看录制':'操作录制',use(()=>MacroUI14.open()));
-   sep()
   }
   if(single&&it.point&&it.cls==='light')action('light','颜色与亮度',use(()=>BasicEntity115.open()));
-  if(single&&it.point)action('props','实体属性',use(()=>b('props').click()),'Alt+Enter');
+  sep();
   const batch=single&&!selIds.includes(it.id)&&!ignoreGroups?sceneGroup(it.id).map(id=>items[id]):list;
   action('copy','复制到剪贴板',()=>copySelection(batch),'Ctrl+C');
   action('cutSelection','剪切到剪贴板',()=>copySelection(batch,true),'Ctrl+X');
   pasteOption(point,normal,d3&&face?'粘贴到此面':'在起面粘贴',!!(d3&&face));
-  action('duplicate','复制并偏移',use(()=>Repeat112.copy()),'Ctrl+D');
-  action('focus','聚焦',use(()=>b('focus').click()),'F');
-  action('lock16',list.every(x=>Locked16.has(x.id))?'解锁选区':'锁定选区',use(()=>Locked16.toggle()),'Ctrl+L');
+  action('lock16',list.every(x=>Locked16.has(x.id))?'解锁选区':'锁定选区',use(()=>Locked16.toggle()),jackKeys166()?'':'Ctrl+L');
+  advanced(add=>{
+   add('duplicate','复制并偏移',use(()=>Repeat112.copy()),jackKeys166()?'':'Ctrl+D');
+   add('focus','聚焦',use(()=>b('focus').click()),'F');
+   if(!brushes)return;
+   if(face&&single){
+    add('extrude','沿面挤出',use(()=>ModelUI.open('extrude')));
+    add('inset','面内缩',use(()=>ModelUI.open('inset')));
+    add('uv','贴图与对齐',use(()=>b('uvPlus').click()),'UV')
+   }
+   add('bevel','倒角',use(()=>ModelUI.open('bevel')));
+   if(single)add('hollow','挖空',use(()=>b('hollow').click()));
+   if(list.every(JumpLab.solid))add('fill15','给选区补光',use(()=>LightingUI15.open(true)));
+   if(Preview13.canRetry)add('retry','回到试跳存点',()=>Preview13.retry(),'Alt+F5');
+   add('macro',MacroUI14.recording?'停止并查看录制':'操作录制',use(()=>MacroUI14.open()))
+  });
   position()
  }
  function plane(v,e){
@@ -237,9 +257,9 @@ Quick14=(()=>{
   cursor={target:e.target,clientX:e.clientX,clientY:e.clientY}
  },true);
  window.addEventListener('blur',()=>{cursor=null});
- function atCursor(){
+ function atCursor(aim=true){
   const grid=+b('snap').value;
-  if(cursor&&document.elementFromPoint(cursor.clientX,cursor.clientY)===cursor.target){
+  if(aim&&cursor&&document.elementFromPoint(cursor.clientX,cursor.clientY)===cursor.target){
    if(cursor.target===v3&&ren){
     const hit=viewTarget(cursor);
     if(!hit.point)bad('此处没有可用表面，请指向固体或使用 Ctrl+Shift+V 原位粘贴。');
@@ -253,15 +273,25 @@ Quick14=(()=>{
   }
   return {delta:[grid,grid,0]}
  }
+ function clipboardStatus(){
+  const list=selected(),ready=available()&&!Flight.active;
+  const copy=ready&&list.length>0&&list.every(visibleItem);
+  return {copy,cut:copy&&!list.some(it=>Locked16.has(it.id)),paste:ready&&!!clip}
+ }
+ function clipboard(command,aim=false){
+  if(command==='inPlace')return inPlace();
+  if(command==='paste')return pasteSelection(atCursor(aim));
+  if(command==='copy'||command==='cut')return copySelection(selected(),command==='cut')
+ }
  window.addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey||!root.hidden||
+  if(e.defaultPrevented||e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey||!root.hidden||Workbench16.menuOpen||
      e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||
      !available()||Flight.active)return;
   const k=e.key.toLowerCase();
   if(!['c','x','v'].includes(k)||e.shiftKey&&k!=='v')return;
   if(k==='c'&&window.getSelection()?.toString())return;
   e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
-  guard(()=>k==='v'?(e.shiftKey?inPlace():pasteSelection(atCursor())):copySelection(selected(),k==='x'))
+  guard(()=>clipboard(k==='v'?(e.shiftKey?'inPlace':'paste'):k==='x'?'cut':'copy',true))
  },true);
  function tile(e,n){
   const tex=n.title,t=material(tex);if(!t||!available())return;
@@ -326,12 +356,12 @@ Quick14=(()=>{
  window.addEventListener('keydown',e=>{
   if(root.hidden)return;
   if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();close(true);return}
-  const nodes=[...root.querySelectorAll('button:not([disabled]),select')];
+  const nodes=[...root.querySelectorAll('button:not([disabled]),select')].filter(node=>node.offsetWidth>0);
   if(e.key==='Tab'||e.target.tagName!=='SELECT'&&['ArrowUp','ArrowDown'].includes(e.key)){
    e.preventDefault();const d=e.shiftKey||e.key==='ArrowUp'?-1:1,index=nodes.indexOf(document.activeElement);
    nodes[(index<0?d<0?nodes.length-1:1:(index+d+nodes.length)%nodes.length)]?.focus();return
   }
   if(e.target.tagName!=='SELECT'&&!['Enter',' '].includes(e.key)){e.preventDefault();e.stopImmediatePropagation()}
  },true);
- return {view,plane,available,close,draw2,draw3,get opened(){return !root.hidden},get matches(){return preview.slice()}}
+ return {view,plane,available,close,draw2,draw3,clipboard,clipboardStatus,get opened(){return !root.hidden},get matches(){return preview.slice()}}
 })();

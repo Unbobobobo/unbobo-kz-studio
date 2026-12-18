@@ -135,6 +135,39 @@ func TestToolKeys(t *testing.T) {
 	}
 }
 
+func TestKeyProfile(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "uks-preferences.json")
+	base := `{"theme":"green","skipWelcome":true,"kzEnhanced":false,"toolKeys":"trvbpcexh"`
+	for _, tc := range []struct {
+		field, profile string
+		valid          bool
+	}{
+		{`}`, "", true},
+		{`,"keyProfile":"uks"}`, "uks", true},
+		{`,"keyProfile":"jack"}`, "jack", true},
+		{`,"keyProfile":0}`, "", false},
+		{`,"keyProfile":"unknown"}`, "", false},
+	} {
+		prefs, ok := parsePrefs([]byte(base + tc.field))
+		if ok != tc.valid {
+			t.Fatalf("%s: validity = %t", tc.field, ok)
+		}
+		if !ok {
+			continue
+		}
+		if prefs.KeyProfile != tc.profile || prefs.ToolKeys != "trvbpcexh" || prefs.KZEnhanced || prefs.Theme != "green" {
+			t.Fatalf("changed the keyboard preferences or existing settings: %+v", prefs)
+		}
+		if err := savePrefs(file, prefs); err != nil {
+			t.Fatal(err)
+		}
+		saved, _ := json.Marshal(prefs)
+		if !bytes.Equal(loadPage(file), bytes.Replace(ui, []byte("/*UKS_PREFS*/null"), saved, 1)) {
+			t.Fatal("did not restore selected keyboard profile")
+		}
+	}
+}
+
 func TestActionLibrary14(t *testing.T) {
 	old := prefFile
 	defer func() { prefFile = old }()

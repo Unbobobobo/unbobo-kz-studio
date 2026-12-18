@@ -126,7 +126,7 @@ html[data-kz="off"] #bench .topb #bfileName{display:inline-block}
 </div>
 <div class="subb rowb">
 <button class="ghost" id="bundo" data-ic="undo" title="撤销 Ctrl+Z"></button><button class="ghost" id="bredo" data-ic="redo" title="重做 Ctrl+Shift+Z"></button><i class="vr"></i>
-<button class="ghost active" data-mode="select" data-ic="cursor">选择<small>V</small></button><button class="ghost" data-mode="block" data-ic="box">方块<small>B</small></button><button class="ghost" data-mode="poly" data-ic="poly">轮廓<small>P</small></button><button class="ghost" data-mode="cut" data-ic="cut" title="C 拖线预览与切换保留侧，Enter 应用">切割<small>C</small></button><button class="ghost" data-mode="vertex" title="顶点与整边编辑 X · 多选可联动共用顶点">顶点<small>X</small></button><button class="ghost" data-mode="hole" title="贯穿矩形挖孔 H">挖孔<small>H</small></button><button class="ghost" data-mode="point" data-ic="pin">实体<small>E</small></button>
+<button class="ghost active" data-mode="select" data-ic="cursor">选择<small>V</small></button><button class="ghost" data-mode="block" data-ic="box">方块<small>B</small></button><button class="ghost" data-mode="poly" data-ic="poly">轮廓<small>P</small></button><button class="ghost" data-mode="cut" data-ic="cut" title="C 拖线预览与切换保留侧，Enter 应用">切割<small>C</small></button><button class="ghost" data-mode="vertex" title="顶点与整边编辑 X · 多选可联动共用顶点">顶点<small>X</small></button><button class="ghost" data-mode="hole" title="贯穿矩形挖孔 H">挖孔<small>H</small></button><button class="ghost" data-mode="point" data-ic="pin" aria-label="放置点实体">点实体<small>E</small></button>
 <i class="vr"></i><label>网格<select id="bsnap"><option>1</option><option>2</option><option>4</option><option>8</option><option selected>16</option><option>32</option><option>64</option><option>128</option></select></label>
 <label title="俯视图为 Z，正视图为 Y，侧视图为 X">起面<input type="number" id="blevel" value="0"></label><label id="bthickLabel">厚度<input id="bthick" type="number" min="1" value="32"></label>
 <select id="bpoint" hidden><option>light</option><option>info_player_start</option><option>info_teleport_destination</option><option>info_target</option><option>ambient_generic</option><option>env_glow</option></select>
@@ -134,10 +134,10 @@ html[data-kz="off"] #bench .topb #bfileName{display:inline-block}
 </div>
 <div class="commandBar rowb" aria-label="编辑工具">
 <button class="ghost" id="bgeometry" title="切割预览、批量挖孔、顶点焊接、旋转、镜像、倾斜与凸包合并">几何工具 <span>⌄</span></button>
-<button class="ghost" id="buvPlus" title="锁定、展开、贴合及批量替换">批量贴图</button>
+<button class="ghost" id="buvPlus" title="锁定、展开、贴合及批量替换">批量贴图与 UV</button>
 <i class="vr"></i>
 <button class="ghost" id="bgroups" title="分组、可见组与颜色　G">分组管理</button>
-<button class="ghost" id="bbasicEntity" aria-haspopup="dialog" aria-keyshortcuts="Control+Shift+T">基础实体</button>
+<button class="ghost" id="bbasicEntity" aria-haspopup="dialog" aria-keyshortcuts="Control+Shift+T">实体预设</button>
 <button class="ghost" id="bentities">实体管理</button>
 <button class="ghost" id="bpaths">机关路径</button>
 <button class="ghost" id="bcameras">相机与底图</button>
@@ -161,9 +161,9 @@ html[data-kz="off"] #bench .topb #bfileName{display:inline-block}
 <div class="linkedPath12" id="blinkedPath" hidden><div id="blinkedPathName"></div><div class="linkedActions12"><button id="bpathEdit" title="更改整条路径的节点、材质和参数">编辑路径</button><button id="bpathExtend" title="复用这些节点另建岩壁，不改原构件">沿线加岩壁</button><button id="bpathDetach" title="保留全部固体，解除整条路径的参数关联">解除</button></div></div>
 <button id="blandEdit" hidden title="用完整的地形参数和笔触重新生成这组固体">重新塑形</button>
 <div class="meter" id="bmeter"  hidden></div><div id="btrans"></div>
-<div class="rowb even" style="margin-top:11px"><button id="bconvert" title="将多个 Brush 绑定为一个实体，或转回世界 · Ctrl+T">转实体</button><button id="bdup">复制</button><button id="brot">旋转 90°</button><button id="bdelete">删除</button></div>
+<div class="rowb inspectorActions166"><button id="bconvert" title="将多个固体绑定为一个实体，或转回世界 · Ctrl+T">固体转实体</button><button id="bdup">复制并偏移</button><button id="brot">旋转 90°</button><button id="bdelete">删除</button></div>
 </div>
-<div class="rowb even" style="padding:8px 12px;border-bottom:1px solid var(--border)"><button id="bhollow">挖空</button><button id="bcsg" title="批量挖孔，最后选中的凸固体默认用作切刀">CSG 相减</button><button id="bsky">天空墙</button></div><div class="cardb matb">
+<div class="rowb even brushActions166" role="group" aria-label="固体挖空与布尔运算"><button id="bhollow">挖空</button><button id="bcsg" title="批量挖孔，最后选中的凸固体默认用作切刀">CSG 相减</button><button id="bsky">制作天空墙</button></div><div class="cardb matb">
 <div class="hd" style="margin:0"><button id="btxExpand" class="ghost" title="展开材质库，暂时收起对象属性" aria-pressed="false">材质库 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg></button><small id="btexnum"></small><button class="smallb" id="btxQuick" title="从图片制作纹理，可多选或拖入">图片制纹理</button><button class="smallb" id="bwad">导入 WAD</button></div>
 <input type="file" id="bwfile" accept=".wad" multiple><input id="bsearch" type="search" placeholder="搜索当前分类中的纹理"><div class="texture16 rowb"><select id="bsource16" aria-label="按来源筛选纹理"></select><button id="bprev16" aria-label="上一页">‹</button><span id="bpage16"></span><button id="bnext16" aria-label="下一页">›</button></div>
 <div class="rowb"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mint)" id="bmaterial"></span><span class="spc"></span><button id="buv" class="smallb">面 UV</button><button id="bextract" class="smallb" title="导出选中的纹理" data-ic="down">WAD</button></div>

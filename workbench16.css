@@ -11,6 +11,7 @@
 #bench .menu16 hr{border:none;background:var(--border);width:100%;height:1px;margin:4px 0}
 #bench .menu16 button{background:transparent;text-align:left;justify-content:flex-start;gap:8px;height:34px;font-size:13px;padding:7px 10px;border:0;color:inherit}
 #bench .menu16 button:hover,#bench .menu16 button:focus-visible{outline:0;color:var(--mint);background:color-mix(in srgb,var(--mint) 11%,var(--surf))}
+#bench .menu16 button:disabled{opacity:.44}
 #bench .menu16 [data-shortcut]::after{content:attr(data-shortcut);margin-left:auto;font-size:11px;color:var(--light)}
 #bench .menu16 #bbackup span{order:2;color:var(--light);margin-left:auto;font-size:11px}
 #bench .menu16 #bbackup .warn{color:var(--gold)}
@@ -84,6 +85,12 @@ html[data-theme] #bench .subb button.ghost[data-mode].active{
 #bench .subb #bpoint{min-width:54px}
 #bench .bar16 [aria-expanded=true]{outline:1px solid currentColor}
 #bench .matb{gap:6px}
+#bench .inspectorActions166{display:grid;grid-template-columns:1.25fr 1.25fr .9fr .62fr;gap:4px;margin-top:11px}
+#bench .inspectorActions166 button{min-width:0;padding-inline:2px;font-size:11.5px;white-space:nowrap}
+#bench .brushActions166{padding:8px 12px;border-bottom:1px solid var(--border)}
+#bench #bmaterialMenu16{flex:none;white-space:nowrap}
+#bench #bmaterialMenu16::after{content:"▾";font-size:9px;color:var(--light)}
+#bench .geometryTitle166{grid-column:1/-1;margin:6px 0 1px;padding:3px 1px;border-bottom:1px solid var(--border);font-size:12px;line-height:1.45;color:var(--light)}
 #bench #bsource16{min-width:0}
 #bench #bsearch{width:100%}
 #bench #bclass[data-kind=entity]{color:var(--mint)}

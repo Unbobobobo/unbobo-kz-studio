@@ -49,7 +49,7 @@ app.whenReady().then(async()=>{
  assert(await run("$('bundo').click();UKS.project()===initial"));
  assert.equal(await run("$('bredo').click();UKS.project()"),applied);
  assert(await run("$('bundo').click();UKS.project()===initial"));
- await run("let dd=[IO.ent()]; Build.fill(dd,[0,0,0,256,200,240]);UKS.importContent([{name:'rock.map',bytes:new TextEncoder().encode(IO.rawMap(dd))}],true);UKS.choose(0);$('bfocus').click();window.initial=UKS.project();$('bgeometry').click();[...$('bfields').querySelectorAll('button')].find(n=>n.textContent.includes('智能岩石化')).click();true");
+ await run("let dd=[IO.ent()]; Build.fill(dd,[0,0,0,256,200,240]);UKS.importContent([{name:'rock.map',bytes:new TextEncoder().encode(IO.rawMap(dd))}],true);UKS.choose(0);$('bfocus').click();window.initial=UKS.project();$('bmakeMenu16').click();$('brockify').click();true");
  await wait(200);await check('box');
  await snap('box');
  assert(await run("$('brockProtect').click();$('brockFlat').click();$('brockShuffle').click();$('brockSeed').value!=='1024'"));

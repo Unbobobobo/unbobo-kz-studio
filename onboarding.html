@@ -53,6 +53,9 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
 #hotkeysDialog .keysBody{padding:23px 26px 16px;overflow:auto;min-height:0}
 #hotkeysTitle{font-size:20px;margin:0 0 7px}
 #hotkeysDialog p{font-size:13px;color:var(--subtle);line-height:1.65}
+#hotkeysDialog .keyProfileRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:var(--heading);font-weight:600}
+#toolKeyProfile{width:auto;min-width:160px;max-width:100%;padding:6px 9px;color:var(--heading);background:var(--soft);border:1px solid var(--stroke);border-radius:6px;font-size:13px}
+#toolKeyProfileHint{margin:6px 0 12px}
 #toolKeyList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
 #toolKeyList button{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:11px 10px;font-size:14px}
 #toolKeyList kbd{display:grid;place-items:center;min-width:30px;height:26px;color:var(--heading);background:var(--soft);font:600 15px ui-monospace,Consolas,monospace;border:1px solid var(--stroke);border-bottom-width:2px;border-radius:6px}
@@ -175,9 +178,11 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
 <dialog class="uksDialog" id="hotkeysDialog" aria-labelledby="hotkeysTitle" aria-describedby="toolKeyHint">
  <div class="keysBody">
   <h2 id="hotkeysTitle">建模快捷键</h2>
-  <p id="toolKeyHint">先点要修改的工具，再按一个英文字母。按 Esc 取消当前改键。</p>
+  <label class="keyProfileRow" for="toolKeyProfile">键位方案<select id="toolKeyProfile" aria-describedby="toolKeyProfileHint"><option value="uks">UKS 默认</option><option value="jack">J.A.C.K.（常用键位）</option></select></label>
+  <p id="toolKeyProfileHint"></p>
+  <p id="toolKeyHint">点选下方工具，再按一个英文字母改键。按 Esc 取消当前改键。</p>
   <div id="toolKeyList" role="group" aria-labelledby="hotkeysTitle"></div>
-  <p>飞行时优先使用 WASD 和 Q、E。Shift + X 始终可以切割。<br>建模快捷键只保存在本机，切换地图或创作模式后仍可用。<br>Ctrl+3 定位 3D，Ctrl+E 居中三视图，[ 和 ] 改变步长，加 Shift 同步缩放。</p>
+  <p>Ctrl+3 定位 3D，Ctrl+E 居中三视图。[ 和 ] 调网格步长，加 Shift 同步缩放。键位保存在本机。</p>
   <div class="keyFeedback"><p id="toolKeyStatus" role="status"></p><button id="swapToolKey" hidden>交换按键</button></div>
  </div>
  <div class="actions"><button id="resetToolKeys">恢复默认</button><button id="cancelToolKeys">取消</button><button class="go" id="saveToolKeys">应用</button></div>

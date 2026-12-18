@@ -160,7 +160,7 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
      Preview13.immersive&&['Tab','Home','Escape'].includes(k)))return;
   if(e.repeat&&swallowRepeat.has(k)){halt(e);return}
   const modifier=e.ctrlKey||e.metaKey||e.altKey;
-  if(k==='KeyZ'&&!modifier){
+  if(k==='KeyZ'&&!modifier&&!(e.shiftKey&&UKSPrefs.prefs.keyProfile==='jack'&&canvas.id==='bperspective')){
    halt(e);swallowRepeat.add(k);
    if(!e.repeat){if(mode)stop();else begin('toggle')}return
   }
@@ -194,7 +194,7 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
 const Flight=window.uksBindFlight({
  canvas:v3,pane:panes[3],button:b('fly'),hint:panes[3].querySelector('.viewhint'),
  canMenu:()=>Quick14?.available(),onMenu:e=>guard(()=>Quick14.view(e)),
- available:()=>!Quick14?.opened&&!$('bench').hidden&&!Preview13?.playing&&!!ren&&!inspection&&!drag&&!boxDrag&&!orbit2&&!FaceDrag.dragging&&!surfaceTool?.dragging&&!directTool?.dragging,
+ available:()=>!Quick14?.opened&&!Workbench16.menuOpen&&!$('bench').hidden&&!Preview13?.playing&&!!ren&&!inspection&&!drag&&!boxDrag&&!orbit2&&!FaceDrag.dragging&&!surfaceTool?.dragging&&!directTool?.dragging,
  getPose:()=>pose,setPose:p=>{pose=p},render,
  cancelDrag:()=>{directTool?.navigate();surfaceTool?.navigate();cancelBox();orbit2=null}
 });

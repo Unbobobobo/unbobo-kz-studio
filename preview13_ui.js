@@ -290,8 +290,8 @@ Preview13=(()=>{
   const k=keyCode(e);
   if(!e.repeat)releasedInEditor.delete(k);
   else if(releasedInEditor.has(k)){stopEvent(e);return}
+  if(Quick14?.opened||Workbench16.menuOpen)return;
   if(k==='F5')e.preventDefault();
-  if(Quick14?.opened)return;
   if(sim){
    stopEvent(e);if(e.repeat||e.isComposing)return;
    if(k==='Escape'||k==='F5'){exit();return}

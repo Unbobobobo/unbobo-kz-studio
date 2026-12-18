@@ -2,14 +2,22 @@
 // another tool, a document load, undo or redo makes the old transform stale.
 const Repeat112=(()=>{
  'use strict';
- const shortcut='Ctrl+Shift+D',help='先移动、旋转或复制。复制后调整副本位置，可按相同步距连续复制。';
- const button=wbtn('',run,'smallb'),label=el('span'),key=el('small',shortcut);
- button.id='brepeat112';button.hidden=true;button.setAttribute('aria-keyshortcuts','Control+Shift+D');
+ const shortcut=()=>jackKeys166()?'':'Ctrl+Shift+D',help='先移动、旋转或复制。复制后调整副本位置，可按相同步距连续复制。';
+ const button=wbtn('',run,'smallb'),label=el('span'),key=el('small');
+ button.id='brepeat112';button.hidden=true;
  button.style.cssText='width:100%;min-width:0;margin-top:6px;justify-content:space-between';
  label.style.cssText='text-overflow:ellipsis;overflow:hidden;white-space:nowrap';
  key.style.cssText='flex:none;color:var(--light);font-size:10px';
  button.append(label,key);b('dup').parentElement.after(button);
- b('dup').title='复制并偏移一格 · Ctrl+D　调整副本位置后，按 '+shortcut+' 沿相同步距继续复制';
+ function keyHints(){
+  key.textContent=shortcut();
+  key.hidden=!shortcut();
+  if(shortcut())button.setAttribute('aria-keyshortcuts','Control+Shift+D');
+  else button.removeAttribute('aria-keyshortcuts');
+  b('dup').title=jackKeys166()?'复制并偏移一格，移动副本后可点“再次复制”':'复制并偏移一格 · Ctrl+D　调整副本位置后，按 '+shortcut()+' 沿相同步距继续复制'
+ }
+ keyHints();
+ window.addEventListener('uks-hotkeys-change',()=>{keyHints();inspect()});
  let last=null;
  const current=()=>last?.revision===revision?last:null;
  const zero=d=>d.every(v=>v===0);
@@ -29,10 +37,10 @@ const Repeat112=(()=>{
   button.hidden=!!unavailable();
   if(button.hidden)return;
   label.textContent='再次'+describe(last.op);
-  button.title=label.textContent+' · '+shortcut+(last.op.origin?'　旋转中心 '+last.op.origin.map(round).join(', '):'');
+  button.title=label.textContent+(shortcut()?' · '+shortcut():'')+(last.op.origin?'　旋转中心 '+last.op.origin.map(round).join(', '):'');
  }
  function command(){
-  const reason=unavailable(),item=cmd10('重复上次操作',reason||'对当前选区再次'+describe(last.op),run,shortcut);
+  const reason=unavailable(),item=cmd10('重复上次操作',reason||'对当前选区再次'+describe(last.op),run,shortcut());
   item.id='brepeatCommand112';item.disabled=!!reason;
   return item
  }
@@ -57,7 +65,7 @@ const Repeat112=(()=>{
   const notice='已'+describe(op)+'。',oldLock=Advanced.uvLock;
   try{
    Advanced.uvLock=op.lock;
-   if(op.kind==='copy')copyLinked(op.delta,notice+' 按 '+shortcut+' 继续复制。');
+   if(op.kind==='copy')copyLinked(op.delta,notice+(shortcut()?' 按 '+shortcut()+' 继续复制。':' 点“再次复制”保持同一步距。'));
    else if(op.kind==='move')edit(()=>B.move(list,op.delta),notice);
    else if(op.kind==='quarter')edit(()=>B.rotate(list,op.view),notice);
    else{
@@ -68,7 +76,7 @@ const Repeat112=(()=>{
   MacroUI14.transform(list,op);
   last={revision,op:saved,ids:saved.kind==='copy'?new Set(selIds):null};
   inspect();
-  if(saved.kind==='copy'&&op.kind==='move')msg(unavailable()||notice+' '+shortcut+' 继续'+describe(saved)+'。')
+  if(saved.kind==='copy'&&op.kind==='move')msg(unavailable()||notice+' '+(shortcut()?shortcut():'点“再次复制”')+' 继续'+describe(saved)+'。')
  }
  function run(){
   if(inspection)bad('请先退出署名预览。');
