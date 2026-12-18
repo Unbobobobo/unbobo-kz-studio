@@ -138,7 +138,7 @@ const MacroUI14=(()=>{
   function syncBank(select=''){
    selectedName=select;
    bank.replaceChildren(new Option('本次草稿',''));
-   for(const e of library||[])bank.add(new Option(e.name,e.name));
+   for(const e of library||[])bank.add(UKSI18N.protect(new Option(e.name,e.name)));
    bank.value=select;del.disabled=!select||!library;save.disabled=!library||!steps.length;bank.disabled=!library
   }
   function selectEntry(){
@@ -149,16 +149,16 @@ const MacroUI14=(()=>{
   bank.onchange=selectEntry;
   function modify(rows){
    const data=M.read(rows);
-   if(selectedName&&draft.length&&draft!==steps&&JSON.stringify(draft)!==JSON.stringify(steps)&&!confirm('用此动作替换本次草稿？已保存的动作不会改变。'))return;
+   if(selectedName&&draft.length&&draft!==steps&&JSON.stringify(draft)!==JSON.stringify(steps)&&!confirm(UKSI18N.translate('用此动作替换本次草稿？已保存的动作不会改变。')))return;
    reset();draft=steps=data;draftName=name.value;syncBank();notify('');show()
   }
   function clearSteps(){
-   if(steps.length&&!confirm('清空本次草稿？不会删除已保存的动作。'))return;
+   if(steps.length&&!confirm(UKSI18N.translate('清空本次草稿？不会删除已保存的动作。')))return;
    reset();draft=steps=[];draftName=name.value='';syncBank();notify('');show()
   }
   function record(){
    if(selectedName){
-    if(draft.length&&JSON.stringify(draft)!==JSON.stringify(steps)&&!confirm('从所选动作继续录制并替换本次草稿？'))return;
+    if(draft.length&&JSON.stringify(draft)!==JSON.stringify(steps)&&!confirm(UKSI18N.translate('从所选动作继续录制并替换本次草稿？')))return;
     reset();draft=steps.slice()
    }
    draftName=name.value;tip='';active=true;status();modal.close();
@@ -166,12 +166,12 @@ const MacroUI14=(()=>{
   }
   async function saveCurrent(){
    const a=M.entry({name:name.value,steps}),index=library.findIndex(e=>e.name===a.name);
-   if(index!==-1&&!confirm('替换本机已有动作「'+a.name+'」？'))return;
+   if(index!==-1&&!confirm(UKSI18N.message('替换本机已有动作「{0}」？',a.name)))return;
    const next=library.slice();if(index===-1)next.push(a);else next[index]=a;
    await doWrite(next,()=>{syncBank(a.name);selectEntry();notify('已保存到本机，可跨工程使用。')})
   }
   async function deleteCurrent(){
-   if(!selectedName||!confirm('从本机动作库删除「'+selectedName+'」？'))return;
+   if(!selectedName||!confirm(UKSI18N.message('从本机动作库删除「{0}」？',selectedName)))return;
    await doWrite(library.filter(e=>e.name!==selectedName),()=>{syncBank();selectEntry();notify('已删除。')})
   }
   async function doWrite(next,after){
@@ -185,7 +185,7 @@ const MacroUI14=(()=>{
    if(!connected())return;
    if(data?.format!=='uks-actions'||data.version!==1)bad('请导入 UKS 导出的 .uks-actions.json 文件。');
    const a=M.entry(data);
-   if(draft.length&&!confirm('导入动作会替换本次草稿，继续吗？'))return;
+   if(draft.length&&!confirm(UKSI18N.translate('导入动作会替换本次草稿，继续吗？')))return;
    reset();draftName=name.value=a.name;draft=steps=a.steps;syncBank();show();notify('已导入草稿，确认后可保存到动作库。')
   }
   function compare(){view.update(old.checked||!plan?original:shown)}

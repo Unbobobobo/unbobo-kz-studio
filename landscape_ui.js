@@ -216,7 +216,7 @@ const LandUI=(()=>{
     d.variants=variants;d.spec=variants[keys[0]].spec;d.opts={...variants[keys[0]].opts,side:'both'}
    }
    previewDraft(d);
-   b('prompt').value=LT.describe(d.spec,d.opts);b('prompt').setSelectionRange(0,0);b('prompt').scrollLeft=0;
+   UKSI18N.example(b('prompt'),LT.describe(d.spec,d.opts),UKSCommands.describe);b('prompt').setSelectionRange(0,0);b('prompt').scrollLeft=0;
    pending.workshopText=b('prompt').value;
    if(d.spec.edits&&Object.keys(d.spec.edits).length||d.replace||d.spec.sideMat||d.texture!==texture())
     b('prompt').title='底栏文字只描述基础造型。要保留手绘点、贴图与替换目标，请使用“调整地形”。'
@@ -242,8 +242,8 @@ const LandUI=(()=>{
   for(const n of [width,depth,height,step,amp,seed,air,gap])n.oninput=update;
   for(const n of [top,beneath,dir,side])n.onchange=update;
   brush.onchange=redraw;radius.oninput=redraw;
-  const key=e=>{if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())&&e.target.tagName!=='INPUT'){
-   e.preventDefault();e.stopPropagation();guard(()=>travel(e.key.toLowerCase()==='z'&&!e.shiftKey))
+  const key=e=>{if((e.ctrlKey||e.metaKey)&&['z','y'].includes(UKSPrefs.shortcut(e))&&e.target.tagName!=='INPUT'){
+   e.preventDefault();e.stopPropagation();guard(()=>travel(UKSPrefs.shortcut(e)==='z'&&!e.shiftKey))
   }};
   modal.addEventListener('keydown',key);
   modal.addEventListener('close',()=>{modal.removeEventListener('keydown',key);modal.classList.remove('landDialog');view.dispose()},{once:true});

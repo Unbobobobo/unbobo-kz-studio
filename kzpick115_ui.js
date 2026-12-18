@@ -94,7 +94,7 @@ const KZPick115=(()=>{
   // Other edit actions must not move or delete the selected return brush.
   document.addEventListener('keydown',e=>{
    if(!D.active()||e.isComposing||document.querySelector('dialog[open]'))return;
-   const k=e.key.toLowerCase();
+   const k=UKSPrefs.shortcut(e);
    if(k==='escape'){
     e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)guard(()=>done());return
    }

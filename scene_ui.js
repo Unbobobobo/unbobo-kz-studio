@@ -154,7 +154,7 @@ function entityList(){
   for(const [ei,e] of doc.entries()){
    const k=e.kv,v=filter.value;
    if(!ei||v==='brush'&&!e.solids.length||v==='point'&&e.solids.length||v==='linked'&&!k.target&&!k.targetname||v==='lost'&&(!k.target||byName.has(k.target)||/^counter_/.test(k.target)))continue;
-   if(!term||(ei+' '+labelType(k.classname)+' '+JSON.stringify(k)).toLowerCase().includes(term))hits.push([ei,e]);
+   if(!term||UKSI18N.matches(term,labelType(k.classname))||(ei+' '+JSON.stringify(k)).toLowerCase().includes(term))hits.push([ei,e]);
   }
   list.replaceChildren();summary.textContent=hits.length+' 项'+(hits.length>250?' · 先列 250 项，请搜索缩小范围':'');
   for(const [ei,e] of hits.slice(0,250)){
@@ -164,7 +164,10 @@ function entityList(){
     const chosen=matches.filter(i=>!hiddenItems.has(i.id));if(!chosen.length){summary.textContent='目标在隐藏组里，请先显示该组。';return}
     b('modal').close();cleanPlan();isolated=null;selIds=chosen.map(i=>i.id);fi=-1;inspect();b('focus').click();if(kind===3)b('props').click()
    };
-   const txt=el('div',null,'grow10');txt.append(el('strong','#'+ei+'　'+labelType(k.classname)),el('small',(k.targetname||'未命名')+(k.target?'　→　'+k.target:'')));
+   const txt=el('div',null,'grow10'),ref=el('small');
+   ref.append(k.targetname?UKSI18N.protect(el('span',k.targetname)):'未命名');
+   if(k.target)ref.append('　→　',UKSI18N.protect(el('span',k.target)));
+   const label=el('strong','#'+ei+'　'+labelType(k.classname));if(explicitFGD.has(k.classname)&&!typeNames[k.classname])UKSI18N.protect(label);txt.append(label,ref);
    list.append(row10(txt,...(k.targetname?[wbtn('来源',()=>find(2),'ghost')]:[]),...(k.target?[wbtn('目标',()=>find(1),'ghost')]:[]),wbtn('定位',()=>find(0)),wbtn('属性',()=>find(3))))
   }
  }
@@ -212,17 +215,17 @@ function getCamera(){
  return {eye:S.add(center,[r*Math.cos(p)*Math.cos(a),r*Math.cos(p)*Math.sin(a),r*Math.sin(p)]),target:center.slice()}
 }
 function cameraMenu(){
- const [nl,name]=field('视角名称','相机 '+(sceneMeta.cameras.length+1),'text');name.maxLength=60;
+ const [nl,name]=field('视角名称','','text');name.maxLength=60;UKSI18N.example(name,'相机 '+(sceneMeta.cameras.length+1));
  const list=el('div',null,'uklist');
  const sync=()=>{
   list.replaceChildren();
   for(let [i,c] of sceneMeta.cameras.entries()){
    const use=wbtn('切换',()=>{const d=vec.sub(c.eye,c.target),r=Math.hypot(...d);if(r<.01)bad('该相机没有有效的朝向。');
     pose={center:c.target.slice(),dist:r,angle:Math.atan2(d[1],d[0]),pitch:Math.asin(ct(d[2]/r,-1,1))};inspection=null;b('modal').close();world3()});
-   list.append(row10(el('span',String(c.name||'相机 '+(i+1)),'grow10'),use,wbtn('更新',()=>{sceneSet({cameras:sceneMeta.cameras.map((t,k)=>k===i?{...c,...getCamera()}:t)},'已更新相机。');sync()}),wbtn('删除',()=>{sceneSet({cameras:sceneMeta.cameras.filter(t=>t!==c)},'已删除相机。');sync()},'ghost')))
+   list.append(row10(c.name?UKSI18N.protect(el('span',c.name,'grow10')):el('span','相机 '+(i+1),'grow10'),use,wbtn('更新',()=>{sceneSet({cameras:sceneMeta.cameras.map((t,k)=>k===i?{...c,...getCamera()}:t)},'已更新相机。');sync()}),wbtn('删除',()=>{sceneSet({cameras:sceneMeta.cameras.filter(t=>t!==c)},'已删除相机。');sync()},'ghost')))
   }
  };
- const add=wbtn('保存当前视角',()=>{if(inspection)bad('请先退出署名视角。');sceneSet({cameras:[...sceneMeta.cameras.map(c=>({...c,active:false})),{name:name.value.trim()||'自定相机',...getCamera(),active:true}]},'已保存当前视角。');sync();name.value='相机 '+(sceneMeta.cameras.length+1)},'primary');
+ const add=wbtn('保存当前视角',()=>{if(inspection)bad('请先退出署名视角。');sceneSet({cameras:[...sceneMeta.cameras.map(c=>({...c,active:false})),{name:name.value.trim()||UKSI18N.translate('自定相机'),...getCamera(),active:true}]},'已保存当前视角。');sync();UKSI18N.example(name,'相机 '+(sceneMeta.cameras.length+1))},'primary');
  sync();
  const axis=options10([[0,'XY 俯视'],[1,'XZ 正视'],[2,'YZ 侧视']],active),pick=el('input');pick.type='file';pick.accept='image/png,image/jpeg,image/webp,image/bmp';
  const [wl,width]=field('图宽 / u',1024),[xl,x]=field('中心横坐标',0),[yl,y]=field('中心纵坐标',0),[ol,opacity]=field('不透明度 %',35);

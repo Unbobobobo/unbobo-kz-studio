@@ -18,14 +18,21 @@ const UKSPrefs = (() => {
   const prefs={
     ...(validKeys(saved?.toolKeys)?{toolKeys:saved.toolKeys}:{}),
     keyProfile: saved?.keyProfile==='jack'?'jack':'uks',
+    language: ['zh-CN','en','ru'].includes(saved?.language)?saved.language:'zh-CN',
     theme: ['light','dark','system',...colorSkins].includes(saved?.theme)?saved.theme:'system',
     skipWelcome: saved?.skipWelcome===true,
     kzEnhanced: saved?.kzEnhanced!==false,
     lookSensitivity: control(saved?.lookSensitivity,25,300,5,flightDefaults.lookSensitivity),
     flightSpeed: control(saved?.flightSpeed,60,1920,30,flightDefaults.flightSpeed)
   };
+  // Russian layouts emit Cyrillic e.key values for the same physical keys.
+  // Use code for those shortcuts only. Never rewrite text or composition events.
+  function shortcut(e){
+    if(!e.isComposing&&/^[а-яё]$/i.test(e.key)&&/^Key[A-Z]$/.test(e.code||''))return e.code.slice(3).toLowerCase();
+    return e.key.toLowerCase()
+  }
   function toolKey(e){
-    const k=e.key.toLowerCase();
+    const k=shortcut(e);
     // Modifier combinations (including the fixed Shift+X alias) keep their own meaning.
     if(!prefs.toolKeys||e.ctrlKey||e.metaKey||e.altKey||(e.shiftKey&&k==='x')||k.length!==1)return k;
     const index=prefs.toolKeys.indexOf(k);
@@ -51,5 +58,5 @@ const UKSPrefs = (() => {
   }
   paint();
   media.addEventListener('change',()=>{if(prefs.theme==='system')paint()});
-  return {prefs,paint,key,desktop,flightDefaults,toolNames,defaultKeys,reservedKeys,toolKey,keyLabel};
+  return {prefs,paint,key,desktop,flightDefaults,toolNames,defaultKeys,reservedKeys,shortcut,toolKey,keyLabel};
 })();

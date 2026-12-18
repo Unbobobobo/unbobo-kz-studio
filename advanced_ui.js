@@ -27,7 +27,7 @@ const SolidUI=(()=>{
    const [lab,side]=select('切割后保留',[['both','两侧都保留'],['left','沿画线方向的左侧'],['right','沿画线方向的右侧']],'badvSide');
    side.value=keep;
    popup('批量切割','先多选 Brush，沿任意三视图拖线。切割平面会沿画线方向延伸，未穿过的物体保持不变。按住 Shift 松开鼠标临时留左，Alt 临时留右。',confirmButton('进入切割',()=>{
-     keep=side.value;setMode2('cut');msg('已进入批量切割 · '+side.selectedOptions[0].textContent+'。从起点向终点拖线。')
+     keep=side.value;setMode2('cut');msg('已进入批量切割 · '+UKSI18N.source(side.selectedOptions[0])+'。从起点向终点拖线。')
    }),[lab])
  }
  function cut(ax,a,end,event={}){
@@ -62,7 +62,7 @@ const SolidUI=(()=>{
      if(op.value==='rotate')Repeat112.angle(+ax.value,val.valueAsNumber,pivot.value==='mid'?null:origin,lock.checked);
      else{
        const M=A.matrix(op.value,+ax.value,op.value==='mirror'?0:val.valueAsNumber,+along.value);
-       edit(()=>A.affine(a,M,origin,lock.checked),'已应用'+op.selectedOptions[0].textContent+'。')
+       edit(()=>A.affine(a,M,origin,lock.checked),'已应用'+UKSI18N.source(op.selectedOptions[0])+'。')
      }
      A.uvLock=lock.checked
    }),[wrap])
@@ -177,7 +177,7 @@ const SolidUI=(()=>{
      if((mode==='paste'||mode==='wrap')&&withTex.checked&&clipboard&&!material(clipboard.tex))bad('本工程缺少来源纹理，请导入对应 WAD。');
      const result=A.textures(dest,accepts,{mode,x:x.valueAsNumber,y:y.valueAsNumber,from:from.value,to:to.value,clip:clipboard,withTexture:withTex.checked,keepScale:ratio.checked},material);
      if(!result.count)bad('没有需要修改的面，请检查范围和参数。');
-     if((mode==='null'||mode==='replace'&&global.checked)&&!confirm('将修改 '+result.jobs.length+' 块物体上的 '+result.count+' 个面。确认应用？'))return;
+     if((mode==='null'||mode==='replace'&&global.checked)&&!confirm(UKSI18N.message('将修改 {0} 块物体上的 {1} 个面。确认应用？',result.jobs.length,result.count)))return;
      edit(()=>{for(const {it,rows} of result.jobs)B.change(it,rows)},'已更新 '+result.jobs.length+' 块物体的 '+result.count+' 个面。');A.uvLock=lock.checked
     }]
    ],[wrap])

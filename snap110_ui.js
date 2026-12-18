@@ -63,7 +63,7 @@ const Snap110UI=(()=>{
   const {kind,pos,it}=mark.match;
   if(it&&!visibleItem(it))return;
   const [x,y]=xy(v,pos);if(x<0||y<0||x>v.w||y>v.h)return;
-  const text=title[kind]||'吸附',light=uksLightCanvas();
+  const text=UKSI18N.translate(title[kind]||'吸附'),light=uksLightCanvas();
   ctx.save();ctx.font='600 12px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
   ctx.setLineDash([]);ctx.lineJoin='round';
   ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+7,y);ctx.lineTo(x,y+7);ctx.lineTo(x-7,y);ctx.closePath();

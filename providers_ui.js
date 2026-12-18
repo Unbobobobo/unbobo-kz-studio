@@ -72,7 +72,7 @@ const AISettings=(()=>{
  function probe(role){
   if(!host||testing||!ready(role)||ui[role].probe.disabled)return;
   const isPlan=role==='plan',saved=state[role],rev=state.revision,id=++trialID;
-  const sample=isPlan?'向右生成 4 级台阶，每级升高 16，宽 96。':'青灰色砖墙，浅灰勾缝，无缝平铺。';
+  const sample=UKSI18N.translate(isPlan?'向右生成 4 级台阶，每级升高 16，宽 96。':'青灰色砖墙，浅灰勾缝，无缝平铺。');
   $('apiTryTitle').textContent=isPlan?'测试建造规划':'测试纹理生成';
   $('apiTryTarget').textContent=name(role)+' · '+saved.model;
   $('apiTryPrompt').textContent=sample;

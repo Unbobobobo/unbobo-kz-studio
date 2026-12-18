@@ -77,7 +77,16 @@ const refs=[
  ['Jiangwei Chong · Half-Life Physics Reference 第 6 章 Strafing','https://jwchong.com/hl/strafing.html'],
  ['ReGameDLL_CS · PM_AirAccelerate 空中加速实现','https://github.com/rehlds/ReGameDLL_CS/blob/master/regamedll/pm_shared/pm_shared.cpp#L1268-L1302']
 ];
-const toText=()=>['Unbobo KZ Studio V{{UKS_VERSION}} · CS 1.6 KZ 制图速查　｜　单位 u','物理条件与制作建议须区分。数据按 2026-12-14 核对。',...groups.map(([n,rows])=>'\n【'+n+'】\n'+rows.map(([k,v])=>k+'\n'+v).join('\n\n')),'\n'+airRecord(),'\n【资料】\n'+refs.map(([name,url],j)=>'['+(j+1)+'] '+name+'\n'+url).join('\n')].join('\n').replace(/\n/g,'\r\n');
+function toText(){
+ const t=UKSI18N.translate;
+ const section=n=>UKSI18N.locale==='zh-CN'?'【'+n+'】':'['+t(n)+']';
+ return [t('Unbobo KZ Studio V{{UKS_VERSION}} · CS 1.6 KZ 制图速查　｜　单位 u'),
+  t('物理条件与制作建议须区分。数据按 2026-12-14 核对。'),
+  ...groups.map(([n,rows])=>'\n'+section(n)+'\n'+rows.map(([k,v])=>t(k)+'\n'+t(v)).join('\n\n')),
+  '\n'+airRecord().split('\n').map(t).join('\n'),
+  '\n'+t('【资料】')+'\n'+refs.map(([name,url],j)=>'['+(j+1)+'] '+t(name)+'\n'+url).join('\n')
+ ].join('\n').replace(/\n/g,'\r\n')
+}
 let tab=0;
 function selectedHint(){
  const a=selected();if(a.length===1&&fi>=0&&a[0].g.fs[fi]){
@@ -100,7 +109,7 @@ function drawRef(){
  [...groups.map(t=>t[0]),'资料来源'].forEach((t,i)=>{let n=el('button',t,!search&&tab===i?'active':'ghost');n.onclick=()=>{b('guideSearch').value='';tab=i;drawRef()};tabs.append(n)});
  let tip=el('div',selectedHint());tip.id='bguideSel';tip.style.marginTop='10px';root.append(tip);
  let hits=0;
- for(let [j,[title,rows]] of groups.entries()){if(!search&&tab!==j)continue;let found=rows.filter(r=>!search||(title+r.join(' ')).toLowerCase().includes(search));if(!found.length)continue;
+ for(let [j,[title,rows]] of groups.entries()){if(!search&&tab!==j)continue;let found=rows.filter(r=>!search||UKSI18N.matches(search,title,...r));if(!found.length)continue;
  root.append(el('h3',title));if(j===2)root.append(calc());if(j===5)root.append(airCalc());for(let [key,t] of found){let row=el('div',null,'gRow');row.append(el('b',key),el('span',t));root.append(row);hits++}}
  if(tab===groups.length&&!search){root.append(el('h3','资料来源 · 2026-12-14 核对'),el('p','物理数据以经典 CS 1.6 条件为基准。标有建议的尺寸为 UKS 试做值，具体难度需在目标服务器实测。链接需联网打开。'));
  refs.forEach(([name,url],i)=>{let p=el('p'),a=el('a','['+(i+1)+']　'+name);a.href=url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);root.append(p)})}
@@ -108,6 +117,6 @@ function drawRef(){
  root.scrollTop=0
 }
 listen('refOpen',()=>{b('guideSearch').value='';drawRef();b('refGuide').showModal()});listen('guideClear',()=>{b('guideSearch').value='';drawRef()});b('guideSearch').oninput=drawRef;
-listen('guideTxt',()=>saveBlob('UKS-KZ-速查.txt',new Blob(['\ufeff',toText()],{type:'text/plain;charset=utf-8'})));
+listen('guideTxt',()=>saveBlob(UKSI18N.translate('UKS-KZ-速查.txt'),new Blob(['\ufeff',toText()],{type:'text/plain;charset=utf-8'})));
 return {groups,toText}
 })();

@@ -70,7 +70,7 @@ const Cut107=(()=>{
  }
  function key(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return false;
-  const k=UKSPrefs.toolKey(e),jack=e.shiftKey&&e.key.toLowerCase()==='x';
+  const k=UKSPrefs.toolKey(e),jack=e.shiftKey&&UKSPrefs.shortcut(e)==='x';
   if(jack||k==='c'&&saved){
    e.preventDefault();
    if(!e.repeat){if(saved)change(order[(order.indexOf(saved.side)+1)%3]);else setMode2('cut')}

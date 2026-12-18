@@ -222,7 +222,7 @@ function createPath114(D){
  function update(){hover=null;syncPoints();validate()}
  function enter(){
   if(panel.hidden){
-   oldPlaceholder=b('prompt').placeholder;oldPromptTitle=b('prompt').title;
+   oldPlaceholder=UKSI18N.originalAttribute(b('prompt'),'placeholder')||'';oldPromptTitle=UKSI18N.originalAttribute(b('prompt'),'title')||'';
    wasExpanded=inspector.classList.contains('txExpanded');if(wasExpanded)b('txExpand').click();
    inspector.classList.add('pathEditing');panel.hidden=false;inspector.scrollTop=0;configure()
   }
@@ -437,7 +437,7 @@ function createPath114(D){
   const prior=stroke.prior;stroke=null;remember(prior);display()
  }
  function key(e){
-  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  const k=UKSPrefs.shortcut(e),mod=e.ctrlKey||e.metaKey;
   if(mod||e.altKey)return false;
   if(!['enter','backspace','delete'].includes(k))return false;
   e.preventDefault();if(!e.repeat){if(k==='enter')commit();else adjust(k==='backspace'?undoPoint:()=>drop(current))}

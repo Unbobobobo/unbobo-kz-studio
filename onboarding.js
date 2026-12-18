@@ -22,6 +22,17 @@
     });
     return saving;
   }
+  const languages=[$('settingsLanguage'),$('welcomeLanguage')];
+  for(const control of languages){
+    control.value=prefs.language;
+    control.onchange=()=>{
+      UKSI18N.set(control.value);
+      persist();
+    };
+  }
+  window.addEventListener('uks-language-change',()=>{
+    for(const control of languages)control.value=prefs.language;
+  });
   const kzSwitch=$('kzEnhanced');
   function renderKZ(){
     kzSwitch.checked=prefs.kzEnhanced;
@@ -111,12 +122,12 @@
     if(editing<0||e.isComposing||['Tab','Enter',' '].includes(e.key))return;
     if(e.key==='Escape'){e.preventDefault();endKeyEdit('已取消本次改键。');return}
     if(e.repeat||['Control','Alt','Shift','Meta','CapsLock'].includes(e.key))return;
-    if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!/^[a-z]$/i.test(e.key)){
+    if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!/^[a-z]$/i.test(UKSPrefs.shortcut(e))){
       showKeys('请单独按一个英文字母键，不要使用组合键。');
       return;
     }
     e.preventDefault();
-    const k=e.key.toLowerCase(),label=k.toUpperCase(),other=draft.indexOf(k);
+    const k=UKSPrefs.shortcut(e),label=k.toUpperCase(),other=draft.indexOf(k);
     if(Object.hasOwn(reservedKeys,k)){
       showKeys(label+' 已保留给“'+reservedKeys[k]+'”，请换一个键。');
     }else if(other>=0&&other!==editing){
@@ -168,7 +179,7 @@
     saveHint.textContent=lastError||'选择后立即生效，自动保存。';
     settings.showModal();
     settings.querySelector('.settingsBody').scrollTop=0;
-    radios.find(r=>r.checked)?.focus({preventScroll:true});
+    $('settingsLanguage').focus({preventScroll:true});
   };
   $('settingsAbout').onclick=()=>{settings.close();showIntro()};
   $('settingsClose').onclick=()=>settings.close();

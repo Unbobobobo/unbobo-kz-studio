@@ -1,4 +1,4 @@
-# Unbobo KZ Studio V1.67 桌面版源码
+# Unbobo KZ Studio V1.68 桌面版源码
 
 ## Windows x64 自用开发版
 
@@ -14,10 +14,20 @@
 
 · Windows 成品用 Wails v2.12.0 和系统 WebView2 Runtime。桌面窗口从内部资源服务读取页面，并在同一进程里调用现有 Go 功能。
 · webview167.go 映射既有本机接口，限制虚拟地址和请求范围。文件和资源接口分别处理授权、读取和写入。webview167_ui.js 提供编辑器调用的原生桥接。大文件使用分片，保存前复核原工程及临时文件。
-· 桌面标题和界面版本沿用 desktop/package.json。appVersion 更新为 1.67，schemaVersion 仍为 2。开发版如果保留 V1.66 的设置文件，可继续读取 KZ 模式、皮肤和键位。资源目录可在对应版本重新关联。
+· 桌面标题和界面版本沿用 desktop/package.json。appVersion 更新为 1.68，schemaVersion 仍为 2。开发版如果保留 V1.66 或 V1.67 的设置文件，可继续读取 KZ 模式、皮肤和键位。资源目录可在对应版本重新关联。
 · Windows 启动需要微软官方 WebView2 Evergreen Runtime。安装参考 [微软下载说明](https://developer.microsoft.com/microsoft-edge/webview2/#download)。V1.66 可从此前归档取回。
 
-## 验证 V1.67
+## 内置语言
+
+首次启动默认 zh-CN。欢迎页和设置页共用一份 language 偏好，允许 zh-CN、en 和 ru。旧设置不含此字段时正常加载。语言切换不替换应用窗口，不重置编辑器，不调用网络。
+
+- i18n-*.json 每项依次为简体中文原文、英语、俄语。保留所有 {0}、{1} 参数，顺序可按语法调整。locale.cjs 在构建时检查重复项、参数和编码，make.js 将词库嵌入程序。更新版本时只改 desktop/package.json 的版本号。
+- i18n.js 负责文本、说明属性、示例和动态节点。新控件优先使用完整消息。参数中有用户内容时用 UKSI18N.message 传原值，纯数据节点用 UKSI18N.protect 或 translate="no"。逻辑判断使用 value、数据属性或原文，避免依赖当前显示语言。
+- commands168.js 只为本地解析适配常用英文、俄文指令。向 API 发送用户文字时保留原输入。i18n.css 负责长标签和窄窗口。language.go 使用 i18n-native.json 为宿主窗口提供标题及说明。
+- node i18n.test.js 检查词库、消息参数、内置示例、几何结果和数据保护，已纳入 node testall.js。另有可选界面回归 qa09/language168.cjs，先运行 node make.js，再用本地 Electron 测试环境运行该脚本。该环境仅用于自动化检查，Windows 成品使用 WebView2。
+- 在 Windows 上还需实测不同显示缩放和输入法、文件窗口和路径、重启后的语言、真实编译及游戏试跳。切换语言前后，未保存工程应保持一致，撤销仍可用。
+
+## 验证 V1.68
 
 先运行 node make.js。离线编辑器逻辑由 node testall.js 验证。之后运行 go test -tags webview,desktop,production . 检查本机服务。在 macOS 上执行带 Wails 的测试需要 Xcode Command Line Tools。使用 CGO_ENABLED=1，并将 -framework UniformTypeIdentifiers 加到 CGO_LDFLAGS。Windows 的生产构建本身使用 CGO_ENABLED=0。WebView2 原生输入和 CS 1.6 游戏内回归需要 Windows 真机。
 

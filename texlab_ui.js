@@ -255,7 +255,7 @@ const TextureLabUI=(()=>{
  }
  function clear(){
   cancel(false);clearTimeout(timer);family=false;reference=refPixels=null;purge();
-  x('Prefix').value='UKS';x('Prompt').value=x('Prompt').defaultValue;x('Engine').value='local';x('Seed').value=31;
+  x('Prefix').value='UKS';UKSI18N.example(x('Prompt'),x('Prompt').defaultValue);x('Engine').value='local';x('Seed').value=31;
   x('RefThumb').getContext('2d').clearRect(0,0,64,64);x('Samples').replaceChildren();x('Repeat').checked=true;
   for(const [i,c] of [...x('Roles').querySelectorAll('input')].entries())c.checked=i<3;
   if(b('inspector').classList.contains('txExpanded'))x('Expand').click();
@@ -277,11 +277,11 @@ const TextureLabUI=(()=>{
   const label=/^[a-z0-9][a-z0-9_]{0,9}$/.test(filePrefix)?filePrefix:'uks';
   let data=bytes,filename=label+'_textures.wad';
   if(grouped){
-   const files={},index=['\ufeffUKS 纹理索引','纹理名\t分类\t尺寸\t文件'];
+   const files={},index=['\ufeff'+UKSI18N.translate('UKS 纹理索引'),UKSI18N.translate('纹理名\t分类\t尺寸\t文件')];
    for(const [id,title] of Object.entries(labels)){
     const subset=selected.filter(r=>r.category===id);if(!subset.length)continue;
     const path=label+'_'+id+'.wad';files[path]=validated(subset).bytes;
-    for(const r of subset)index.push([r.name,title,r.texture.w+' × '+r.texture.h,path].join('\t'))
+    for(const r of subset)index.push([r.name,UKSI18N.translate(title),r.texture.w+' × '+r.texture.h,path].join('\t'))
    }
    files['index.txt']=index.join('\r\n')+'\r\n';data=S.zip(files);filename=label+'_materials.zip'
   }
@@ -320,8 +320,9 @@ const TextureLabUI=(()=>{
    setReference(img);finish(id,'参考图已在本机裁切。')
   }catch(e){finish(id,'',e.message)}
  }
+ const localStyle=()=>UKSCommands.texture(UKSI18N.exampleSource(x('Prompt')).trim());
  function palette(){
-  const colors=F.palette(x('Prompt').value,refPixels);
+  const colors=F.palette(localStyle(),refPixels);
   x('Palette').replaceChildren(...[colors.base,colors.accent].map((rgb,i)=>{
    const dot=el('i');dot.style.backgroundColor='rgb('+rgb.join(',')+')';
    dot.title=(i?'辅色':'主色')+' #'+rgb.map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
@@ -331,7 +332,7 @@ const TextureLabUI=(()=>{
  function demo(){
   clearTimeout(timer);
   if(!family||current||!dialog.open)return;
-  const text=x('Prompt').value,seed=x('Seed').valueAsNumber;
+  const text=localStyle(),seed=x('Seed').valueAsNumber;
   timer=setTimeout(()=>{
    if(!family||current||!dialog.open)return;
    x('Samples').replaceChildren(...F.roles.map(role=>{
@@ -358,7 +359,13 @@ const TextureLabUI=(()=>{
   if(!jobs.length)bad('请勾选至少一种材质用途。');
   if(jobs.some(job=>job.snapshot!==snapshot))bad('风格或 API 配置已变化，请重新选择要生成的用途。');
   if(list.length+jobs.length>limit)bad('本批最多 '+limit+' 张，先移除已经保存的纹理。');
-  if(cloud&&!confirm('将向 '+AISettings.name('image')+' 逐张请求 '+jobs.length+' 张纹理（'+jobs.map(j=>j.role.label).join('、')+'）。\n每次发送风格描述、用途、配色'+(ref?'及当前裁切后的参考图。':'。')+'\n\n'+apiPricing+'\n\n确认开始'+(retry?'重试':'生成')+'吗？'))return;
+  if(cloud){
+   const {message,translate,locale}=UKSI18N;
+   const purposes=jobs.map(j=>translate(j.role.label)).join(locale==='zh-CN'?'、':', ');
+   const details=message('将向 {0} 逐张请求 {1} 张纹理（{2}）。',AISettings.name('image'),jobs.length,purposes);
+   const data=translate(ref?'每次发送风格描述、用途、配色及当前裁切后的参考图。':'每次发送风格描述、用途、配色。');
+   if(!confirm(details+'\n'+data+'\n\n'+translate(apiPricing)+'\n\n'+translate(retry?'确认开始重试吗？':'确认开始生成吗？')))return;
+  }
   const encoded=cloud&&ref?ref.toDataURL('image/png').split(',')[1]:'';
   failures=[];const id=start('generate'),errors=[];let made=0;
   try{
@@ -377,7 +384,7 @@ const TextureLabUI=(()=>{
       const img=await imageFromURL('data:'+mime+';base64,'+result.image);
       if(!live(id))return;
       c=normalize(img)
-     }else c=toCanvas(F.local(role.id,style,seed,base));
+     }else c=toCanvas(F.local(role.id,localStyle(),seed,base));
      if(snapshot!==setting()||reference!==ref)bad('已忽略过期的生成结果。');
      push(c,role.label,role.category,{...defaults(),seam:cloud?'blend':'none'});made++
     }catch(e){
@@ -463,7 +470,7 @@ const TextureLabUI=(()=>{
   if(!current||task)return;
   const i=list.indexOf(current);current.el.remove();list.splice(i,1);select(list[Math.min(i,list.length-1)]||null)
  };
- x('Clear').onclick=()=>{if(!task&&confirm('清空当前处理列表？已加入地图或导出的纹理不受影响。'))purge()};
+ x('Clear').onclick=()=>{if(!task&&confirm(UKSI18N.translate('清空当前处理列表？已加入地图或导出的纹理不受影响。')))purge()};
  x('Repeat').onchange=draw;
  for(const k of Object.keys(byKey))x(k).addEventListener(k==='Strength'?'input':'change',wrap(revise));
  x('Name').oninput=()=>{if(current){current.name=x('Name').value.toUpperCase();say()}};
@@ -486,7 +493,7 @@ const TextureLabUI=(()=>{
  listen('openBatch',()=>open());listen('openSet',()=>open(true));listen('txQuick',()=>open());
  x('Send').onclick=()=>{
   if(!prepared){b('tinfo').textContent='请先生成预览。';return}
-  const c=outputImage&&!b('mirror').checked?normalize(outputImage):normalize(thumb(prepared)),name=b('tname').value.trim(),category=L.category(b('texturePrompt').value,pixels(square(c,256)),256,256);
+  const c=outputImage&&!b('mirror').checked?normalize(outputImage):normalize(thumb(prepared)),name=b('tname').value.trim(),category=L.category(UKSCommands.texture(UKSI18N.exampleSource(b('texturePrompt'))),pixels(square(c,256)),256,256);
   open();wrap(()=>push(c,'单张制作',category,{...defaults(),seam:'none'},name))()
  };
  return {open,clear}

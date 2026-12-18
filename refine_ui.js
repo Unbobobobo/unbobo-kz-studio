@@ -60,13 +60,13 @@ const RefineUI=(()=>{
   g.save();g.font='600 11px system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';
   const used=[];
   for(const row of labels){
-   const [x,y]=xy(v,row.point),width=Math.ceil(g.measureText(row.name).width)+10;
+   const [x,y]=xy(v,row.point),name=UKSI18N.translate(row.name),width=Math.ceil(g.measureText(name).width)+10;
    if(x<0||x>v.w||y<0||y>v.h||used.some(a=>Math.abs(x-a.x)<(a.width+width)/2+2&&Math.abs(y-a.y)<19))continue;
    used.push({x,y,width});
    g.beginPath();g.roundRect(x-width/2,y-8,width,16,5);
    g.fillStyle=row.active?'#f0e3ff':'#2d2044';g.fill();
    g.strokeStyle=row.active?'#a277e7':'#b793eb';g.lineWidth=1;g.stroke();
-   g.fillStyle=row.active?'#432467':'#efe5ff';g.fillText(row.name,x,y+.5)
+   g.fillStyle=row.active?'#432467':'#efe5ff';g.fillText(name,x,y+.5)
   }
   g.restore()
  }
@@ -133,13 +133,13 @@ const RefineUI=(()=>{
  function run(){
   try{
    verify();
-   const text=input.value.trim();
+   const text=input.value.trim(),local=UKSCommands.build(text);
    if(!text)bad('请输入修改要求，例如“'+example(pending)+'”。');
-   if(ModelText.parse(text)){
+   if(ModelText.parse(local)){
     if(!pending.refineSelection||at>0)bad('请先应用或放弃当前预览，再在底栏对选区执行建模指令。');
-    ModelUI.fromPrompt(text);return
+    ModelUI.fromPrompt(local);return
    }
-   const cmd=Refine.read(text);
+   const cmd=Refine.read(local);
    const {plan,ctx,box}=R.next(pending,cmd,{items,selection:selected(),mat,kzEnhanced:kzMode(),level:b('level').value});
    const check=SpaceUI.check(plan,ctx);
    if(plan.spatial&&check.blocked)bad('空间检查未通过。'+check.warning);
@@ -159,7 +159,8 @@ const RefineUI=(()=>{
   for(let i=log.length-1;i>=0;i--){
    const entry=log[i];
    const btn=wbtn('',()=>{verify();b('modal').close();show(i)},i===at?'active':'');
-   btn.append(el('small',entry.step?'第 '+entry.step+' 步':'初始方案'),el('b',entry.text));btn.title=entry.detail;
+   const title=el('b',entry.text);if(entry.step)UKSI18N.protect(title);
+   btn.append(el('small',entry.step?'第 '+entry.step+' 步':'初始方案'),title);btn.title=entry.detail;
    rows.append(btn)
   }
   popup('修改记录','点选任一步回到该预览。回退后输入新要求会覆盖后续步骤。仅在当前预览期间保留，最多记录最近 25 次修改。',[['关闭']],[rows])
@@ -171,9 +172,9 @@ const RefineUI=(()=>{
   stagePlan(plan,'文字修改选区　·　'+list.length+' 个固体','按点选顺序从 1 编号。可位移、加厚、顶面对齐、等距复制或向内挖空。',B.bounds(list),ctx);
   input.focus({preventScroll:true})
  }
- function fromPrompt(text){
+ function fromPrompt(text,original=text){
   if(!Refine.selectionRequest(text))return false;
-  begin();input.value=text;run();return true
+  begin();input.value=original;run();return true
  }
  // Original solid pieces inherit visibility/selection tags in finishSceneEdit.
  // Copies remain in the same visibility groups but get independent edit groups.
@@ -218,7 +219,7 @@ const RefineUI=(()=>{
  listen('refineUndo',()=>{verify();if(at>0)show(at-1)});
  listen('refineRedo',()=>{verify();if(at<log.length-1)show(at+1)});
  listen('refineHistory',openHistory);
- listen('refineScope',()=>{input.value='全部'+input.value.replace(/^全部/,'');error();input.focus();input.setSelectionRange(input.value.length,input.value.length)});
+ listen('refineScope',()=>{const prefix=UKSI18N.locale==='ru'?'Все: ':UKSI18N.locale==='en'?'All: ':'全部';input.value=prefix+input.value.replace(/^(?:全部|all:\s*|все:\s*)/i,'');error();input.focus();input.setSelectionRange(input.value.length,input.value.length)});
  input.oninput=()=>error();
  input.onkeydown=e=>{
   if(e.isComposing||e.keyCode===229)return;

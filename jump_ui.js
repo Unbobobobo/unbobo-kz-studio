@@ -36,8 +36,8 @@ const JumpView=(()=>{
   poly(head);ctx.setLineDash([]);ctx.strokeStyle=pal.path;ctx.lineWidth=2;poly(foot);
   ctx.fillStyle=pal.path;
   for(const [x,z]of [foot[0],foot.at(-1)]){ctx.beginPath();ctx.arc(X(x),Y(z),3.6,0,7);ctx.fill()}
-  ctx.fillStyle=pal.ink;ctx.font='11px system-ui';ctx.fillText('实线 · 脚底　虚线 · 头顶',10,13);
-  ctx.textAlign='right';ctx.fillText('侧投影示意',w-10,13);ctx.textAlign='left'
+  ctx.fillStyle=pal.ink;ctx.font='11px system-ui';ctx.fillText(UKSI18N.translate('实线 · 脚底　虚线 · 头顶'),10,13,w*.64);
+  ctx.textAlign='right';ctx.fillText(UKSI18N.translate('侧投影示意'),w-10,13,w*.28);ctx.textAlign='left'
  }
  function open(){
   const pair=selected();

@@ -248,7 +248,7 @@ Preview13=(()=>{
  function updatePlayer(p){
   player=p;placeCamera(p);
   for(const [mesh,id] of movingMeshes)mesh.position.z=p.offsets.get(id)||0;
-  const set=(n,t)=>{if(n.textContent!==t)n.textContent=t};
+  const set=(n,t)=>{if(UKSI18N.source(n)!==t)n.textContent=t};
   set(speed,String(Math.round(p.speed)));set(motion,(p.duck?'蹲姿':'站姿')+' · '+(p.ground?'地面':'空中')+'　'+p.jumpCount+' 跳');
   set(timer,p.timer==null?'':(p.running?'计时 ':'完成 ')+p.timer.toFixed(2)+' s');
   set(note,performance.now()<feedbackUntil?feedback:p.message||'');render()

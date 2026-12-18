@@ -320,13 +320,14 @@ func (host *webviewContext167) pickFiles(mode string) ([]string, error) {
 	if ctx == nil {
 		return nil, errors.New("窗口仍在启动，请稍候")
 	}
-	filter := wailsRuntime.FileFilter{DisplayName: "UKS 工程、地图与相关资源", Pattern: "*.json;*.map;*.jmf;*.rmf;*.wad;*.zip;*.bsp;*.res;*.mdl;*.spr;*.wav;*.mp3;*.tga;*.bmp;*.bik;*.txt"}
+	tr := nativeStrings()
+	filter := wailsRuntime.FileFilter{DisplayName: tr("UKS 工程、地图与相关资源"), Pattern: "*.json;*.map;*.jmf;*.rmf;*.wad;*.zip;*.bsp;*.res;*.mdl;*.spr;*.wav;*.mp3;*.tga;*.bmp;*.bik;*.txt"}
 	title := "打开地图、工程或资源"
 	if mode == "wad" {
-		filter = wailsRuntime.FileFilter{DisplayName: "GoldSrc WAD 文件", Pattern: "*.wad"}
+		filter = wailsRuntime.FileFilter{DisplayName: tr("GoldSrc WAD 文件"), Pattern: "*.wad"}
 		title = "导入 WAD"
 	}
-	return wailsRuntime.OpenMultipleFilesDialog(ctx, wailsRuntime.OpenDialogOptions{Title: title, Filters: []wailsRuntime.FileFilter{filter}})
+	return wailsRuntime.OpenMultipleFilesDialog(ctx, wailsRuntime.OpenDialogOptions{Title: tr(title), Filters: []wailsRuntime.FileFilter{filter}})
 }
 
 func (host *webviewContext167) pickSave(name string, project bool) (string, error) {
@@ -343,9 +344,10 @@ func (host *webviewContext167) pickSave(name string, project bool) (string, erro
 	if project {
 		title = "保存 UKS 工程"
 	}
+	tr := nativeStrings()
 	opts := wailsRuntime.SaveDialogOptions{
-		Title: title, DefaultFilename: name, CanCreateDirectories: true,
-		Filters: []wailsRuntime.FileFilter{{DisplayName: strings.ToUpper(strings.TrimPrefix(extension, ".")) + " 文件", Pattern: "*" + extension}},
+		Title: tr(title), DefaultFilename: name, CanCreateDirectories: true,
+		Filters: []wailsRuntime.FileFilter{{DisplayName: strings.ReplaceAll(tr("{0} 文件"), "{0}", strings.ToUpper(strings.TrimPrefix(extension, "."))), Pattern: "*" + extension}},
 	}
 	return wailsRuntime.SaveFileDialog(ctx, opts)
 }
@@ -359,7 +361,7 @@ func (host *webviewContext167) pickDir(title string) (string, error) {
 	if ctx == nil {
 		return "", errors.New("窗口仍在启动，请稍候")
 	}
-	return wailsRuntime.OpenDirectoryDialog(ctx, wailsRuntime.OpenDialogOptions{Title: title})
+	return wailsRuntime.OpenDirectoryDialog(ctx, wailsRuntime.OpenDialogOptions{Title: nativeStrings()(title)})
 }
 
 func (host *webviewContext167) changeCompiler(w http.ResponseWriter, r *http.Request, restore bool) {
@@ -437,9 +439,10 @@ func (host *webviewContext167) answerClose(id string, dirty bool) bool {
 			if dirty {
 				// Windows recognizes the standard Yes/No group. The operating
 				// system localizes these labels. No is the default.
+				tr := nativeStrings()
 				answer, err := wailsRuntime.MessageDialog(ctx, wailsRuntime.MessageDialogOptions{
-					Type: wailsRuntime.QuestionDialog, Title: "退出 UKS",
-					Message: "工程可能有未保存的修改，或仍在编译。\n\n是否放弃未完成的操作并退出？",
+					Type: wailsRuntime.QuestionDialog, Title: tr("退出 UKS"),
+					Message: tr("工程可能有未保存的修改，或仍在编译。\n\n是否放弃未完成的操作并退出？"),
 					Buttons: []string{"Yes", "No"}, DefaultButton: "No", CancelButton: "No",
 				})
 				allow = err == nil && strings.EqualFold(answer, "yes")
@@ -468,11 +471,12 @@ func (host *webviewContext167) shutdown(context.Context) {
 }
 
 func webviewMessages167() *windows.Messages {
+	tr := nativeStrings()
 	messages := windows.DefaultMessages()
-	messages.Error = "启动 Unbobo KZ Studio"
-	messages.ContactAdmin = "缺少可用的 Microsoft Edge WebView2 Runtime。请安装或更新微软官方 Evergreen Runtime 后重新打开 UKS。安装说明在同目录 README.txt。"
-	messages.InvalidFixedWebview2 = "找不到可用的 WebView2 Runtime，请按 README.txt 安装微软官方 Evergreen Runtime。"
-	messages.WebView2ProcessCrash = "WebView2 进程已停止。请重新打开 UKS，并在恢复中心检查未保存的工程。"
+	messages.Error = tr("启动 Unbobo KZ Studio")
+	messages.ContactAdmin = tr("缺少可用的 Microsoft Edge WebView2 Runtime。请安装或更新微软官方 Evergreen Runtime 后重新打开 UKS。安装说明在同目录 README.txt。")
+	messages.InvalidFixedWebview2 = tr("找不到可用的 WebView2 Runtime，请按 README.txt 安装微软官方 Evergreen Runtime。")
+	messages.WebView2ProcessCrash = tr("WebView2 进程已停止。请重新打开 UKS，并在恢复中心检查未保存的工程。")
 	return messages
 }
 

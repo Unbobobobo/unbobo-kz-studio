@@ -287,7 +287,7 @@ Quick14=(()=>{
   if(e.defaultPrevented||e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey||!root.hidden||Workbench16.menuOpen||
      e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||
      !available()||Flight.active)return;
-  const k=e.key.toLowerCase();
+  const k=UKSPrefs.shortcut(e);
   if(!['c','x','v'].includes(k)||e.shiftKey&&k!=='v')return;
   if(k==='c'&&window.getSelection()?.toString())return;
   e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;

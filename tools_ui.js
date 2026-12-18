@@ -72,7 +72,7 @@ function layoutEditor(){
  mode.id='blayoutMode';picker.id='blayoutImage';erase.id='blayoutClear';chooseImage.id='blayoutChoose';hint.id='blayoutHint';progress.id='blayoutProgress';
  t.rows=5;t.id='blayoutText';t.maxLength=6000;
  const sample='岩壁，宽 640，高 320，起伏 96 @ 0 224 0\n石拱门，宽 384，高 368 @ 0 -160 0\n向右 6 级台阶，每级升高 16 @ 0 0 0';
- t.value=b('prompt').value.trim()||sample;
+ if(b('prompt').value.trim())t.value=b('prompt').value.trim();else UKSI18N.example(t,sample);
  picker.type='file';picker.accept='image/png,image/jpeg,image/webp';
  thumb.style.cssText='display:block;max-width:96px;height:56px;object-fit:contain;background:var(--bg);border:1px solid var(--border);border-radius:5px';
  row.style.flexWrap='wrap';hint.style.lineHeight='1.7';progress.setAttribute('role','status');progress.hidden=true;
@@ -96,8 +96,8 @@ function layoutEditor(){
   progress.textContent=loading?'正在本地处理图片…':busy?'正在请求在线规划，关闭窗口将丢弃返回结果。':''
  };
  mode.onchange=()=>{
-  if(mode.value==='online'&&t.value===sample)t.value='';
-  else if(mode.value==='local'&&!t.value.trim())t.value=sample;
+  if(mode.value==='online'&&UKSI18N.exampleSource(t)===sample)UKSI18N.userValue(t,'');
+  else if(mode.value==='local'&&!t.value.trim())UKSI18N.example(t,sample);
   b('error').textContent='';update()
  };
  configure.onclick=()=>AISettings.open(update);
@@ -126,6 +126,7 @@ function layoutEditor(){
   return rows.map((line,index)=>{
    const ps=line.split(/[@＠]/),d=ps.length===1?[0,0,0]:ps[1].trim().split(/[\s,，]+/).map(Number);
    if(ps.length>2||d.length!==3||d.some(n=>!Number.isFinite(n)||Math.abs(n)>8190))bad('第 '+(index+1)+' 行偏移应为 X Y Z 三个坐标。');
+   ps[0]=UKSCommands.build(ps[0]);
    try{if(LandscapeText.requested(ps[0]))bad('请在底栏单独输入地貌指令，或使用顶部“地形工坊”。');if(Spatial.requested(ps[0]))bad('请把需要自动选位的构件单独放入底栏“空间建造”。组合建造可用 @ X Y Z 手动定位。');Wish.intent(ps[0],true);return {...localPlan(ps[0]),x:d[0],y:d[1],z:d[2]}}catch(e){bad('第 '+(index+1)+' 行 · '+e.message)}
   })
  }

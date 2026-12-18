@@ -66,8 +66,9 @@ function lightingView15(host15,sheet,view,caption,report){
   ctx.font='bold 11px system-ui';ctx.textBaseline='middle';
   for(const [i,p]of lines.entries()){
    const kind=pts[i].kind;if(!['start','finish'].includes(kind))continue;
-   const a=ct(p[0]+8,3,w-35),b=ct(p[1]-22,3,h-23);
-   ctx.fillStyle='#0d2437eb';ctx.fillRect(a,b,32,19);ctx.fillStyle='#fff';ctx.fillText(names15[kind],a+5,b+9.5)
+   const text=UKSI18N.translate(names15[kind]),bw=Math.ceil(ctx.measureText(text).width)+10;
+   const a=ct(p[0]+8,3,w-bw-3),b=ct(p[1]-22,3,h-23);
+   ctx.fillStyle='#0d2437eb';ctx.fillRect(a,b,bw,19);ctx.fillStyle='#fff';ctx.fillText(text,a+5,b+9.5)
   }
   caption.textContent=mark<0?'点击落脚点查看 3D　·　拖动平移　滚轮缩放':fixName(mark)
  }

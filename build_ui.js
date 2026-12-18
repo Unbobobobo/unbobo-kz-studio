@@ -12,7 +12,7 @@ const BuildView=(()=>{
   for(const key of numbers){
    const field=$('job'+key),value=field.valueAsNumber;
    if(!Number.isFinite(value)||!field.checkValidity()||key==='Node'&&value!==0&&value<64){
-    $('compileExtras').open=true;field.focus();bad('请检查“'+field.parentNode.firstChild.textContent+'”的值。范围为 '+(key==='Node'?'0 或 64':field.min)+'–'+field.max+'。')
+    $('compileExtras').open=true;field.focus();bad('请检查“'+UKSI18N.source(field.parentNode.firstChild)+'”的值。范围为 '+(key==='Node'?'0 或 64':field.min)+'–'+field.max+'。')
    }
    data[key]=value
   }
@@ -37,7 +37,14 @@ const BuildView=(()=>{
  function displayResult(){
   const r=previous;
   lightingButton.hidden=!currentLighting();
-  $('report').hidden=!r;$('report').textContent=r?.report||'';
+  const report=$('report');report.hidden=!r;report.replaceChildren();
+  // Keep tool output and local filesystem names byte-for-byte readable.
+  for(const [value,raw] of r?.parts||[[r?.report,false]]){
+   if(!value)continue;
+   if(report.childNodes.length)report.append('\n');
+   if(raw)report.append(UKSI18N.protect(el('span',value)));
+   else report.append(String(value))
+  }
   $('play').hidden=!r?.Installed;$('buildPublish').hidden=$('openBuildDir').hidden=$('downloadBsp').hidden=!r?.OK;
   $('buildLog').hidden=!r?.Folder;
   if(r){$('downloadBsp').dataset.filename=r.File||'level.bsp';$('launch').disabled=!features?.launch}
@@ -68,7 +75,7 @@ const BuildView=(()=>{
  }
  $('buildPublish').onclick=async()=>{
   if(busy||!previous?.OK)return;
-  try{await PublishView.open()}catch(e){showBuildError('无法打开'+$('buildPublish').textContent+'。'+e.message)}
+  try{await PublishView.open()}catch(e){showBuildError('无法打开'+UKSI18N.source($('buildPublish'))+'。'+e.message)}
  };
  $('buildHide').onclick=()=>$('build').close();
  $('buildStop').onclick=async()=>{
@@ -91,7 +98,8 @@ const BuildView=(()=>{
    watcher=setTimeout(()=>progress(id),80);
    const r=await request;last=r.Name||'';
    const note=workbench&&revision!==sourceRev?'编译期间地图已更改，结果对应启动编译时的副本。':'';
-   previous={...r,report:['本次编译　'+sourceName,r.Detail,r.File,r.Folder,note,r.OK?'耗时 '+(r.Ms/1000).toFixed(2)+' 秒':'',r.Log?'编译器原始日志\n'+r.Log:'',r.Installed?'游戏控制台    map '+last:''].filter(Boolean).join('\n')};
+   previous={...r,parts:[['本次编译　'+sourceName],[r.Detail],[r.File,true],[r.Folder,true],[note],
+    [r.OK?'耗时 '+(r.Ms/1000).toFixed(2)+' 秒':''],[r.Log?'编译器原始日志':''],[r.Log,true],[r.Installed?'游戏控制台    map '+last:'']]};
    say(r.Detail,!r.OK);msg(sourceName+' · '+r.Detail+(note?' '+note:''),!r.OK)
   }catch(e){previous={report:'构建未完成。'+e.message};msg(previous.report,true)}
   finally{

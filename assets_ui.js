@@ -387,7 +387,7 @@ const AssetView=(()=>{
   }
   function refresh(){
    const old=select.value,term=search.value.trim().toLowerCase(),list=[...files.keys()].filter(k=>k.includes(term)).sort();
-   select.replaceChildren();for(const path of list.slice(0,500))select.add(new Option(label(path),path));
+   select.replaceChildren();for(const path of list.slice(0,500))select.add(UKSI18N.protect(new Option(label(path),path)));
    if(!select.options.length)select.add(new Option(files.size?'无匹配结果':'预览库为空',''));
    if(list.slice(0,500).includes(old))select.value=old;
    select.disabled=!list.length;remove.disabled=!files.size;inspectFile();

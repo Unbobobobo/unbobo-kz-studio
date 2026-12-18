@@ -131,7 +131,7 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
     <ellipse cx="242" cy="48" rx="6" ry="2.7" stroke="#d0ffd9"/>
   </svg>
   <div class="brand"><!--LOGO-->Unbobo KZ Studio <span class="version">V{{UKS_VERSION}}</span></div>
-  <h2 id="welcomeTitle"><!--TITLE--></h2>
+  <div class="languageHead"><h2 id="welcomeTitle"><!--TITLE--></h2><select id="welcomeLanguage" class="uksLanguage" aria-label="界面语言" title="界面语言"><!--LANGUAGES--></select></div>
 </div>
 <div id="welcomeCopy"><!--INTRO--></div>
 <div class="apiEntry"><p>UKS 可离线识别草图。接入 API 后，还能解析复杂参考图、规划场景和生成纹理。<span id="welcomePricing"><!--API_PRICING--></span></p><button id="welcomeAPI">AI 与 API</button></div>
@@ -147,6 +147,7 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
    <h2 id="settingsTitle">设置 <span style="font-size:12px;letter-spacing:.15px;font-weight:500;color:var(--subtle);margin-left:8px">Unbobo KZ Studio　V{{UKS_VERSION}}</span></h2>
    <button id="settingsHotkeys" aria-haspopup="dialog" aria-controls="hotkeysDialog"><svg width="17" height="15" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="1" y="2" width="20" height="14" rx="3"/><path d="M5 6h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M5 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 12h6"/></svg>建模快捷键</button>
   </div>
+  <label class="languageRow" for="settingsLanguage">语言<select class="uksLanguage" id="settingsLanguage"><!--LANGUAGES--></select></label>
   <div class="kzMode">
    <label for="kzEnhanced">KZ 地图创作增强<input type="checkbox" role="switch" id="kzEnhanced" aria-describedby="kzModeHint"></label>
    <p id="kzModeHint"></p>

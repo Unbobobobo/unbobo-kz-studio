@@ -60,10 +60,10 @@ const CarveUI=(()=>{
    }
    ctx.restore();
    ctx.font='500 '+11.5*ratio+'px system-ui, sans-serif';ctx.fillStyle='#deedf8';
-   ctx.fillText((!preview?'选区原状':before.checked?'挖孔前':'挖孔后')+'    ·    '+Math.round(100*zoom)+'%',11*ratio,17*ratio);
-   ctx.fillStyle='#b5c8d8';ctx.fillText('左拖旋转  ·  滚轮缩放',11*ratio,h-9*ratio);
+   ctx.fillText(UKSI18N.translate(!preview?'选区原状':before.checked?'挖孔前':'挖孔后')+'    ·    '+Math.round(100*zoom)+'%',11*ratio,17*ratio);
+   ctx.fillStyle='#b5c8d8';ctx.fillText(UKSI18N.translate('左拖旋转  ·  滚轮缩放'),11*ratio,h-9*ratio,w*.54);
    const label=(wires.checked||!preview?'橙色虚线为切刀':before.checked?'原固体':'绿色为新切面');
-   ctx.textAlign='right';ctx.fillStyle=wires.checked||!preview?'#ffcb7d':'#8ef3cc';ctx.fillText(label,w-11*ratio,h-9*ratio);ctx.textAlign='left'
+   ctx.textAlign='right';ctx.fillStyle=wires.checked||!preview?'#ffcb7d':'#8ef3cc';ctx.fillText(UKSI18N.translate(label),w-11*ratio,h-9*ratio,w*.4);ctx.textAlign='left'
   }
   function compare(){
    const src=preview?preview.jobs.map(j=>j.it):list.filter(i=>i!==tool);

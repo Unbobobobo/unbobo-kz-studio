@@ -204,16 +204,17 @@ const Resource16=(()=>{
   return {rows,issues}
  }
  function report(name,rows,issues){
-  const lines=[signature,name,'','UKS 可携工程 · 资源清单',
-    '在 UKS 中打开原 ZIP，勾选随包资源并导入。单独打开 .uks.json 不会载入外部资源。',
-    '本包只收集地图直接引用的模型、精灵、声音与天空。请自行复核模型配套和插件动态资源。',sizes,''];
+  const {translate:t,message:m}=UKSI18N;
+  const lines=[signature,name,'',t('UKS 可携工程 · 资源清单'),
+    t('在 UKS 中打开原 ZIP，勾选随包资源并导入。单独打开 .uks.json 不会载入外部资源。'),
+    t('本包只收集地图直接引用的模型、精灵、声音与天空。请自行复核模型配套和插件动态资源。'),t(sizes),''];
   let count=0,bytes=0;
   for(const r of rows){
    const pick=r.choices[r.selected];
    if(pick){count++;bytes+=pick.bytes.length}
-   lines.push((pick?'已带入　'+pick.tag+'　'+pick.bytes.length+' B':'未带入')+'　'+r.path+(r.choices.length>1?'　同路径内容有差异':''))
+   lines.push((pick?m('已带入　{0}　{1} B',t(pick.tag),pick.bytes.length):t('未带入'))+'　'+r.path+(r.choices.length>1?'　'+t('同路径内容有差异'):''))
   }
-  lines.push('','共带入 '+count+' 项，需复核 '+(issues.length+rows.length-count)+' 项。',...issues,'');
+  lines.push('',m('共带入 {0} 项，需复核 {1} 项。',count,issues.length+rows.length-count),...issues.map(t),'');
   const text=encode('\ufeff'+lines.join('\r\n'));
   return {text,count,bytes:bytes+text.length,missing:issues.length+rows.length-count}
  }

@@ -2,7 +2,7 @@
 function uksLightCanvas(){return document.documentElement.dataset.theme==='light'}
 function uksModalKey(e){
  if(!document.querySelector('dialog[open]'))return false;
- if((e.ctrlKey||e.metaKey)&&['s','o','d'].includes(e.key.toLowerCase()))e.preventDefault();
+ if((e.ctrlKey||e.metaKey)&&['s','o','d'].includes(UKSPrefs.shortcut(e)))e.preventDefault();
  return true
 }
 const S=Studio,$=id=>document.getElementById(id),copy=v=>JSON.parse(JSON.stringify(v)),orig=()=>st.mode==='original',num=n=>+n.toFixed(2),ct=(x,a,b)=>Math.max(a,Math.min(b,x)),vec=SolidKit,vr=$('viewport');
@@ -11,12 +11,13 @@ const old=S.original,selectBrush=()=>scene.brushes[objId>=0?objId:scene.lookup[s
 const changes=()=>st.edits[objId>=0?objId:scene.lookup[sel]]||{},revertPoint=()=>{if(orig())return old.brushes[objId>=0?objId:scene.lookup[sel]];return null};
 function say(m,err=false){if(!err&&scene&&!valid&&$('feedback').classList.contains('error'))return;$('feedback').textContent=m;$('feedback').classList.toggle('error',err)}
 function snap(n){return Math.round(n/+$('snap').value)*+$('snap').value}
-function mark(){records.push({st:copy(st),sel,objId});if(records.length>55)records.shift();future=[];buttons()}
+function routeSnapshot(){return {st:copy(st),sel,objId,sample:UKSI18N.isExample($('prompt'))&&UKSI18N.exampleSource($('prompt'))===st.prompt}}
+function mark(){records.push(routeSnapshot());if(records.length>55)records.shift();future=[];buttons()}
 function buttons(){$('undo').disabled=!records.length;$('redo').disabled=!future.length}
 function travel(back){
  ruler=null;
  const a=back?records:future,b=back?future:records;if(!a.length)return;
- b.push({st:copy(st),sel,objId});const p=a.pop();st=p.st;sel=p.sel;objId=p.objId;faceId=-1;$('prompt').value=st.prompt;spec();refresh(true);say(back?'已撤销。':'已重做。')
+ b.push(routeSnapshot());const p=a.pop();st=p.st;sel=p.sel;objId=p.objId;faceId=-1;if(p.sample)UKSI18N.example($('prompt'),st.prompt);else UKSI18N.userValue($('prompt'),st.prompt);spec();refresh(true);say(back?'已撤销。':'已重做。')
 }
 $('undo').onclick=()=>travel(true);$('redo').onclick=()=>travel(false);
 let photoKey=null;
@@ -41,14 +42,14 @@ getTex(st.rgb);
 const palette=Object.keys(textureTable).concat('UB_PHOTO').filter(x=>!['NULL','SKY','AAATRIGGER'].includes(x)).sort();
 for(const id of ['tex1','tex2','faceTex','floorTex','wallTex','partFront','partSide'])for(const tex of palette){const opt=new Option(tex,tex);if(tex==='UB_PHOTO')opt.hidden=opt.disabled=true;$(id).add(opt)}
 const presets=['10 跳，BHOP，台宽 72，净距 96，交错，岩壁','12 跳，攀爬，台宽 112，净距 88，每跳升 16，第 6 跳右转，岩壁','6 跳，Slide，台宽 192，净距 48，直线','16 跳，综合，台宽 80，净距 112，折返'];
-function spec(){const issue=Wish.routeIssue($('prompt').value);if(issue){$('spec').textContent=issue;return}const a=S.ideas($('prompt').value);$('spec').textContent=({mix:'综合',stand:'攀爬',slide:'侧滑',bhop:'连跳'})[a.kind]+' · '+a.n+' 个中间台 · 宽 '+a.width+' · 净距 '+a.gap+(a.dz===0?' · 等高':a.dz<0?' · 每跳下降 '+(-a.dz):' · 每跳上升 '+a.dz)+' · '+a.shape+(a.rock?' · 岩壁':'')+(['拱门','阶梯','山体','檐口','转角台'].filter(w=>$('prompt').value.includes(w)).map(w=>' · '+w).join(''))}
-$('prompt').value=st.prompt;$('prompt').oninput=spec;spec();
-Array.from($('presets').children).forEach((b,i)=>b.onclick=()=>{$('prompt').value=presets[i];spec()});
+function spec(){const local=UKSCommands.route(UKSI18N.exampleSource($('prompt'))),issue=Wish.routeIssue(local);if(issue){$('spec').textContent=issue;return}const a=S.ideas(local);$('spec').textContent=({mix:'综合',stand:'攀爬',slide:'侧滑',bhop:'连跳'})[a.kind]+' · '+a.n+' 个中间台 · 宽 '+a.width+' · 净距 '+a.gap+(a.dz===0?' · 等高':a.dz<0?' · 每跳下降 '+(-a.dz):' · 每跳上升 '+a.dz)+' · '+a.shape+(a.rock?' · 岩壁':'')+(['拱门','阶梯','山体','檐口','转角台'].filter(w=>local.includes(w)).map(w=>' · '+w).join(''))}
+UKSI18N.example($('prompt'),st.prompt);$('prompt').oninput=spec;spec();
+Array.from($('presets').children).forEach((b,i)=>b.onclick=()=>{UKSI18N.example($('prompt'),presets[i]);spec()});
 function setMode(m){if(st.mode===m)return;ruler=null;mark();st.mode=m;sel=0;objId=faceId=-1;refresh(true);say(orig()?'已切回 LIDU 编辑副本。':'已切回新路线草稿。')}
 $('ori').onclick=()=>setMode('original');$('draft').onclick=()=>setMode('draft');
 function generate(pts){
  try{
- spec();const prompt=$('prompt').value,issue=Wish.routeIssue(prompt);if(issue)throw Error(issue);const draft=S.generate(prompt,pts);if(pts)draft.spec.n=pts.length-2;
+ spec();const prompt=UKSI18N.exampleSource($('prompt')),local=UKSCommands.route(prompt),issue=Wish.routeIssue(local);if(issue)throw Error(issue);const draft=S.generate(local,pts);if(pts)draft.spec.n=pts.length-2;
  const next={...st,prompt,draft,mode:'draft'};S.rebuild(next);mark();ruler=null;st=next;sel=1;objId=faceId=-1;
  refresh(true);say((pts?'已按参考图描点排台。':'已按识别出的参数生成。')+'共 '+(draft.route.length-2)+' 个中间台。蓝图不保证能连跳，请在游戏中复测。')
  }catch(e){say(e.message,true)}
@@ -291,10 +292,10 @@ function drawPlan(){
   const color=v?pal.activeEdge:slide?pal.slideEdge:door?pal.doorEdge:pal.fixedEdge;
   for(let f of b.fs)if(f.n[2]>.03)draw(f.poly,v?pal.active:slide?pal.slide:door?pal.door:pal.fixed,color,v?2:1.2);
   if(v){g.strokeStyle=pal.ring;g.lineWidth=1.2;g.beginPath();g.arc(x,y,Math.min(55,Math.max(13,Math.max(b.size[0],b.size[1])*flat.s*.64)),0,Math.PI*2);g.stroke()}
-  if($('showLabels').checked&&(v||Math.min(b.size[0],b.size[1])*flat.s>13)){g.fillStyle=v?pal.activeLabel:pal.label;g.fillText(orig()?i+1:i===0?'起':i===scene.lookup.length-1?'终':i,x,y)}
+  if($('showLabels').checked&&(v||Math.min(b.size[0],b.size[1])*flat.s>13)){g.fillStyle=v?pal.activeLabel:pal.label;g.fillText(orig()?i+1:i===0?UKSI18N.translate('起'):i===scene.lookup.length-1?UKSI18N.translate('终'):i,x,y)}
  }
  if(orig())for(let b of scene.brushes.filter(x=>x.cls==='func_button')){
-  const [x,y]=worldToScreen(b.center);let t=b.label.startsWith('起');g.fillStyle=t?pal.start:pal.finish;g.beginPath();g.arc(x,y,5,0,7);g.fill();g.textAlign='left';g.fillText(t?'START':'END',x+8,y-(t?12:0));g.textAlign='center'
+  const [x,y]=worldToScreen(b.center);let t=b.label.startsWith('起');g.fillStyle=t?pal.start:pal.finish;g.beginPath();g.arc(x,y,5,0,7);g.fill();g.textAlign='left';g.fillText(UKSI18N.locale==='ru'?UKSI18N.translate(t?'起点标记':'终点标记'):t?'START':'END',x+8,y-(t?12:0));g.textAlign='center'
  }
  drawRuler(g);g.fillStyle=pal.scale;g.fillRect(18,h-21,flat.s*step,1.5);g.textAlign='left';g.fillText(step+' u',18,h-32)
 }
@@ -446,6 +447,7 @@ function render3(){
  else{cam.position.set(...S.add(center,d.map(x=>x*dist)));cam.lookAt(...center)}
  gl.render(stage,cam)
 }
+window.addEventListener('uks-language-change',()=>{if(!$('classic').hidden&&view==='top')drawPlan()});
 window.addEventListener('uks-theme',()=>{
  if(stage?.background)stage.background.setHex(uksLightCanvas()?0xdce7ef:0x22303a);
  if(!$('classic').hidden){if(view==='top')drawPlan();else render3()}
@@ -534,9 +536,9 @@ document.addEventListener('keydown',e=>{
   if(!['Shift','Control','Meta','Alt'].includes(e.key))e.preventDefault();
   return
  }
- if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('save').click();return}
+ if((e.metaKey||e.ctrlKey)&&UKSPrefs.shortcut(e)==='s'){e.preventDefault();$('save').click();return}
  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
- const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();travel(!e.shiftKey);return}
+ const k=UKSPrefs.shortcut(e);if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();travel(!e.shiftKey);return}
  if(k==='f'){focusOn();return}
  if(view==='inspect'){if(k==='escape')exitInspection();return}
  if(routeFlight?.active)return;
@@ -620,11 +622,11 @@ function saveBlob(name,raw){
   const data=raw instanceof Blob?raw:new Blob([raw]);
   return data.arrayBuffer().then(buf=>window.uksDesktop.save(name,new Uint8Array(buf))).then(r=>{
    if(r.error)throw Error(r.error);return !!r.ok
-  }).catch(e=>{alert('保存失败。'+(e.message||'请确认文件夹可写。'));return false})
+  }).catch(e=>{alert(UKSI18N.message('保存失败。{0}',UKSI18N.translate(e.message||'请确认文件夹可写。')));return false})
  }
  const a=document.createElement('a'),url=URL.createObjectURL(raw instanceof Blob?raw:new Blob([raw],{type:'application/octet-stream'}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);return true
 }
-function project(){return JSON.stringify({...st,editor:S.credit,prompt:$('prompt').value},null,2)}
+function project(){return JSON.stringify({...st,editor:S.credit,prompt:UKSI18N.exampleSource($('prompt'))},null,2)}
 const mapText=()=>scene.text.replace(/\r?\n/g,'\r\n');
 const fileBase=()=>orig()?'lidu_edit':'route_draft';
 $('save').onclick=async()=>{
@@ -654,7 +656,7 @@ function verify(st0){
 }
 $('load').onclick=()=>$('json').click();$('json').onchange=async e=>{
  try{let f=e.target.files[0];if(!f)return;if(f.size>1500000)throw Error('请选择本工具导出的工程 JSON。');
- const next=verify(JSON.parse(await f.text()));mark();ruler=null;st=next;sel=0;faceId=objId=-1;$('prompt').value=st.prompt;spec();say('已打开 '+f.name);refresh(true)}catch(e){say(e.message,true)}e.target.value=''
+ const next=verify(JSON.parse(await f.text()));mark();ruler=null;st=next;sel=0;faceId=objId=-1;UKSI18N.userValue($('prompt'),st.prompt);spec();say('已打开 '+f.name);refresh(true)}catch(e){say(e.message,true)}e.target.value=''
 };
 function editorFetch(path,options){
  return window.UKSWebView?.request(path,options)??fetch(path,options);
@@ -672,7 +674,12 @@ async function status(){
  features=state;
  const compilerName=features?.source==='embedded'?'内置 VHLT':'外部 VHLT';
  $('runtime').textContent=features?features.ready?'●　'+compilerName+' 已就绪':'●　本机已连接 · 可在设置中配置 VHLT':'●　离线编辑模式';
- $('paths').textContent=features?('VHLT   '+(features.tools||'未配置')+'　'+(features.ready?'✓':features.tools?'需要检查':'')+'\nMAPS   '+(features.maps||'未配置')+'　'+(features.game?'✓':'未找到 maps 目录')):'未连接本机服务。请保存工程后重新打开 UKS.exe。';
+ const paths=$('paths'),value=path=>{
+  if(!path)return '未配置';
+  const span=UKSI18N.protect(document.createElement('span'));span.textContent=path;return span
+ };
+ if(features)paths.replaceChildren('VHLT   ',value(features.tools),'　'+(features.ready?'✓':features.tools?'需要检查':''),'\nMAPS   ',value(features.maps),'　'+(features.game?'✓':'未找到 maps 目录'));
+ else paths.textContent='未连接本机服务。请保存工程后重新打开 UKS.exe。';
  $('buildInfo').textContent=features?(features.ready?compilerName+' 已就绪。BSP 会保存在程序旁的 builds 文件夹中。':features.source==='none'?'生成 BSP 需要配置外部 VHLT。已有工具包可以直接选择目录。':features.Detail||'请检查 VHLT 目录。'):'当前没有连接本机服务。可以导出 MAP 与 WAD，稍后再编译。';
  $('buildControls').hidden=!features;$('compile').disabled=$('buildFilePick').disabled=!features?.ready;$('install').disabled=!features?.game;if(!$('install').dataset.changed||!features?.game)$('install').checked=!!features?.game;
  window.UKSCompiler?.render(features)
@@ -680,13 +687,13 @@ async function status(){
 $('test').onclick=()=>window.UKS.BuildView.openBuild();
 $('refresh').onclick=status;$('close').onclick=()=>$('build').close();
 $('compile').onclick=()=>window.UKS.BuildView.compile();
-$('launch').onclick=async()=>{try{const r=await api('launch',{Name:last});$('report').textContent+='\n'+r.Detail}catch{$('report').textContent+='\n请手动在游戏控制台输入 map '+last}};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText('map '+last);$('copy').textContent='已复制';setTimeout(()=>$('copy').textContent='复制换图命令',1800)}catch{$('report').textContent+='\n请直接复制：map '+last}};
+$('launch').onclick=async()=>{try{const r=await api('launch',{Name:last});$('report').append('\n',r.Detail)}catch{$('report').append('\n请手动在游戏控制台输入 map '+last)}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText('map '+last);$('copy').textContent='已复制';setTimeout(()=>$('copy').textContent='复制换图命令',1800)}catch{$('report').append('\n请直接复制：map '+last)}};
 new ResizeObserver(()=>{if(scene){if(view==='top')drawPlan();else render3()}}).observe(vr);
 refresh(true);switchView('top');status();say('在左侧生成路线，调整跳台后点“送入三视图”继续编辑。');
 let queued=null;
 function batchParse(text){
- let s=text.toUpperCase().replace(/\s+/g,''),m=s.match(/第?(\d+)(?:[号块台跳个]*?(?:到|至|–|~|—|-|～)第?(\d+))?/);
+ let s=UKSCommands.batch(text).toUpperCase().replace(/\s+/g,''),m=s.match(/第?(\d+)(?:[号块台跳个]*?(?:到|至|–|~|—|-|～)第?(\d+))?/);
  if(!m)throw Error('请指定移动块编号，例如“第 1 到 7 块，右移 16”。');
  let first=+m[1],last=m[2]?+m[2]:first,limit=orig()?scene.lookup.length:scene.lookup.length-2;
  if(first<1||first>last||last>limit)throw Error('当前允许的中间台编号为 1–'+limit+'。');

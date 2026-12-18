@@ -168,6 +168,23 @@ func TestKeyProfile(t *testing.T) {
 	}
 }
 
+func TestLanguagePreference(t *testing.T) {
+	for _, language := range []string{"zh-CN", "en", "ru"} {
+		data := []byte(`{"theme":"green","skipWelcome":true,"language":"` + language + `"}`)
+		p, ok := parsePrefs(data)
+		if !ok || p.Language != language {
+			t.Fatalf("language %q was not preserved: %+v", language, p)
+		}
+	}
+	p, ok := parsePrefs([]byte(`{"theme":"green","skipWelcome":true}`))
+	if !ok || p.Language != "" {
+		t.Fatalf("legacy preference compatibility: %+v", p)
+	}
+	if _, ok := parsePrefs([]byte(`{"theme":"green","skipWelcome":true,"language":"fr"}`)); ok {
+		t.Fatal("accepted unsupported language")
+	}
+}
+
 func TestActionLibrary14(t *testing.T) {
 	old := prefFile
 	defer func() { prefFile = old }()

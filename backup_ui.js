@@ -73,6 +73,6 @@ const Backup=(()=>{
  }
  return {savedRoute,start,flush,changed,list,open,recover,routeUnsaved,captureRoute}
 })();
-function markRoute(x){mark();st=x;sel=0;faceId=objId=-1;ruler=null;$('prompt').value=st.prompt;spec();refresh(true);say('已恢复路线副本。')}
+function markRoute(x){mark();st=x;sel=0;faceId=objId=-1;ruler=null;UKSI18N.userValue($('prompt'),st.prompt);spec();refresh(true);say('已恢复路线副本。')}
 listen('backup',Backup.open);
 setTimeout(Backup.start,500);

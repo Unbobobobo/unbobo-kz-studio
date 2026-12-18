@@ -21,7 +21,9 @@ const Workbench16=(()=>{
  'use strict';
  const kind=it=>it.point?'点实体':it.ei?'实体固体':'基础固体';
  const listing=(parent,label,value)=>{
-  const line=el('div');line.append(el('small',label),el('span',String(value)));parent.append(line)
+  const line=el('div');const content=el('span',String(value));
+  if(['分组','纹理','当前面'].includes(label))content.translate=false;
+  line.append(el('small',label),content);parent.append(line)
  };
  function info(it){
   const card=el('div',null,'brush16');card.id='bbrushInfo16';
@@ -39,7 +41,7 @@ const Workbench16=(()=>{
   if(it.ei){
    const kv=el('details'),pairs=Object.entries(it.e.kv);
    kv.append(el('summary','已写入的实体参数 · '+pairs.length),el('pre',pairs.map(([k,v])=>k+' = '+v).join('\n')));
-   card.append(kv)
+   kv.querySelector('pre').translate=false;card.append(kv)
   }
   return card
  }
@@ -50,7 +52,7 @@ const Workbench16=(()=>{
    const rows=el('div',null,'uklist'),search=el('input');search.type='search';search.placeholder='筛选编号、类别或实体名';
    const refresh=()=>{
     const term=search.value.toLowerCase().trim();
-    const matches=list.filter(t=>[t.id+1,kind(t),t.cls,t.e.kv.targetname].join(' ').toLowerCase().includes(term));
+    const matches=list.filter(t=>UKSI18N.matches(term,t.id+1,kind(t),t.cls,t.e.kv.targetname));
     rows.replaceChildren(el('small',matches.length+' 项'+(matches.length>120?'，显示前 120 项':'')));
     for(const t of matches.slice(0,120))rows.append(wbtn('#'+(t.id+1)+'　'+kind(t)+' · '+t.cls,()=>{b('modal').close();properties(t.id)}));
    };
@@ -96,7 +98,11 @@ const Workbench16=(()=>{
   }
   const usedNames=used(),present=all.filter(n=>usedNames.has(n));
   source.replaceChildren(new Option('全部纹理 · '+all.length,''),new Option('图中已用 · '+present.length,'used'),new Option('工程导入 · '+custom.size,'import'));
-  for(const [key,arr] of groups)source.add(new Option(key.slice(5)+' · '+arr.length,key));
+  for(const [key,arr] of groups){
+   const name=key.slice(5),opt=new Option(name+' · '+arr.length,key);
+   if(!['UKS 内置','工程材质'].includes(name))UKSI18N.protect(opt);
+   source.add(opt)
+  }
   if(first==='used'||first==='import'||groups.has(first))source.value=first;
   const filtered=source.value==='used'?present:source.value==='import'?[...custom.keys()]:groups.get(source.value)||all;
   const pool=new Set(filtered);
@@ -231,7 +237,7 @@ const Workbench16=(()=>{
    return
   }
   if(e.isComposing||$('bench').hidden||document.querySelector('dialog[open]')||Quick14?.opened||Preview13?.immersive||Flight.active||drag||orbitPointer!=null||e.target.isContentEditable||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
-  const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  const mod=e.ctrlKey||e.metaKey,k=UKSPrefs.shortcut(e);
   const bracket=['[','【','{'].includes(k)||e.code==='BracketLeft'?-1:[']','】','}'].includes(k)||e.code==='BracketRight'?1:0;
   let fn;
   if(!e.altKey&&!e.shiftKey&&mod){

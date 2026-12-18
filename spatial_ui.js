@@ -90,7 +90,7 @@ const SpaceUI=(()=>{
   g.textAlign='center';g.textBaseline='middle';g.font='12px sans-serif';
   for(const [k,t,x,y] of [['front','前 +Y',112,9],['back','后 −Y',112,97],['right','右 +X',204,53],['left','左 −X',20,53]]){
    const chosen=side==='both'?both.includes(k):side===k;
-   g.fillStyle=chosen?accent:ink;g.fillText(t,x,y);
+   g.fillStyle=chosen?accent:ink;g.fillText(UKSI18N.translate(t),x,y,y===53?36:136);
    if(chosen)g.fillRect(...(y===53?[x>112?183:38,30,3,46]:[69,y>53?85:18,86,3]))
   }
  }
@@ -103,7 +103,9 @@ const SpaceUI=(()=>{
   };
   const text=control(el('input'),'Text'),side=control(options10(sideNames,opts.side),'Side'),
    gap=distance('Gap',0,opts.gap),height=distance('Height',72,opts.height);
-  text.maxLength=1600;text.value=initial?.text||(ctx.pads.length>1?'沿选区生成岩壁，高 256，起伏 64':samples.wall);
+  text.maxLength=1600;
+  if(initial?.text)UKSI18N.example(text,initial.text,UKSCommands.describe);
+  else UKSI18N.example(text,ctx.pads.length>1?'沿选区生成岩壁，高 256，起伏 64':samples.wall);
   const card=el('div',null,'spaceCard'),summary=el('div',null,'spaceSummary'),map=el('canvas');
   map.width=448;map.height=212;map.setAttribute('aria-label','选区俯视图，世界坐标方向');map.setAttribute('role','img');
   const dims=ctx.bounds.size.map(round).join(' × ');
@@ -111,33 +113,34 @@ const SpaceUI=(()=>{
    el('span',!kzMode()?'已选实心物体 '+ctx.solids.length+' 块':'水平顶面 '+ctx.pads.length+' 个　·　附近候选台面 '+ctx.neighbors.length+' 个'),
    el('small',ctx.ignored?'请取消选择点实体、触发区和非实心对象。':ctx.solids.length?'两侧按选区长轴 '+names[ctx.primary]+' 布置在'+(ctx.primary?'左、右':'前、后')+'。方向与相机无关。':'返回三视图，按住 Shift 依次多选固体。'));
   card.append(summary,map);side.onchange=()=>sketch(map,ctx,side.value);side.onchange();
-  const presets=row10(el('small','填入示例'),...Object.entries(samples).map(([k,t])=>wbtn(P.kinds[k],()=>{text.value=t;text.focus()})),
-   wbtn('双侧岩壁',()=>{text.value='沿选区生成岩壁，高 256，起伏 64';side.value='both';side.onchange();text.focus()}));
+  const presets=row10(el('small','填入示例'),...Object.entries(samples).map(([k,t])=>wbtn(P.kinds[k],()=>{UKSI18N.example(text,t);text.focus()})),
+   wbtn('双侧岩壁',()=>{UKSI18N.example(text,'沿选区生成岩壁，高 256，起伏 64');side.value='both';side.onchange();text.focus()}));
   const panel=wrap10(card,presets,lab10('构件描述',text),row10(lab10('放置方位',side),lab10('水平预留（u）',gap),lab10('上方净空（u）',height)),
    el('small','描述里的方位和预留值优先。仅移动新构件，找不到位置会保留原图。静态检查后仍需进游戏测试。'));
   panel.classList.add('spacePanel');
   panel.oninput=()=>{b('error').textContent=''};
   function run(){
-   if(LandscapeText.requested(text.value)){
-    const parsed=LandscapeText.read(text.value);
+   const local=UKSCommands.build(UKSI18N.exampleSource(text));
+   if(LandscapeText.requested(local)){
+    const parsed=LandscapeText.read(local);
     const current={side:side.value,gap:gap.valueAsNumber,height:height.valueAsNumber,...parsed.explicit};
-    if(/(?:向|往)[左右前后]|[+-][XY]/i.test(text.value))bad('空间建造会按方位朝向选区。请去掉文字里的朝向要求。');
-    const parts=[text.value.trim()];
+    if(/(?:向|往)[左右前后]|[+-][XY]/i.test(local))bad('空间建造会按方位朝向选区。请去掉文字里的朝向要求。');
+    const parts=[local.trim()];
     if(!parsed.explicit.side)parts.push(P.labels[current.side]);
     if(parsed.explicit.gap==null)parts.push('预留 '+current.gap);
     if(parsed.explicit.height==null)parts.push('净空 '+current.height);
     const line=parts.join('，');
     LandUI.runText(line,true);
-    b('prompt').value=line;b('prompt').setSelectionRange(0,0);b('prompt').scrollLeft=0;
+    UKSI18N.example(b('prompt'),line,UKSCommands.describe);b('prompt').setSelectionRange(0,0);b('prompt').scrollLeft=0;
     return
    }
-   const req=P.read(text.value,true),current={side:side.value,gap:gap.valueAsNumber,height:height.valueAsNumber,...req.options};
-   text.value=asText(req);side.value=current.side;side.onchange();gap.value=current.gap;height.value=current.height;
+   const req=P.read(local,true),current={side:side.value,gap:gap.valueAsNumber,height:height.valueAsNumber,...req.options};
+   UKSI18N.example(text,asText(req),UKSCommands.describe);side.value=current.side;side.onchange();gap.value=current.gap;height.value=current.height;
    // Preserve an explicit width. The two-sided preset without one spans the selection.
    if(current.side==='both'&&req.spec.kind==='wall'&&!/宽|width/i.test(req.text))req.fit=true;
    build(req,current);
    b('error').textContent='';
-   b('prompt').value=asText(req)+'，'+P.labels[current.side]+'，预留 '+current.gap+'，净空 '+current.height;
+   UKSI18N.example(b('prompt'),asText(req)+'，'+P.labels[current.side]+'，预留 '+current.gap+'，净空 '+current.height,UKSCommands.describe);
    b('prompt').setSelectionRange(0,0);b('prompt').scrollLeft=0
   }
   popup('空间建造',kzMode()?'在本机检查周围固体和落脚净空，预览后再决定是否加入地图。':'在本机检查周围固体、出生点和传送落点，预览后再决定是否加入地图。',[['取消'],['预览位置',run]],[panel]);wide10();

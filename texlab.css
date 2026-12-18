@@ -29,7 +29,7 @@
 #bench #btxDialog .txQueueTitle button,#bench #btxAllRoles{flex:none;padding:2px 5px}
 #btxDialog .txQueueFoot{border-top:1px solid var(--border);padding-top:12px}
 #btxList{overflow:auto;scrollbar-width:thin}
-#btxList:empty:before{content:'图片与生成结果会列在这里。勾选要导出或加入地图的纹理。';display:block;color:var(--light);font-size:12px;line-height:1.75;padding:10px 6px}
+#btxList:empty:before{content:attr(data-empty-label);display:block;color:var(--light);font-size:12px;line-height:1.75;padding:10px 6px}
 #btxDialog .txItem{display:flex;align-items:center;gap:7px;min-width:0;padding:6px 6px 6px 8px;border:1px solid transparent;border-radius:8px;margin-bottom:4px}
 #btxDialog .txItem.current{border-color:var(--tx-edge);background:var(--tx-tint)}
 #btxDialog .txItem:hover{background:var(--tx-tint)}

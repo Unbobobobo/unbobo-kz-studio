@@ -36,7 +36,7 @@ directTool=(()=>{
   pane.classList.toggle('directOn',!!name);panel.hidden=!name;syncBar()
  }
  function status(text,warn=false){
-  if(readout.textContent!==text)readout.textContent=readout.title=text;
+  if(UKSI18N.source(readout)!==text)readout.textContent=readout.title=text;
   panel.classList.toggle('invalid',!!warn)
  }
  function controls(...nodes){
@@ -155,7 +155,7 @@ directTool=(()=>{
   navigate();return false
  }
  function key(e){
-  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  const k=UKSPrefs.shortcut(e),mod=e.ctrlKey||e.metaKey;
   if(k==='escape'&&strip.classList.contains('expanded')){expand(false);v3.focus({preventScroll:true});e.preventDefault();return true}
   if(!mod&&!e.altKey&&!e.shiftKey&&/^[12345]$/.test(k)){
    e.preventDefault();if(!e.repeat)guard(()=>toggle(ids[+k-1]));return true

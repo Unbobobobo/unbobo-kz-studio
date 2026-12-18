@@ -1,0 +1,17 @@
+[
+  ["关联 CS 1.6 场景资源目录","Link CS 1.6 asset folder","Подключить папку ресурсов CS 1.6"],
+  ["UKS 工程、地图与相关资源","UKS projects, maps and resources","Проекты UKS, карты и ресурсы"],
+  ["打开地图、工程或资源","Open map, project or resource","Открыть карту, проект или ресурс"],
+  ["GoldSrc WAD 文件","GoldSrc WAD files","Файлы GoldSrc WAD"],
+  ["保存文件","Save file","Сохранить файл"],
+  ["保存 UKS 工程","Save UKS project","Сохранить проект UKS"],
+  ["退出 UKS","Exit UKS","Выйти из UKS"],
+  ["工程可能有未保存的修改，或仍在编译。\n\n是否放弃未完成的操作并退出？","The project may have unsaved changes or a build may still be running.\n\nDiscard unfinished work and exit?","В проекте могут быть несохранённые изменения или ещё идёт сборка.\n\nОтменить незавершённые операции и выйти?"],
+  ["启动 Unbobo KZ Studio","Start Unbobo KZ Studio","Запуск Unbobo KZ Studio"],
+  ["缺少可用的 Microsoft Edge WebView2 Runtime。请安装或更新微软官方 Evergreen Runtime 后重新打开 UKS。安装说明在同目录 README.txt。","Microsoft Edge WebView2 Runtime is missing. Install or update the official Microsoft Evergreen Runtime, then reopen UKS. See README.txt in the app folder.","Нет среды Microsoft Edge WebView2 Runtime. Установите или обновите Microsoft Evergreen Runtime и снова откройте UKS. Инструкции в README.txt в папке приложения."],
+  ["找不到可用的 WebView2 Runtime，请按 README.txt 安装微软官方 Evergreen Runtime。","WebView2 Runtime was not found. Follow README.txt to install Microsoft Evergreen Runtime.","Среда WebView2 Runtime не найдена. Для установки Microsoft Evergreen Runtime следуйте README.txt."],
+  ["WebView2 进程已停止。请重新打开 UKS，并在恢复中心检查未保存的工程。","The WebView2 process stopped. Restart UKS and check the Recovery Center for unsaved projects.","Процесс WebView2 остановлен. Перезапустите UKS и проверьте несохранённые проекты в центре восстановления."],
+  ["导入 WAD","Import WAD","Импорт WAD"],
+  ["{0} 文件","{0} files","Файлы {0}"],
+  ["选择 VHLT 编译器目录","Choose VHLT compiler folder","Укажите папку компилятора VHLT"]
+]

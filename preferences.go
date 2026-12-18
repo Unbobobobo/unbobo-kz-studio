@@ -21,6 +21,7 @@ type preferences struct {
 	FlightSpeed     int    `json:"flightSpeed"`
 	ToolKeys        string `json:"toolKeys,omitempty"`
 	KeyProfile      string `json:"keyProfile,omitempty"`
+	Language        string `json:"language,omitempty"`
 }
 
 var prefMu sync.Mutex
@@ -35,6 +36,7 @@ func parsePrefs(data []byte) (preferences, bool) {
 		FlightSpeed     *int   `json:"flightSpeed"`
 		ToolKeys        string `json:"toolKeys"`
 		KeyProfile      string `json:"keyProfile"`
+		Language        string `json:"language"`
 	}
 	if json.Unmarshal(data, &raw) != nil || raw.Skip == nil {
 		return preferences{}, false
@@ -45,7 +47,12 @@ func parsePrefs(data []byte) (preferences, bool) {
 		return preferences{}, false
 	}
 	// Older installs use KZ by default. Missing and explicit false must stay distinct.
-	p := preferences{Theme: raw.Theme, SkipWelcome: *raw.Skip, KZEnhanced: true, LookSensitivity: 100, FlightSpeed: 480}
+	if raw.Language != "" && raw.Language != "zh-CN" && raw.Language != "en" && raw.Language != "ru" {
+		return preferences{}, false
+	}
+	// New sessions default to Simplified Chinese in start.js. Preserve legacy files.
+	language := raw.Language
+	p := preferences{Theme: raw.Theme, SkipWelcome: *raw.Skip, KZEnhanced: true, LookSensitivity: 100, FlightSpeed: 480, Language: language}
 	if raw.KZEnhanced != nil {
 		p.KZEnhanced = *raw.KZEnhanced
 	}

@@ -121,7 +121,7 @@ const entityTypes={
 listen('convert',()=>{
  let a=selected();if(!a.length||a.some(i=>i.point))bad('请先选择世界 Brush 或实体的 Brush。');
  const choice=el('select'),kv=el('textarea'),hint=el('div',null,'note'),wrap=el('div');choice.id='bentityType';kv.id='bentityKV';kv.rows=6;choice.style.width='100%';wrap.style.cssText='display:grid;gap:10px';
- for(let k of Object.keys(entityTypes).filter(inPalette))choice.add(new Option(labelType(k),k));
+ for(let k of Object.keys(entityTypes).filter(inPalette))choice.add(entityOption168(k));
  let current=a[0].e,oneEntity=a.every(i=>i.e===current)&&a[0].ei>0;
  if(oneEntity){let name=current.kv.classname;if(!Object.hasOwn(entityTypes,name)||!inPalette(name))choice.add(new Option(name,name));choice.value=name}
  function reset(){let t=choice.value,from=oneEntity&&t===current.kv.classname?current.kv:entityTypes[t];kv.value=Object.entries({targetname:'',...from}).filter(([k])=>k!=='classname').map(([k,v])=>k+'='+v).join('\n');hint.textContent=t==='func_detail'?'编译时并入世界，适合非封闭细节。保留碰撞为默认值，不能修复无效固体。不要用它封闭地图。':t==='func_door'?'默认向下移动。speed 为速度，wait 为复位延时，lip 为保留厚度。':t==='func_button'?(kzMode()?'填写 target。计时起点用 counter_start，终点用 counter_off。':'填写 target 以触发同名实体。'):csRegions.has(t)?'这是游戏任务区域。请保留默认的区域隐藏设置，并在 CS 1.6 中测试范围。':t.startsWith('trigger_')?'按需设置 target 与目标实体的 targetname。触发区域可在三视图中选择。':'每行一组 key=value，可增删参数。'}
@@ -147,7 +147,8 @@ function labelType(k){
  const label=!kzMode()&&k==='func_door'?'移动门':typeNames[k]||defs.get(k)?.desc||'';
  return label?label+' · '+k:k
 }
-function listEntities(){let k=b('point').value;b('point').replaceChildren(...Object.keys(pointTypes).filter(inPalette).map(n=>new Option(labelType(n),n)));if(k in pointTypes&&inPalette(k))b('point').value=k}
+function entityOption168(n){const opt=new Option(labelType(n),n);return explicitFGD.has(n)&&!typeNames[n]?UKSI18N.protect(opt):opt}
+function listEntities(){let k=b('point').value;b('point').replaceChildren(...Object.keys(pointTypes).filter(inPalette).map(entityOption168));if(k in pointTypes&&inPalette(k))b('point').value=k}
 listEntities();
 function fieldsFor(name,seen=new Set()){
  if(seen.has(name)||seen.size>90)return [];seen.add(name);let def=defs.get(name);if(!def)return [];
@@ -155,7 +156,7 @@ function fieldsFor(name,seen=new Set()){
 }
 function loadFGD(files,builtin=false){
  let a=files.map(x=>E.readFGD(x)),roots=a.flatMap(x=>x.roots);if(!roots.length)bad('没有读到 GoldSrc 的 @PointClass、@SolidClass 或 @BaseClass。');
- for(let t of roots)if(!['__proto__','prototype','constructor'].includes(t.name)){defs.set(t.name,t);if(!builtin)explicitFGD.add(t.name)}
+ for(let t of roots)if(!['__proto__','prototype','constructor'].includes(t.name)){defs.set(t.name,t);if(!builtin){explicitFGD.add(t.name);for(const f of t.fields)f.external168=true}}
  let cnt=0;for(let [k,t] of defs){if(t.kind==='baseclass'||k==='worldspawn')continue;let map=t.kind==='pointclass'?pointTypes:entityTypes;
  let defaults=Object.fromEntries(fieldsFor(k).filter(f=>f.def!==''&&f.key!=='origin').map(f=>[f.key,f.def]));
  map[k]={...(map[k]||{}),...defaults};if(inPalette(k))cnt++}
@@ -175,11 +176,13 @@ function formFor(e,txt){
  const update=(key,value)=>{let rows=txt.value.split(/\r?\n/).filter(row=>row.split('=')[0].trim()!==key);if(value!=='')rows.push(key+'='+value);txt.value=rows.join('\n')};
  for(let f of all.values()){
   let lab=el('label'),key=f.key,name=fieldNames[key]||f.label||key;lab.append(el('span',name+(name===key?'':' · '+key)));
+  if(f.external168&&!fieldNames[key])UKSI18N.protect(lab.firstChild);
   let val=e.kv[key]??'',input=el('input');input.value=val;input.placeholder=f.def||'未设置';
-  if(f.type==='choices'&&f.options.length){input=el('select');input.add(new Option('未设置',''));for(let [id,label] of f.options)input.add(new Option(label+'  '+id,id));if(!f.options.some(o=>o[0]===val)&&val)input.add(new Option(val,val));input.value=val}
+  if(f.external168&&f.def)UKSI18N.protect(input);
+  if(f.type==='choices'&&f.options.length){input=el('select');input.add(new Option('未设置',''));for(let [id,label] of f.options){const option=new Option(label+'  '+id,id);input.add(f.external168?UKSI18N.protect(option):option)}if(!f.options.some(o=>o[0]===val)&&val)input.add(UKSI18N.protect(new Option(val,val)));input.value=val}
   input.dataset.key16=key;
   const flags=[];fields16.set(key,{input,flags});
-  if(f.type==='flags'&&f.options.length){lab=el('div',null,'flagscol');lab.append(el('span',name+' · '+key));let wrap=el('div',null,'flaglist');lab.append(input,wrap);
+  if(f.type==='flags'&&f.options.length){lab=el('div',null,'flagscol');lab.append(el('span',name+' · '+key));let wrap=el('div',null,'flaglist');if(f.external168){UKSI18N.protect(wrap);if(!fieldNames[key])UKSI18N.protect(lab.firstChild)}lab.append(input,wrap);
    for(let [id,caption] of f.options){let check=el('input'),o=el('label',null,'inline');check.type='checkbox';flags.push([check,+id]);check.checked=!!(+val&+id);o.append(check,document.createTextNode(caption));wrap.append(o);check.onchange=()=>{input.value=String((check.checked?+input.value|+id:+input.value&~+id)>>>0);update(key,input.value)}}
   }else lab.append(input);
   input.oninput=()=>{update(key,input.value);for(const [cb,bit] of flags)cb.checked=!!(+input.value&bit)};
@@ -309,7 +312,7 @@ function canvas(w,h=w){const c=el('canvas');c.width=w;c.height=h;return c}
 function thumb(t){if(!thumbs.has(t)){let c=canvas(t.w,t.h);c.getContext('2d').putImageData(new ImageData(S.textureRGBA(t),t.w,t.h),0,0);thumbs.set(t,c)}return thumbs.get(t)}
 function tiles(){
  const grid=b('tiles'),all=Workbench16.groupList();
- grid.replaceChildren(...all.map(name=>{let h=el('button');h.title=name;let c=canvas(112,82);c.getContext('2d').drawImage(thumb(material(name)),0,0,112,82);h.append(c,document.createTextNode(name));h.classList.toggle('active',mat===name);h.onclick=()=>{const previous=mat;if(mat!==name)invalidatePlan();mat=name;inspect();surfaceTool?.materialChanged();directTool?.materialChanged(previous);msg('当前材质 '+mat+(directTool?.painting?'。在 3D 视口中点涂或拖刷。':directTool?.pathActive?'。确认建造后应用到整条路径。':'。双击缩略图可直接贴到所选面或物体。'))};h.ondblclick=()=>{if(!directTool?.painting&&!directTool?.pathActive)guard(()=>paint2(fi>=0))};return h}));
+ grid.replaceChildren(...all.map(name=>{let h=UKSI18N.protect(el('button'));h.title=name;let c=canvas(112,82);c.getContext('2d').drawImage(thumb(material(name)),0,0,112,82);h.append(c,document.createTextNode(name));h.classList.toggle('active',mat===name);h.onclick=()=>{const previous=mat;if(mat!==name)invalidatePlan();mat=name;inspect();surfaceTool?.materialChanged();directTool?.materialChanged(previous);msg('当前材质 '+mat+(directTool?.painting?'。在 3D 视口中点涂或拖刷。':directTool?.pathActive?'。确认建造后应用到整条路径。':'。双击缩略图可直接贴到所选面或物体。'))};h.ondblclick=()=>{if(!directTool?.painting&&!directTool?.pathActive)guard(()=>paint2(fi>=0))};return h}));
  if(!all.length)grid.append(el('span','没有匹配的纹理','note'));
 }
 b('search').oninput=tiles;
@@ -642,7 +645,7 @@ $('directFiles').onchange=async e=>{
  try{
   let files=[];for(let f of entries){if(f.size>128*1024*1024)bad('单个文件上限 128 MB。');files.push({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})}
   if(!files.some(f=>/\.(map|rmf|jmf|json)$/i.test(f.name)))bad('请选择一份地图文件及配套 WAD。');
-  if(files.some(f=>/\.(rmf|jmf)$/i.test(f.name))&&!confirm('将载入可编辑的 Brush 和实体并立即编译。分组和相机等编辑信息仅保留在工程中。BSP 不包含编辑器信息。继续吗？'))return;
+  if(files.some(f=>/\.(rmf|jmf)$/i.test(f.name))&&!confirm(UKSI18N.translate('将载入可编辑的 Brush 和实体并立即编译。分组和相机等编辑信息仅保留在工程中。BSP 不包含编辑器信息。继续吗？')))return;
   importContent(files,true);$('buildCurrent').textContent=file;
   await resolveLocal();if(missing().length)bad('缺少配套 WAD 纹理，请关闭此窗口，在材质库点「导入 WAD」后再生成 BSP。\n'+missing().slice(0,18).join('、'));
   await $('compile').onclick()
@@ -759,10 +762,10 @@ async function propose(){
   b('landAdjust').click();return
  }
  invalidatePlan();
- const prompt=b('prompt').value.trim(),request=planRevision;
+ const original=b('prompt').value.trim(),prompt=UKSCommands.build(UKSI18N.exampleSource(b('prompt')).trim()),request=planRevision;
  try{
   if(directTool?.pathPrompt(prompt))return;
-  if(ModelUI.fromPrompt(prompt)||RefineUI.fromPrompt(prompt))return;
+  if(ModelUI.fromPrompt(prompt)||RefineUI.fromPrompt(prompt,original))return;
   if(!kzMode()&&Wish.routeRequested(prompt))bad(routeDisabled);
   if(Refine.requested(prompt)&&/(?:第[\d一二三四五六七八九十两]+(?:个|级|块|到|至)|^(?:再(?:抬|高|宽|压|往|加高|低)|只把|只改|整体抬高|全部抬高|将第|把第))/.test(prompt))
    bad('请先预览构件，再在“继续修改”里输入要求。已有固体可在右侧点“文字修改选区”。');
@@ -774,10 +777,10 @@ async function propose(){
   const rev=revision,indices=selIds.join(),texture=mat,level=b('level').value,stamp=AISettings.stamp();
   b('preview').disabled=true;
   msg('正在请求 '+AISettings.name('plan')+' 建造参数…');
-  const r=await api('plan',{prompt,...stamp});
+  const r=await api('plan',{prompt:original,...stamp});
   if(request!==planRevision)return;
   if(rev!==revision||indices!==selIds.join()||texture!==mat||level!==b('level').value||
-    b('engine').value!=='online'||prompt!==b('prompt').value.trim()||stamp.revision!==AISettings.stamp().revision)
+    b('engine').value!=='online'||original!==b('prompt').value.trim()||stamp.revision!==AISettings.stamp().revision)
    bad('文字、地图、选区或设置已变化，请重新预览。');
   if(!r.plan)bad(r.Detail||'没有获得建造参数。');
   preview(r.plan)
@@ -801,11 +804,11 @@ b('engine').onchange=()=>{
 listen('planRoute',()=>{
  if(!kzMode())return;
  const prompt=b('prompt').value.trim();
- if(b('planinfo').dataset.kind!=='route'||Wish.intent(prompt)!=='route')return;
+ if(b('planinfo').dataset.kind!=='route'||Wish.intent(UKSCommands.build(prompt))!=='route')return;
  invalidatePlan();
  if($('prompt').value!==prompt){
   // Keep a previous, even ungenerated, draft instruction in route undo history.
-  st.prompt=$('prompt').value;mark();st.prompt=prompt;$('prompt').value=prompt;spec()
+  st.prompt=UKSI18N.exampleSource($('prompt'));mark();st.prompt=prompt;UKSI18N.userValue($('prompt'),prompt);spec()
  }
  b('classic').click();$('prompt').focus({preventScroll:true});
  say('已带入建造文字。请核对参数，再点“生成新路线”。')
@@ -836,7 +839,7 @@ singleOutput(false);
 function stopSingle(){
  singleRequest++;
  for(const id of ['textureEngine','texturePrompt','imageMode','textMode','refLoad','refCurrent','weight','seed','render','variation','textureAPI'])b(id).disabled=false;
- if(b('tinfo').textContent==='正在生成…')b('tinfo').textContent='已忽略这次结果。已经发出的请求无法撤回。'
+ if(UKSI18N.source(b('tinfo'))==='正在生成…')b('tinfo').textContent='已忽略这次结果。已经发出的请求无法撤回。'
 }
 b('tex').addEventListener('close',()=>{if(!b('tex').open)stopSingle()});
 function pixels(c){return c.getContext('2d').getImageData(0,0,c.width,c.height).data}
@@ -868,7 +871,7 @@ async function genTex(){
  if(isRef&&!refSource)bad('请先选一张参考图，或使用当前纹理。');if(!prompt)bad('请填写纹理描述。');let strength=+b('weight').value/100;
  invalidateTexture();for(let n of ['textureEngine','texturePrompt','imageMode','textMode','refLoad','refCurrent','weight','seed'])b(n).disabled=true;run.disabled=b('variation').disabled=b('textureAPI').disabled=true;b('tinfo').textContent='正在生成…';
  if(online){onlineReady('image');let r=await api('image',{prompt,...AISettings.stamp(),image:isRef?refSource.toDataURL('image/png').split(',')[1]:'',strength});if(!active())return;if(!r.image)bad(r.Detail||'图片服务没有返回图像。');const decoded=await imageFromURL('data:'+(r.mime==='image/jpeg'?'image/jpeg':'image/png')+';base64,'+r.image);if(!active())return;outputImage=decoded}
- else{let rgba=B.procedural(prompt,+b('seed').value,isRef?pixels(square(refSource,256)):null,strength);outputImage=canvas(256);outputImage.getContext('2d').putImageData(new ImageData(rgba,256,256),0,0)}
+ else{let rgba=B.procedural(UKSCommands.texture(UKSI18N.exampleSource(b('texturePrompt')).trim()),+b('seed').value,isRef?pixels(square(refSource,256)):null,strength);outputImage=canvas(256);outputImage.getContext('2d').putImageData(new ImageData(rgba,256,256),0,0)}
  previewTex();b('tinfo').textContent=(online?AISettings.name('image'):'本地')+' · 已生成 WAD3 预览，包含四级 mipmap。'
  }catch(e){if(active())b('tinfo').textContent=e.message}finally{if(active())stopSingle()}
 }
@@ -879,9 +882,45 @@ listen('refLoad',()=>b('refFile').click());listen('refCurrent',()=>setRef(thumb(
 b('refFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let url=URL.createObjectURL(f);try{if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>24*1024*1024)bad('请选择不超过 24 MB 的 PNG、JPEG 或 WebP。');setRef(await imageFromURL(url))}catch(e){b('tinfo').textContent=e.message}finally{URL.revokeObjectURL(url);e.target.value=''}};
 listen('render',genTex);listen('variation',()=>{b('seed').value=Math.floor(Math.random()*1e6);return genTex()});b('repeat').onchange=b('mirror').onchange=previewTex;
 listen('twad',()=>{try{let t=textureResult();saveBlob(t.name+'.wad',S.wad([t]))}catch(e){b('tinfo').textContent=e.message}});
-listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm('同名纹理将会更新整张地图。是否继续？'))return;
+listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm(UKSI18N.translate('同名纹理将会更新整张地图。是否继续？')))return;
  edit(()=>{custom.set(t.name,t);mat=t.name;b('search').value=''},'已加入 '+t.name+'，可贴到当前面或所选物体。');b('tiles').scrollTop=0;b('tex').close()}catch(e){b('tinfo').textContent=e.message}});
-listen('help',()=>popup('建造与视口快捷操作',Object.keys(UKSPrefs.toolNames).map(k=>toolLabel(k)+' '+UKSPrefs.toolNames[k]).join('　')+'\n\n定位与网格　Ctrl+3 定位 3D，Ctrl+E 让三个二维视图对准选区。[ 和 ] 调整网格步长，加 Shift 同步缩放三个视图。\n\n工程与对象　Ctrl+N 新建，Ctrl+S 保存，Ctrl+A 全选可见对象，Ctrl+H 隔离选区。Ctrl+C / X / V 复制、剪切和粘贴，Ctrl+Shift+V 原位粘贴。Alt+Enter 查看属性，Alt+P 地图检查，F9 打开编译窗口，Ctrl+4 恢复四视图。Alt+Backspace 撤销，加 Shift 重做。'+(jackKeys166()?'另存为和锁定在菜单中。J.A.C.K. 方案用 Ctrl+L 水平翻转。':'Ctrl+Shift+S 另存为，Ctrl+L 锁定或解锁。')+' 地图菜单可设置天空盒。\n\n快速编辑　在视口或材质缩略图上短按右键。3D 里按住右键或拖动可飞行，二维视图里拖动可平移。单选固体后双击悬浮的 X、Y、Z 尺寸即可修改。对象属性里的“选相似”可组合筛选，“操作录制”可保存步骤、预览并批量应用。\n\n3D 表面建造　按 '+toolLabel('r')+' 后在可见面拖出矩形，松开预览。再向上或向下拖动调整厚度，松开建造。也可滚轮微调或输入宽、深、厚，按 Enter 确认。Alt 从水平起面画，Shift 单击复用上次尺寸。Esc 取消或退出。设置中可调整建模快捷键。\n\n即时试跳　F5 从视角试跳，Shift+F5 从出生点出发。WASD 移动，空格或向下滚轮跳，Ctrl 蹲，Shift 慢走，C 存点，V 读点，R 重置，E 操作计时按钮。对准平台按 F 返回编辑，修改后按 Alt+F5 回到存点或出发处。Esc 正常退出。物理为近似预览，以 CS 1.6 实测为准。\n\n智能布光　点 3D 视口的光照按钮，选择“智能布光”。可保留原灯补光、按路线重布或清除光源。先对比原图与方案，再应用，整批可撤销。\n\n光照预览　F6 轮换编辑、全亮、实时光照。F7 查看本次工程的编译光照，无有效结果时用 VHLT 编译副本。Home 定位出生点，按住 Tab 对照全亮，Esc 返回。\n\n路径建造　按 5 在 3D 中点出路径，可选岩壁、台阶、护栏或连拱门。选中成品点“编辑路径”或双击构件可重新调整，保存 .uks.json 可保留参数。\n\n3D 直接编辑　按 1 画轮廓，左键放点，Backspace 回退，点首点或按 Enter 闭合，调好厚度后再按 Enter 建造。按 2 编辑顶点与边，拖紫色圆点移顶点、橙色方块移整边，按住 Shift 开始拖动可只调高度。按 3 在面上拖线切割，按 '+toolLabel('c')+' 切换保留侧，Enter 确认。Esc 取消预览或退出工具。放大 3D 为单视图时，工具栏的方块、轮廓、顶点和切割也会在 3D 中操作。\n\n3D 材质刷　按 4 在视口中点涂或拖刷，松开后可整笔撤销。Alt 单击取材，按住 Shift 起笔刷整块。可保留 UV、单面贴合，或取样后沿共面和相邻面续贴。\n\n3D 折线建造　按 5 点出路线，首点取可见表面高度，Alt 从水平起面画。拖动节点平移，Shift 拖动升降。右侧可改坐标、类型和尺寸。Backspace 退一点，Enter 整批建造，Esc 取消。\n\n基础实体　按 Ctrl+Shift+T 打开。'+(kzMode()?'多选平台可逐块绑定独立 Bhop 跳台，单选一块可设置起点或终点。':'')+'回传区可连接已有落点，或一起新建落点。点“3D 取点”放置落点或光源，核对坐标后应用。Ctrl+T 仍将选区合为一个实体。\n\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。'+toolLabel('c')+' 拖线预览切割，拖端点微调，'+toolLabel('c')+' 切换保留侧，Enter 确认，Esc 取消。'+toolLabel('x')+' 拖圆点移动顶点、拖方块移动整边。多选联动共用顶点，Alt 取高层，Shift 取低层。Ctrl+Alt+W 焊接单块顶点。G 管理分组，Ctrl+G 快速组合。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+Z 撤销。'+(jackKeys166()?'J.A.C.K. 方案用 Shift+S/B/E/V/X 选择、方块、点实体、顶点和切割，Shift+Z 切换单视图。Ctrl+D 显隐细节，Ctrl+Shift+D 标记可选的世界固体为细节，Ctrl+Shift+S 恢复普通细节固体为结构，Ctrl+Shift+G 按编号定位。':'Ctrl+Shift+G 解组，Ctrl+D 复制并偏移，Ctrl+Shift+D 重复上一次平移、复制或旋转。')+'\n\n选中固体点“岩石化”，或在底栏输入“把选中的方块变成不规则岩石，保留顶部平面”。快速建模可等分、倒角、挤出、内缩与阵列。按 '+toolLabel('t')+' 切换面推拉，3D 拖面改变形状，Shift 拖面挤出。点“吸附”可对齐顶点、边、中点、面中心及平行面。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n纹理工坊　单张制作可送入批量处理。多图支持框选取材、融合拼缝、分类命名和整包 WAD 导出。成套生成共用同一风格，可选本机或图像 API。\n智能建造示例　向右 6 级台阶，每级升 16。\n参考图建造　底栏打开，可离线识别俯视轮廓'+(kzMode()?'、红点跳台或':'或')+'灰度高度图。复杂场景可选用自己的视觉 API。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n'+(kzMode()?'空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。':'普通 CS 1.6 地图　'+toolLabel('e')+' 放置两队出生点和任务点。选中区域后按 Ctrl+T 绑定任务区域。用“地图检查”核对出生点与几何。')));
+// Keep help fragments separate so custom keys, mode and profile remain live.
+listen('help',()=>{
+ const intro=document.createDocumentFragment();
+ for(const k of Object.keys(UKSPrefs.toolNames))intro.append(toolLabel(k)+' ',UKSPrefs.toolNames[k],'　');
+ const fragments=[
+  '\n\n定位与网格　Ctrl+3 定位 3D，Ctrl+E 让三个二维视图对准选区。[ 和 ] 调整网格步长，加 Shift 同步缩放三个视图。\n\n工程与对象　Ctrl+N 新建，Ctrl+S 保存，Ctrl+A 全选可见对象，Ctrl+H 隔离选区。Ctrl+C / X / V 复制、剪切和粘贴，Ctrl+Shift+V 原位粘贴。Alt+Enter 查看属性，Alt+P 地图检查，F9 打开编译窗口，Ctrl+4 恢复四视图。Alt+Backspace 撤销，加 Shift 重做。',
+  jackKeys166()?'另存为和锁定在菜单中。J.A.C.K. 方案用 Ctrl+L 水平翻转。':'Ctrl+Shift+S 另存为，Ctrl+L 锁定或解锁。',
+  ' 地图菜单可设置天空盒。\n\n快速编辑　在视口或材质缩略图上短按右键。3D 里按住右键或拖动可飞行，二维视图里拖动可平移。单选固体后双击悬浮的 X、Y、Z 尺寸即可修改。对象属性里的“选相似”可组合筛选，“操作录制”可保存步骤、预览并批量应用。\n\n3D 表面建造　按 ',
+  toolLabel('r'),
+  ' 后在可见面拖出矩形，松开预览。再向上或向下拖动调整厚度，松开建造。也可滚轮微调或输入宽、深、厚，按 Enter 确认。Alt 从水平起面画，Shift 单击复用上次尺寸。Esc 取消或退出。设置中可调整建模快捷键。\n\n即时试跳　F5 从视角试跳，Shift+F5 从出生点出发。WASD 移动，空格或向下滚轮跳，Ctrl 蹲，Shift 慢走，C 存点，V 读点，R 重置，E 操作计时按钮。对准平台按 F 返回编辑，修改后按 Alt+F5 回到存点或出发处。Esc 正常退出。物理为近似预览，以 CS 1.6 实测为准。\n\n智能布光　点 3D 视口的光照按钮，选择“智能布光”。可保留原灯补光、按路线重布或清除光源。先对比原图与方案，再应用，整批可撤销。\n\n光照预览　F6 轮换编辑、全亮、实时光照。F7 查看本次工程的编译光照，无有效结果时用 VHLT 编译副本。Home 定位出生点，按住 Tab 对照全亮，Esc 返回。\n\n路径建造　按 5 在 3D 中点出路径，可选岩壁、台阶、护栏或连拱门。选中成品点“编辑路径”或双击构件可重新调整，保存 .uks.json 可保留参数。\n\n3D 直接编辑　按 1 画轮廓，左键放点，Backspace 回退，点首点或按 Enter 闭合，调好厚度后再按 Enter 建造。按 2 编辑顶点与边，拖紫色圆点移顶点、橙色方块移整边，按住 Shift 开始拖动可只调高度。按 3 在面上拖线切割，按 ',
+  toolLabel('c'),
+  ' 切换保留侧，Enter 确认。Esc 取消预览或退出工具。放大 3D 为单视图时，工具栏的方块、轮廓、顶点和切割也会在 3D 中操作。\n\n3D 材质刷　按 4 在视口中点涂或拖刷，松开后可整笔撤销。Alt 单击取材，按住 Shift 起笔刷整块。可保留 UV、单面贴合，或取样后沿共面和相邻面续贴。\n\n3D 折线建造　按 5 点出路线，首点取可见表面高度，Alt 从水平起面画。拖动节点平移，Shift 拖动升降。右侧可改坐标、类型和尺寸。Backspace 退一点，Enter 整批建造，Esc 取消。\n\n基础实体　按 Ctrl+Shift+T 打开。',
+  kzMode()?'多选平台可逐块绑定独立 Bhop 跳台，单选一块可设置起点或终点。':'',
+  '回传区可连接已有落点，或一起新建落点。点“3D 取点”放置落点或光源，核对坐标后应用。Ctrl+T 仍将选区合为一个实体。\n\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。',
+  toolLabel('c'),
+  ' 拖线预览切割，拖端点微调，',
+  toolLabel('c'),
+  ' 切换保留侧，Enter 确认，Esc 取消。',
+  toolLabel('x'),
+  ' 拖圆点移动顶点、拖方块移动整边。多选联动共用顶点，Alt 取高层，Shift 取低层。Ctrl+Alt+W 焊接单块顶点。G 管理分组，Ctrl+G 快速组合。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+Z 撤销。',
+  jackKeys166()?'J.A.C.K. 方案用 Shift+S/B/E/V/X 选择、方块、点实体、顶点和切割，Shift+Z 切换单视图。Ctrl+D 显隐细节，Ctrl+Shift+D 标记可选的世界固体为细节，Ctrl+Shift+S 恢复普通细节固体为结构，Ctrl+Shift+G 按编号定位。':'Ctrl+Shift+G 解组，Ctrl+D 复制并偏移，Ctrl+Shift+D 重复上一次平移、复制或旋转。',
+  '\n\n选中固体点“岩石化”，或在底栏输入“把选中的方块变成不规则岩石，保留顶部平面”。快速建模可等分、倒角、挤出、内缩与阵列。按 ',
+  toolLabel('t'),
+  ' 切换面推拉，3D 拖面改变形状，Shift 拖面挤出。点“吸附”可对齐顶点、边、中点、面中心及平行面。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n纹理工坊　单张制作可送入批量处理。多图支持框选取材、融合拼缝、分类命名和整包 WAD 导出。成套生成共用同一风格，可选本机或图像 API。\n智能建造示例　向右 6 级台阶，每级升 16。\n参考图建造　底栏打开，可离线识别俯视轮廓',
+  kzMode()?'、红点跳台或':'或',
+  '灰度高度图。复杂场景可选用自己的视觉 API。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n',
+  kzMode()?'空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。':['普通 CS 1.6 地图　',toolLabel('e'),' 放置两队出生点和任务点。选中区域后按 Ctrl+T 绑定任务区域。用“地图检查”核对出生点与几何。']
+ ];
+ popup('建造与视口快捷操作','');
+ const desc=b('desc');
+ desc.replaceChildren(intro);
+ for(const part of fragments.flat())if(part){
+  const span=el('span',part);
+  if(!/^[\s、]/.test(part))span.className='helpSpace168';
+  desc.append(span)
+ }
+});
 function refreshDetail166(){
  const visible=selIds.filter(id=>visibleItem(items[id]));
  if(visible.length!==selIds.length)choose(visible);
@@ -975,7 +1014,7 @@ function locateBrush166(){
 }
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.isComposing||e.keyCode===229||$('bench').hidden||Quick14?.opened||Preview13?.immersive||Flight.active||uksModalKey(e))return;
- let k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+ let k=UKSPrefs.shortcut(e),mod=e.ctrlKey||e.metaKey;
  if(drag||orbitPointer!=null){if(k==='escape')cancelGesture();if(mod||k==='escape')e.preventDefault();return}
  const jack=jackKeys166(),typing=e.target.isContentEditable||e.target.closest?.('input,textarea,select,[contenteditable]');
  if(mod&&k==='s'&&!e.altKey&&!(jack&&e.shiftKey)){e.preventDefault();if(!e.repeat)guard(()=>Save16.save(e.shiftKey));return}
@@ -1038,6 +1077,7 @@ window.addEventListener('uks-theme',()=>{
 });
 init3d();resizeAll();refreshAll(true);
 if(startKZ){pose.center=[-1275,865,-1380];pose.dist=620;pose.angle=1.72;pose.pitch=.52;render()}
+window.addEventListener('uks-language-change',()=>{if(!$('bench').hidden){draw();render()}});
 applyMapMode(false);window.addEventListener('uks-kz-change',()=>applyMapMode(true));
 new ResizeObserver(()=>{if(!$('bench').hidden)resizeAll()}).observe(b('views'));
 msg('三视图右拖平移 · 3D 按住右键配合 WASD 飞行 · F 聚焦选区。');

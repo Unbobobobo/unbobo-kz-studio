@@ -35,7 +35,8 @@
   $('compilerStatus').dataset.ready=String(ready);
   $('settingsCompilerState').textContent='VHLT · '+label;
   const hint=welcomeHint(f);
-  if($('welcomeCompilerHint').textContent!==hint)$('welcomeCompilerHint').textContent=hint;
+  if(UKSI18N.source($('welcomeCompilerHint'))!==hint)$('welcomeCompilerHint').textContent=hint;
+  $('compilerPath').translate=!(diagnostic?.tools&&!(embedded&&ready));
   $('compilerPath').title=diagnostic?.tools||'';
   $('compilerPath').textContent=embedded&&ready?'内置 VHLT V34 · Windows x64':diagnostic?.tools||(f?.Detail&&f.source!=='none'?f.Detail:'尚未选择工具目录');
   const files=diagnostic?.compilers||[];
@@ -54,7 +55,7 @@
    const hint='请在桌面版选择目录，或手动设置 paths.ini 中的 VHLT 路径后刷新。';
    $('compilerFeedback').textContent=$('buildCompilerFeedback').textContent=hint
   }else if(busy())$('compilerFeedback').textContent='编译结束后可以更换目录。';
-  else if(!selecting&&$('compilerFeedback').textContent==='编译结束后可以更换目录。')$('compilerFeedback').textContent='';
+  else if(!selecting&&UKSI18N.source($('compilerFeedback'))==='编译结束后可以更换目录。')$('compilerFeedback').textContent='';
   controls()
  }
  async function choose(feedback,restore=false){
