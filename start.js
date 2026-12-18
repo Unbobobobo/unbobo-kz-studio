@@ -1,7 +1,7 @@
 // Validate both legacy and desktop preferences before first paint.
 const UKSPrefs = (() => {
   const disk = /*UKS_PREFS*/null;
-  const desktop = ((location.protocol==='uks:'&&location.hostname==='editor')||(location.protocol==='http:'&&location.hostname==='127.0.0.1'));
+  const desktop = !!window.UKSWebView||((location.protocol==='uks:'&&location.hostname==='editor')||(location.protocol==='http:'&&location.hostname==='127.0.0.1'));
   const key = 'uks.preferences.09';
   const media = matchMedia('(prefers-color-scheme: dark)');
   let saved=disk;

@@ -6,7 +6,7 @@ function uksModalKey(e){
  return true
 }
 const S=Studio,$=id=>document.getElementById(id),copy=v=>JSON.parse(JSON.stringify(v)),orig=()=>st.mode==='original',num=n=>+n.toFixed(2),ct=(x,a,b)=>Math.max(a,Math.min(b,x)),vec=SolidKit,vr=$('viewport');
-let st=S.initial(),scene,sel=0,faceId=-1,objId=-1,view='top',valid=true,flat={x:0,y:0,s:1},held=null,pan=null,records=[],future=[],photo=null,inks=[],cam3={a:-1.1,t:.94,zoom:1},gl,cam,stage,meshGroup,texCache={},textureTable={},bg='',host=((location.protocol==='uks:'&&location.hostname==='editor')||(location.protocol==='http:'&&location.hostname==='127.0.0.1')),features=null,last='';
+let st=S.initial(),scene,sel=0,faceId=-1,objId=-1,view='top',valid=true,flat={x:0,y:0,s:1},held=null,pan=null,records=[],future=[],photo=null,inks=[],cam3={a:-1.1,t:.94,zoom:1},gl,cam,stage,meshGroup,texCache={},textureTable={},bg='',host=UKSPrefs.desktop,features=null,last='';
 const old=S.original,selectBrush=()=>scene.brushes[objId>=0?objId:scene.lookup[sel]],draftPoint=()=>st.draft.route[sel];
 const changes=()=>st.edits[objId>=0?objId:scene.lookup[sel]]||{},revertPoint=()=>{if(orig())return old.brushes[objId>=0?objId:scene.lookup[sel]];return null};
 function say(m,err=false){if(!err&&scene&&!valid&&$('feedback').classList.contains('error'))return;$('feedback').textContent=m;$('feedback').classList.toggle('error',err)}
@@ -656,8 +656,11 @@ $('load').onclick=()=>$('json').click();$('json').onchange=async e=>{
  try{let f=e.target.files[0];if(!f)return;if(f.size>1500000)throw Error('请选择本工具导出的工程 JSON。');
  const next=verify(JSON.parse(await f.text()));mark();ruler=null;st=next;sel=0;faceId=objId=-1;$('prompt').value=st.prompt;spec();say('已打开 '+f.name);refresh(true)}catch(e){say(e.message,true)}e.target.value=''
 };
+function editorFetch(path,options){
+ return window.UKSWebView?.request(path,options)??fetch(path,options);
+}
 async function api(path,data={}){
- const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-UKS':'local'},body:JSON.stringify(data),credentials:'omit'});if(!res.ok)throw Error('接口未连接。请从 Windows 版程序重新打开。');return res.json()
+ const res=await editorFetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-UKS':'local'},body:JSON.stringify(data),credentials:'omit'});if(!res.ok)throw Error('接口未连接。请从 Windows 版程序重新打开。');return res.json()
 }
 let statusRevision=0;
 async function status(){

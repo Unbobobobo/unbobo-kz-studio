@@ -8,7 +8,7 @@ const PublishView=(()=>{
   loading=true;
   try{
    if(!host||BuildView.busy||download.hidden||!filename)bad(kz?'请先在本机成功编译一次，再生成投稿包。':'请先在本机成功编译一次，再生成地图资源包。');
-   const response=await fetch('bsp',{credentials:'omit',cache:'no-store'});
+   const response=await editorFetch('bsp',{credentials:'omit',cache:'no-store'});
    if(!response.ok)bad('未找到最近的编译结果，请重新编译。');
    const header=response.headers.get('Content-Disposition')||'';
    if(header.match(/filename="([^"]+)"/i)?.[1]!==filename)bad('编译文件已更换，请重新编译当前地图。');

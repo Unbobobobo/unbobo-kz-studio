@@ -4,6 +4,7 @@ const ArchiveView=(()=>{
  const R=KZRead,mb=n=>(n/1048576).toFixed(2)+' MiB';
  let cancel=null;
  function readFile(f,signal){
+   if(window.UKSWebView&&!(f instanceof Blob))return f.arrayBuffer(signal).then(bytes=>new Uint8Array(bytes));
    return new Promise((resolve,reject)=>{
      const reader=new FileReader(),stop=()=>reader.abort();
      signal.addEventListener('abort',stop,{once:true});

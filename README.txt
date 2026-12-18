@@ -1,4 +1,4 @@
-﻿Unbobo KZ Studio V1.66 桌面版　｜　Windows x64　｜　CS 1.6 地图编辑器
+﻿Unbobo KZ Studio V1.67 桌面版　｜　Windows x64　｜　CS 1.6 地图编辑器
 
 使用指南
 欢迎来到 UKS！想直接动手做图，请从第 02 节开始。按 Ctrl+F 搜索按钮名称或带方括号的节号，可跳到对应章节。
@@ -107,8 +107,9 @@ UKS 专注于 CS 1.6 制图。点右上角“设置”，最上方的“KZ 地�
 点击主界面右上角的“设置”，在“界面皮肤”里选择深色模式、浅色模式、跟随系统、红色、黄色、绿色或蓝色。点击即切换，按方向键也可选择。首次使用默认跟随系统。只有选择“跟随系统”时，UKS 才会随系统切换深浅色。
 四款纯色皮肤采用浅色工作区，顶栏、选中项和按钮使用对应配色。皮肤仅改变编辑器外观，不改变地图贴图、灯光和 BSP。
 创作模式、皮肤、欢迎页、键位方案、建模快捷键和飞行偏好保存在 UKS.exe 旁的 uks-preferences.json，重启后仍有效。复制给其他人时请使用原始 ZIP。偏好文件不包含地图、账号或密钥。
-首次运行会在 %LOCALAPPDATA%\UnboboKZStudio 中释放约 320 MiB 的组件，请等窗口出现。后续运行会检查并复用完整的组件。关闭 UKS 后可删除该目录中的 desktop- 开头的缓存，下次会重新释放。工程、编译结果和备份请另行保管。
-启动 UKS 不会调用默认浏览器或监听本机网页端口。桌面窗口与 UKS 后台通过进程间管道通信。主动点击官方控制台、资料链接或邮件地址时，系统会打开对应的外部应用。
+UKS 使用 Windows 的 Microsoft Edge WebView2 Runtime，在独立窗口里加载随包界面。启动无需打开系统浏览器，也无需开启本机网页端口。大多数 Windows 10 和 11 电脑已装运行时。提示缺少 WebView2 时，请安装微软官方 Evergreen Runtime，再重启 UKS。
+　　https://developer.microsoft.com/microsoft-edge/webview2/#download
+只有主动点击资料、服务商控制台或邮件链接时，才会打开对应应用。旧版 Electron 缓存与 V1.67 无关，工程、备份和编译结果请继续保留。
 
 
 【04】视口、快捷键与实体
@@ -616,12 +617,12 @@ KZ 速查
 · 编辑范围约 ±4095 u，最低处为隐藏署名预留至少 31 u。单份工程上限 128 MiB，最多 45,000 个对象、180,000 个固体面，每块固体 4–128 面。工程材质库最多 32,000 张，图片、底图等仍受工程总容量限制。编译输入 MAP 上限 8 MiB、WAD 上限 32 MiB。旧编译器还可能有其他限制。UKS 提供常用参数，不执行自写命令链。
 · MAP、JMF、RMF 和 BSP 导出自动写入地图下方封闭的署名区，正面朝 −Z。点击 3D 右上角“署名”从下方观察 UKS 和 by Unbobo（波宝）。正常路线看不到署名，不占计时器表面。开放格式仍可被外部工具修改。
 · UKS 内置作者提供的 ubo_hb_lidu 底图和配套贴图。内置编辑副本保留原图的单个 CT 出生点。原包缺少 dm_skygarden_light01.mdl，因此内置示例移除了六盏灯对该模型的引用并保留灯光。其他地图不会自动删掉模型。示例用于编辑体验，可用“实体预设 → 出生点”补至 16 个 CT 出生点，投稿前仍需复查回血和其他要求。
-· 本版未覆盖 J.A.C.K. 所有功能。Windows 程序未做代码签名。桌面窗口、鼠标键盘和编译验证使用 macOS、Electron、Chrome 与本机 VHLT，尚未在 Windows 真机、CS 1.6、J.A.C.K. 或 Hammer 中验证。在线请求使用模拟响应验证。软件不含游戏、服务器插件或 API 额度。
+· 本版未覆盖 J.A.C.K. 所有功能。Windows 程序未做代码签名。Windows x64 WebView2 版由交叉编译生成。Windows 真机上的拖拽、右键飞行、输入法和 CS 1.6 实际试跳等待验证。在线请求使用模拟响应验证。软件不含游戏、服务器插件或 API 额度。
 J.A.C.K. 功能参考　https://jack.hlfx.ru/en/features.html
 
 组件与资料
-本版内置 Electron 45.7.0 和 Chromium，许可证见 licenses 内的 Electron-LICENSE.txt 与 LICENSES.chromium.html。
-https://github.com/electron/electron/releases/tag/v45.7.0
+本版以 Wails 和 Windows 系统 WebView2 运行。Go 依赖许可见 licenses/go-modules。
+https://wails.io/
 VHLT V34 的下载链接和许可说明见“首次配置 BSP 编译器”。
 格式交叉测试使用 Sledge.Formats 测试样本，未随软件分发样本。
 https://github.com/LogicAndTrick/sledge-formats

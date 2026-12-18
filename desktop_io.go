@@ -222,7 +222,7 @@ func desktopIO(in io.Reader, out io.Writer) {
 	job.Unlock()
 	wg.Wait()
 }
-func main() {
+func legacyMain() {
 	if len(os.Args) == 2 && os.Args[1] == "--pipe" {
 		load()
 		desktopIO(os.Stdin, os.Stdout)

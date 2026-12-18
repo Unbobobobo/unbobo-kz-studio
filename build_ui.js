@@ -107,7 +107,7 @@ const BuildView=(()=>{
  async function lightBytes(){
   if(!currentLighting())bad('当前工程没有可用的编译结果，请重新编译。');
   const ticket=jobNum;
-  const r=await fetch('bsp',{credentials:'omit',cache:'no-store'});
+  const r=await editorFetch('bsp',{credentials:'omit',cache:'no-store'});
   if(!r.ok)bad('未能读取最近一次编译的 BSP，请重新编译。');
   const bytes=new Uint8Array(await r.arrayBuffer());
   if(ticket!==jobNum||!currentLighting())bad('地图或编译结果已更改，请重新预览。');
@@ -116,7 +116,7 @@ const BuildView=(()=>{
  async function fetchDebug(kind){
   if(!host)bad('请在本机程序中编译，或选择已有诊断文件。');
   if(busy)bad('请等本次编译结束或停止编译，再读取诊断数据。');
-  const r=await fetch('debug?kind='+encodeURIComponent(kind),{method:'POST',headers:{'X-UKS':'local'},credentials:'omit'});
+  const r=await editorFetch('debug?kind='+encodeURIComponent(kind),{method:'POST',headers:{'X-UKS':'local'},credentials:'omit'});
   if(r.status===413)bad('诊断文件超过 32 MB。');
   if(!r.ok)bad(/^p\d$/.test(kind)?'最近一次编译没有保存该 Hull。请在高级参数中勾选“保留碰撞线框”后重新编译。':kind==='lin'||kind==='pts'?'未找到漏点轨迹。通常只在 BSP 检测到世界泄漏时生成。':'最近一次编译没有生成这个文件。');
   return r.text()

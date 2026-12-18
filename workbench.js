@@ -588,7 +588,15 @@ async function readFiles(list){
   importContent(a,false,handle)
  }catch(e){popup('未导入',e.message)}
 }
-for(let [button,input]of [['open','files'],['wad','wfile']]){listen(button,()=>b(input).click());b(input).onchange=e=>{let a=[...e.target.files];e.target.value='';readFiles(a)}}
+for(const [button,input,mode] of [['open','files','map'],['wad','wfile','wad']]){
+ listen(button,async()=>{
+  const nativeOpen=window.uksDesktop?.nativeOpen;
+  if(!nativeOpen){b(input).click();return}
+  const chosen=await nativeOpen(mode);
+  if(chosen.length)await readFiles(chosen);
+ });
+ b(input).onchange=e=>{const files=[...e.target.files];e.target.value='';readFiles(files)};
+}
 b('views').ondragover=e=>e.preventDefault();b('views').ondrop=e=>{e.preventDefault();if(Preview13?.immersive)return;readFiles([...e.dataTransfer.files])};
 function project2(verify=false){return Save16.snapshot(doc,custom,file,sceneMeta,'{{UKS_NUMBER}}',verify===true)}
 function pack(){
@@ -644,7 +652,7 @@ $('buildFilePick').onclick=()=>$('directFiles').click();
 $('openBuildDir').onclick=async()=>{try{let r=await api('reveal');if(!r.OK)showBuildError(r.Detail)}catch(e){showBuildError(e.message)}};
 $('downloadBsp').onclick=async()=>{
  if(window.uksDesktop){
-  try{const res=await fetch('bsp',{credentials:'omit',cache:'no-store'});if(!res.ok)throw Error('未找到本次编译结果。');
+  try{const res=await editorFetch('bsp',{credentials:'omit',cache:'no-store'});if(!res.ok)throw Error('未找到本次编译结果。');
    await saveBlob($('downloadBsp').dataset.filename||'level.bsp',await res.blob())}catch(e){showBuildError(e.message)}return
  }
  let a=el('a');a.href='bsp';a.download=$('downloadBsp').dataset.filename||'level.bsp';document.body.append(a);a.click();a.remove()};
@@ -1013,7 +1021,13 @@ document.addEventListener('keydown',e=>{
  if(k==='backspace'&&!e.altKey&&poly){e.preventDefault();poly.pts.pop();if(!poly.pts.length)poly=null;draw()}else if(!e.altKey&&(k==='delete'||k==='backspace'))b('delete').click();
  if(k.startsWith('arrow')&&selIds.length){e.preventDefault();let delta=[0,0,0];delta[axes[active][/up|down/.test(k)?1:0]]=(/up|right/.test(k)?1:-1)*(e.shiftKey?1:+b('snap').value);guard(()=>Repeat112.move(delta))}
 });
-window.addEventListener('beforeunload',e=>{if(dirty||unconfirmedPath()||Backup.routeUnsaved()||BuildView.busy){e.preventDefault();e.returnValue=''}});
+function needsCloseConfirmation(){
+ return dirty||unconfirmedPath()||Backup.routeUnsaved()||BuildView.busy||Save16.writing;
+}
+window.UKSWebView?.respondToClose(needsCloseConfirmation);
+window.addEventListener('beforeunload',e=>{
+ if(!window.UKSWebView&&needsCloseConfirmation()){e.preventDefault();e.returnValue=''}
+});
 /*SAVE16*/
 /*GUIDE*/
 listen('macro14',()=>MacroUI14.open());
