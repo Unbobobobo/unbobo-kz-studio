@@ -31,9 +31,9 @@ const AISettings=(()=>{
   f.status.dataset.ready=active?'yes':'no';
   f.status.textContent=f.clear?'待清除':!same?'待应用':active?(current.source==='session'?'本次已配置':'来自环境变量'):'未配置';
   f.key.placeholder=active?'已配置，留空保留':'粘贴此平台的 API Key';
-  f.help.textContent=role==='plan'?'智能建造与组合建造。选用参考图时，请使用支持视觉输入的模型。':v.id==='minimax'?'当前仅开放文生图。制作图生图纹理请切换平台。':'纹理工坊可用文生图和图生图，预览后可保存为 WAD3。';
+  f.help.textContent=role==='plan'?'用于智能建造、组合建造和参考图建造。识图需选择支持图片输入的模型。':v.id==='minimax'?'当前仅开放文生图。制作图生图纹理请切换平台。':'纹理工坊可用文生图和图生图，预览后可保存为 WAD3。';
   f.probe.disabled=!active||testing||!!f.key.value||current.model!==f.model.value.trim();
-  f.probe.title=f.probe.disabled?'请先应用该项配置':'发送示例描述，可能产生费用';
+  f.probe.title=f.probe.disabled?'请先应用该项配置':'发送示例描述，API 费用由你承担';
   f.env.textContent=v.env;f.link.href=v.portal;f.link.title=v.label+' 官方控制台';
   f.remove.disabled=!(f.clear||same&&current.source==='session'||f.key.value);
   f.remove.textContent=f.clear?'撤销清除':'清除临时密钥';
@@ -76,7 +76,7 @@ const AISettings=(()=>{
   $('apiTryTitle').textContent=isPlan?'测试建造规划':'测试纹理生成';
   $('apiTryTarget').textContent=name(role)+' · '+saved.model;
   $('apiTryPrompt').textContent=sample;
-  outcome.textContent='会向该平台发送上面的示例描述和生成要求，调用一次模型，可能产生费用。不会发送地图或你的参考图，也不会修改工程。';
+  outcome.textContent='会向该平台发送上面的示例描述和生成要求，调用一次模型，API 费用由你承担。不会发送地图或你的参考图，也不会修改工程。';
   dismiss.textContent='取消';send.hidden=false;preview.hidden=true;
   trial.showModal();
   send.onclick=async()=>{

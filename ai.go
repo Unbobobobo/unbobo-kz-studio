@@ -28,6 +28,7 @@ type aiInput struct {
 	Strength float64
 	Layout   bool
 	Revision uint64
+	Vision   json.RawMessage `json:"vision,omitempty"`
 }
 
 func setting(name, fallback string) string {
@@ -189,7 +190,7 @@ func validGeometry(data map[string]any, keys []string, layout bool) bool {
 	return true
 }
 func layoutPicture(data []byte) (string, error) {
-	invalid := fmt.Errorf("组合建造参考图应为 6 MB 以内、长边不超过 1024 像素的有效 PNG。")
+	invalid := fmt.Errorf("建造参考图应为 6 MB 以内、长边不超过 1024 像素的有效 PNG。")
 	if len(data) > 6<<20 {
 		return "", invalid
 	}
@@ -209,6 +210,20 @@ func layoutPicture(data []byte) (string, error) {
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(clean.Bytes()), nil
 }
 func planAI(ctx context.Context, cfg aiConfig, in aiInput) (map[string]any, error) {
+	var vision visionSettings
+	if in.Vision != nil {
+		if !in.Layout || len(in.Image) == 0 {
+			return nil, fmt.Errorf("参考图建造需要一张图片和组合规划模式。请重新选择图片。")
+		}
+		var err error
+		vision, err = readVisionSettings(in.Vision)
+		if err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(in.Prompt) == "" {
+			in.Prompt = "请根据参考图的布局和所选重点规划可编辑的 KZ 地图构件。"
+		}
+	}
 	schema, keys := geometrySchema(in.Layout)
 	rules := "Translate the artist's request into ONE local GoldSrc construction operation. No code. "
 	name := "geometry_plan"
@@ -228,6 +243,11 @@ func planAI(ctx context.Context, cfg aiConfig, in aiInput) (map[string]any, erro
 		if err != nil {
 			return nil, err
 		}
+		if in.Vision != nil {
+			// Pixel dimensions come from the validated PNG, never from renderer metadata.
+			size, _ := png.DecodeConfig(bytes.NewReader(in.Image))
+			rules += vision.instructions(size.Width, size.Height)
+		}
 		input = []any{map[string]any{"role": "user", "content": []any{
 			map[string]any{"type": "input_text", "text": in.Prompt},
 			map[string]any{"type": "input_image", "image_url": uri, "detail": "auto"},
@@ -236,7 +256,7 @@ func planAI(ctx context.Context, cfg aiConfig, in aiInput) (map[string]any, erro
 	if cfg.Provider != "openai" {
 		answer, e := vendorPlan(ctx, cfg, rules, in.Prompt, uri, schema)
 		if e != nil {
-			return nil, e
+			return nil, planRequestError(e, uri != "")
 		}
 		var data map[string]any
 		if len(answer) > 64<<10 || json.Unmarshal([]byte(answer), &data) != nil || !validGeometry(data, keys, in.Layout) {
@@ -250,7 +270,7 @@ func planAI(ctx context.Context, cfg aiConfig, in aiInput) (map[string]any, erro
 		Output []struct{ Content []struct{ Type, Text string } }
 	}
 	if err := askAI(ctx, cfg, "responses", "application/json", bytes.NewReader(raw), &out); err != nil {
-		return nil, err
+		return nil, planRequestError(err, uri != "")
 	}
 	if out.Status != "" && out.Status != "completed" {
 		return nil, fmt.Errorf("在线规划未完成，请简化描述后重试。")
@@ -272,8 +292,12 @@ func handleAI(w http.ResponseWriter, r *http.Request, path string) {
 	var in aiInput
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 9<<20))
 	dec.DisallowUnknownFields()
-	if dec.Decode(&in) != nil || dec.Decode(new(any)) != io.EOF || strings.TrimSpace(in.Prompt) == "" || len(in.Prompt) > 8000 {
+	if dec.Decode(&in) != nil || dec.Decode(new(any)) != io.EOF || (in.Vision == nil && strings.TrimSpace(in.Prompt) == "") || len(in.Prompt) > 8000 {
 		reply(w, result{Detail: "输入过长或格式不完整。"})
+		return
+	}
+	if in.Vision != nil && path != "plan" {
+		reply(w, result{Detail: "参考图建造选项仅适用于建造规划。"})
 		return
 	}
 	cfg, err := requestedAI(path, in.Revision)

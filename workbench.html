@@ -162,8 +162,9 @@
 <div class="rowb even"><button id="bface">贴到当前面</button><button id="ball">贴到所选物体</button></div>
 <button class="banner" id="bmissing" hidden></button><div id="btiles"></div>
 </div></div>
-<div class="aibar"><div class="rowb promptb"><span class="lead rowb" data-ic="magic">智能建造</span><button class="ghost" id="bspatial" title="用选区定位岩壁、地形或拱门，检查跳台净空和周围固体">空间建造</button><button class="ghost" id="blayout" title="多行生成构件，用 @ X Y Z 设置独立偏移">组合建造</button><input id="bprompt" maxlength="1600" aria-label="建造指令" placeholder="选中一个跳台，输入「向右生成 6 级台阶，每级升高 16」"><select id="bengine"><option value="local">本地规则</option><option value="online">在线规划</option></select><button id="bpreview" class="primary">预览建造</button></div><div id="bplaninfo" class="rowb" hidden>
+<div class="aibar"><div class="rowb promptb"><span class="lead rowb" data-ic="magic">智能建造</span><button class="ghost" id="bspatial" title="用选区定位岩壁、地形或拱门，检查跳台净空和周围固体">空间建造</button><button class="ghost" id="blayout" title="多行生成构件，用 @ X Y Z 设置独立偏移">组合建造</button><button class="ghost" id="bvision" title="从俯视草图、红点或高度图生成固体，也可使用自己的视觉 API"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 4-4 3 3 5-6 5 6"/></svg>参考图建造</button><input id="bprompt" maxlength="1600" aria-label="建造指令" placeholder="选中一个跳台，输入「向右生成 6 级台阶，每级升高 16」"><select id="bengine"><option value="local">本地规则</option><option value="online">在线规划</option></select><button id="bpreview" class="primary">预览建造</button></div><div id="bplaninfo" class="rowb" hidden>
  <span role="status" aria-live="polite"><strong id="bplanTitle"></strong><small id="bplanDetail"></small></span>
+ <button id="bvisionAdjust" hidden>调整参考图</button>
  <button id="blandAdjust" hidden>调整地形</button>
  <button id="bspaceAdjust"  hidden>调整位置</button>
  <button id="bcancel">放弃</button>
@@ -185,6 +186,7 @@
 </div></div>
 <div class="rowb footb"><span id="bmsg" role="status"></span><span id="bcoord"></span><span id="bcount"></span><span id="bconn"></span></div>
 <!--GUIDE-->
+<!--VISION-->
 <dialog id="bmodal"><div class="hd"><span id="btitle"></span><span class="spc"></span><button data-dismiss>×</button></div><p id="bdesc"></p><div id="bfields"></div><div class="rowb" id="bactions" style="flex-wrap:wrap;justify-content:flex-end;margin-top:14px"></div><div id="berror" class="banner"></div></dialog>
 <dialog id="btex"><div class="hd"><span data-ic="magic" class="rowb" style="color:var(--mint)">纹理工坊</span><small>WAD3　/　256 × 256　/　索引色</small><button data-dismiss>×</button></div>
 <div class="tcols"><div class="tfields">

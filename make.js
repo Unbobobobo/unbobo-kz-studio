@@ -22,7 +22,7 @@ const render=name=>read(name).replaceAll('<!--COMPILER_NOTICE-->',()=>compilerNo
 const bioBody=bio.paragraphs.map(p=>'<p>'+escapeText(p)+'</p>').join('')+
  '<p class="contact">联系邮箱<a href="mailto:'+escapeText(bio.email)+'">'+escapeText(bio.email)+'</a></p>'+
  '<p class="thanks">'+escapeText(bio.thanks)+'</p>';
-const header=render('workbench.html').replace('<!--GUIDE-->',()=>read('reference.html'));
+const header=render('workbench.html').replace('<!--VISION-->',()=>read('vision.html')).replace('<!--GUIDE-->',()=>read('reference.html'));
 const logo=header.match(/class="word rowb"[^>]*>(<svg.*?<\/svg>)/)[1];
 function preview(type,label){
  function swatch(dark,w){
@@ -39,10 +39,10 @@ function preview(type,label){
 const intro=render('onboarding.html').replace('<!--SUPPORT-->',()=>renderSupport(JSON.parse(read('support.json')))).replace('<!--LOGO-->',()=>logo).replace('<!--TITLE-->',()=>escapeText(bio.title))
  .replace('<!--INTRO-->',()=>bioBody).replace('<!--THEMES-->',()=>preview('dark','深色模式')+preview('light','浅色模式')+preview('system','跟随系统'));
 const guide=render('reference.js').replace('/*AIRGUIDE*/',()=>read('airguide.js'));
-const plugins=['providers_ui.js','advanced_ui.js','assets_ui.js','scene_ui.js','jump_ui.js','backup_ui.js','build_ui.js','tools_ui.js','spatial_ui.js','landscape_view.js','landscape_ui.js','refine_ui.js','archive_ui.js','publish_ui.js','flight_ui.js'];
+const plugins=['providers_ui.js','advanced_ui.js','assets_ui.js','scene_ui.js','jump_ui.js','backup_ui.js','build_ui.js','tools_ui.js','spatial_ui.js','landscape_view.js','landscape_ui.js','refine_ui.js','vision_ui.js','archive_ui.js','publish_ui.js','flight_ui.js'];
 const template=render('ui.html')
  .replace('</head>',()=>'<script>'+read('start.js')+'</script></head>')
- .replace('<body><main>',()=>'<body>'+header+'<style>'+read('theme.css')+read('studio10.css')+read('landscape.css')+read('refine.css')+read('flight.css')+'</style>'+intro+read('providers.html')+'<style>'+read('skins.css')+'</style><main id="classic" hidden>')
+ .replace('<body><main>',()=>'<body>'+header+'<style>'+read('theme.css')+read('studio10.css')+read('landscape.css')+read('refine.css')+read('vision.css')+read('flight.css')+'</style>'+intro+read('providers.html')+'<style>'+read('skins.css')+'</style><main id="classic" hidden>')
  .replace('<button id="undo"', '<button id="breturn">返回三视图</button><button class="primary" id="bsend">送入三视图</button><button id="undo"');
 const out=template.replace('/*LIB*/',()=>read('package/build/three.min.js'))
  .replace('/*ENGINE*/',()=>code.replace(/<\/script/gi,'<\\/script'))

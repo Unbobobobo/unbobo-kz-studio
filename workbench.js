@@ -21,7 +21,7 @@ const texNames=()=>Array.from(new Set([...custom.keys(),...baseLib.keys()])),use
 function snapState(){return {meta:sceneMeta,doc:doc.map(e=>({kv:{...e.kv},solids:e.solids.slice()})),file,ids:selIds.slice(),fi,mat,custom:new Map(custom)}}
 function loadState(x){doc=x.doc;file=x.file;selIds=x.ids;fi=x.fi;mat=x.mat;custom=x.custom;items=B.flatten(doc);sceneBounds=B.bounds(items);setSceneMeta(x.meta);}
 let planRevision=0;
-function cleanPlan(){planRevision++;pending=null;SpaceUI.clear();LandUI.clear();RefineUI.clear();b('spaceAdjust').hidden=true;b('planinfo').hidden=true;b('accept').hidden=true;b('planRoute').hidden=true}
+function cleanPlan(){b('visionAdjust').hidden=true;planRevision++;pending=null;SpaceUI.clear();LandUI.clear();RefineUI.clear();b('spaceAdjust').hidden=true;b('planinfo').hidden=true;b('accept').hidden=true;b('planRoute').hidden=true}
 function edit(fn,notice,fit=false,after){
  let prev=snapState(),track=startSceneEdit(),iso=isolated?.map(id=>items[id]?.e);try{fn();items=B.flatten(doc);sceneBounds=B.bounds(items);
  if(items.length>45000)bad('对象过多，已还原。');
@@ -54,7 +54,7 @@ listen('dup',()=>copyLinked());
 listen('rot',()=>{if(selIds.length)edit(()=>B.rotate(selected(),axes[active]),'已沿当前视图旋转 90°。')});
 listen('room',()=>{if(items.some(i=>i.cls==='info_player_start')&&items.length>5)popup('添加封闭外壳','当前地图已有出生点。加外壳会在全部物体外再建一层房间，请确认是否需要。',[['取消'],['添加外壳',room]]);else room()});
 function room(){edit(()=>{B.room(doc);selIds=[]},'已补齐房间外壳，并检查出生点与照明。',true)}
-function setDoc(d,name,library=new Map(),meta=null){if(dirty)Backup.flush('edit');doc=d;setSceneMeta(meta,B.flatten(d));file=name;custom=library;selIds=[];fi=-1;mat='KB_TILE';setMode2('select');b('search').value=''}
+function setDoc(d,name,library=new Map(),meta=null){VisionUI.clear();if(dirty)Backup.flush('edit');doc=d;setSceneMeta(meta,B.flatten(d));file=name;custom=library;selIds=[];fi=-1;mat='KB_TILE';setMode2('select');b('search').value=''}
 listen('new',()=>{let f=el('input');f.value='untitled';f.maxLength=40;f.style.width='100%';function create(k){if(!/^[\w-]{1,40}$/.test(f.value))bad('请使用英文字母、数字、横线或下划线命名。');edit(()=>{setDoc(k===2?demo():baseDoc(),f.value);if(k===1)B.room(doc);b('level').value=0;b('thick').value=32},'已新建 '+f.value+'，上一份地图可用 Ctrl+Z 恢复。',true);if(k!==2)setMode2('block')}
 popup('新建地图','输入工程名，选择从空白、带灯光与出生点的房间或 KZ 示例开始。',[['KZ 示例',()=>create(2)],['基础房间',()=>create(1)],['完全空白',()=>create(0)]],[f]);f.onkeydown=e=>{if(e.key==='Enter')b('actions').lastElementChild.click()};f.select()});
 function field(label,value,type='number'){let n=el('label',label),x=el('input');x.type=type;x.value=value;n.append(x);return [n,x]}
@@ -618,7 +618,7 @@ b('engine').onchange=()=>{
  invalidatePlan();
  if(b('engine').value!=='online')return;
  if(!AISettings.ready('plan'))return AISettings.open();
- popup('在线建造规划','预览单个构件时，输入的文字将发往 '+AISettings.name('plan')+'，可能产生费用。识别为 KZ 路线、地形工坊或空间建造的指令只在本地处理。',[['配置 API',()=>{AISettings.open()}],['知道了']])
+ popup('在线建造规划','预览单个构件时，输入的文字将发往 '+AISettings.name('plan')+'，API 费用由你承担。识别为 KZ 路线、地形工坊或空间建造的指令只在本地处理。',[['配置 API',()=>{AISettings.open()}],['知道了']])
 };
 listen('planRoute',()=>{
  const prompt=b('prompt').value.trim();
@@ -664,7 +664,7 @@ function texMode(ref){
  isRef=ref;b('textMode').classList.toggle('active',!ref);b('imageMode').classList.toggle('active',ref);b('refRow').hidden=!ref;b('weightLabel').hidden=!ref;
  let online=b('textureEngine').value==='online';b('seedLabel').hidden=online;b('variation').hidden=online;
  b('textureAPI').hidden=!online;
- b('privacy').textContent=online?(ref&&AISettings.noImageRef()?'MiniMax 纹理仅支持文生图，请切换平台或改用本地模式。':'点击生成时，将描述'+(ref?'和已裁切的参考图':'')+'发送到 '+AISettings.name('image')+'，可能产生 API 费用。'+(AISettings.ready('image')?'':'请先配置纹理 API。')):'离线生成。可描述砖墙、木板、金属、石岩、瓷砖、混凝土，支持颜色和 #RRGGBB。'+(ref?'强度 0 可保留原图。':'');
+ b('privacy').textContent=online?(ref&&AISettings.noImageRef()?'MiniMax 纹理仅支持文生图，请切换平台或改用本地模式。':'点击生成时，将描述'+(ref?'和已裁切的参考图':'')+'发送到 '+AISettings.name('image')+'，API 费用由你承担。'+(AISettings.ready('image')?'':'请先配置纹理 API。')):'离线生成。可描述砖墙、木板、金属、石岩、瓷砖、混凝土，支持颜色和 #RRGGBB。'+(ref?'强度 0 可保留原图。':'');
 }
 function previewTex(){
  if(!outputImage)return;let image=square(outputImage,256);if(b('mirror').checked){let c=canvas(256),g=c.getContext('2d');for(let x of [0,1])for(let y of [0,1]){g.setTransform(x?-1:1,0,0,y?-1:1,x?256:0,y?256:0);g.drawImage(image,0,0,128,128)}image=c}
@@ -690,7 +690,7 @@ listen('render',genTex);listen('variation',()=>{b('seed').value=Math.floor(Math.
 listen('twad',()=>{try{let t=textureResult();saveBlob(t.name+'.wad',S.wad([t]))}catch(e){b('tinfo').textContent=e.message}});
 listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm('同名纹理将会更新整张地图。是否继续？'))return;
  edit(()=>{custom.set(t.name,t);mat=t.name;b('search').value=''},'已加入 '+t.name+'，可贴到当前面或所选物体。');b('tiles').scrollTop=0;b('tex').close()}catch(e){b('tinfo').textContent=e.message}});
-listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。C 可批量切割，Shift 留左，Alt 留右。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n智能建造示例　向右 6 级台阶，每级升 16。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。'));
+listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。C 可批量切割，Shift 留左，Alt 留右。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n智能建造示例　向右 6 级台阶，每级升 16。\n参考图建造　底栏打开，可离线识别俯视轮廓、红点跳台或灰度高度图。复杂场景可选用自己的视觉 API。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。'));
 document.addEventListener('keydown',e=>{
  if($('bench').hidden||uksModalKey(e))return;
  let k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
@@ -718,5 +718,5 @@ init3d();resizeAll();refreshAll(true);pose.center=[-1275,865,-1380];pose.dist=62
 new ResizeObserver(()=>{if(!$('bench').hidden)resizeAll()}).observe(b('views'));
 msg('三视图右拖平移 · 3D 按住右键配合 WASD 飞行 · F 聚焦选区。');
 status().then(()=>b('conn').textContent=features?(features.ai?'本机 · AI 已配置':'本机已连接'):'离线编辑');
-window.UKS={Flight,QuickRef,PublishView,ArchiveView,AssetView,SolidUI,Backup,BuildView,JumpView,get meta(){return sceneMeta},visibleItem,version:'{{UKS_VERSION}}',resolveLocal,loadFGD,audit,payload,pack,project:project2,importContent,localPlan,makePlan,preview,selected,views,choose,get doc(){return doc},get items(){return items},get webgl(){return !!ren},get texture(){return prepared},get mat(){return mat},get plan(){return pending}};
+window.UKS={Flight,VisionUI,QuickRef,PublishView,ArchiveView,AssetView,SolidUI,Backup,BuildView,JumpView,get meta(){return sceneMeta},visibleItem,version:'{{UKS_VERSION}}',resolveLocal,loadFGD,audit,payload,pack,project:project2,importContent,localPlan,makePlan,preview,selected,views,choose,get doc(){return doc},get items(){return items},get webgl(){return !!ren},get texture(){return prepared},get mat(){return mat},get plan(){return pending}};
 })();

@@ -143,7 +143,7 @@ const RefinePlan=(()=>{
   else if(!historySpec){
    if(cmd.ops.length||!delta.some(Boolean))fail('组合建造暂时只支持整组移动，例如“整体抬高 16”。');
    const blocks=shifted(old.blocks,delta);
-   plan={blocks,items:flatten(blocks),desc:old.desc}
+   plan={blocks,items:flatten(blocks),desc:old.desc,...(old.vision?{vision:old.vision,offset:add(old.offset||zero,delta)}:{})}
   }else{
    const spatial=old.spatial,material=land?.texture||mat;
    const base=spatial?{...historySpec,width:spatial.placements[0].width}:historySpec;

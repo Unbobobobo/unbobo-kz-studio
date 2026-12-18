@@ -25,6 +25,25 @@ listen('native',()=>{
    if(await saveBlob(file+'_'+sel.value+'.zip',S.zip(files)))msg('已回读导出文件并核对几何与实体数量。配套 WAD 已一并打包。')
  }]], [wrap10(lab10('编辑器格式',sel),strip,tips)])
 });
+ function collectOperations(ops,online,build=makePlan){
+  if(!Array.isArray(ops)||ops.length<1||ops.length>24)bad('需要 1–24 组有效构件。');
+  const blocks=[],keys=['kind','direction','stagger','count','width','depth','height','rise','gap','amplitude','seed','x','y','z'];
+  for(const [j,op] of ops.entries()){
+   try{
+    const allowed=online?keys:keys.concat('targetHeight','thickness');
+    if(!op||typeof op!=='object'||Object.keys(op).some(k=>!allowed.includes(k))||!keys.every(k=>Object.hasOwn(op,k))||typeof op.stagger!=='boolean')bad('构件字段不完整或包含未知参数。');
+    const offset=[op.x,op.y,op.z];
+    if(offset.some(n=>!Number.isFinite(n)||Math.abs(n)>8190||(online&&!Number.isInteger(n))))bad('偏移值无效。');
+    const p=build(op),draft=[{kv:{classname:'worldspawn'},solids:p.blocks}];
+    B.move(B.flatten(draft),offset);blocks.push(...draft[0].solids);
+    if(blocks.length>4500)bad('组合超过 4500 个 Brush，请分两批建造。')
+   }catch(e){bad('第 '+(j+1)+' 组 · '+e.message)}
+  }
+  const list=B.flatten([{kv:{classname:'worldspawn'},solids:blocks}]),bounds=B.bounds(list);
+  if(!blocks.length||[...bounds.lo,...bounds.hi].some(n=>!Number.isFinite(n)||Math.abs(n)>4095))bad('组合位置超出地图范围，请缩小尺寸或调整偏移。');
+  const desc=ops.length+' 组构件 · '+blocks.length+' 个 Brush · '+bounds.size.map(round).join(' × ')+' u';
+  return {blocks,items:list,desc,bounds}
+ }
 function layoutEditor(){
  invalidatePlan();
  const t=el('textarea'),mode=options10([['local','本地规则 · 离线'],['online',AISettings.name('plan')+' · 在线规划']],'local'),hint=el('small'),help=el('small'),picker=el('input'),chooseImage=el('button','选择参考图'),erase=el('button','移除图片'),thumb=canvas(112,68),imageText=el('small','参考图可选'),progress=el('small');
@@ -51,7 +70,7 @@ function layoutEditor(){
   for(const x of [mode,t,picker,chooseImage,erase])x.disabled=busy;
   t.placeholder=online?'例如，按图片中的山谷布局规划一段上坡台阶、石拱门和两侧岩壁。':'每行一个构件，可在末尾加 @ X Y Z';
   help.textContent=online?'可描述整体场景，或逐行指定构件和 @ X Y Z 偏移。参考图仅用于推断结构与比例，最多返回 24 组可编辑构件。':'每行一个构件，末尾 @ X Y Z 是相对选区或原点的偏移。可省略偏移。最多 24 行。';
-  hint.textContent=online?'仅在点击“在线预览”后，将本框描述和所选参考图发送至 '+AISettings.name('plan')+'，可能产生 API 费用。图片按原比例缩到长边不超过 1024 像素。不会自动发送工程、选区坐标或贴图库。'+(AISettings.ready('plan')?'':'请先配置建造 API。'):'本地规则只处理文字，不联网，也不会发送图片。';
+  hint.textContent=online?'仅在点击“在线预览”后，将本框描述和所选参考图发送至 '+AISettings.name('plan')+'，API 费用由你承担。图片按原比例缩到长边不超过 1024 像素。不会自动发送工程、选区坐标或贴图库。'+(AISettings.ready('plan')?'':'请先配置建造 API。'):'本地规则只处理文字，不联网，也不会发送图片。';
   hint.style.color=online?'var(--gold)':'var(--light)';
   progress.hidden=!busy&&!loading;
   progress.textContent=loading?'正在本地处理图片…':busy?'正在请求在线规划，关闭窗口将丢弃返回结果。':''
@@ -91,23 +110,8 @@ function layoutEditor(){
   })
  }
  function projectOperations(ops,online){
-  if(!Array.isArray(ops)||ops.length<1||ops.length>24)bad('需要 1–24 组有效构件。');
-  const blocks=[],keys=['kind','direction','stagger','count','width','depth','height','rise','gap','amplitude','seed','x','y','z'];
-  for(const [j,op] of ops.entries()){
-   try{
-    const allowed=online?keys:keys.concat('targetHeight','thickness');
-    if(!op||typeof op!=='object'||Object.keys(op).some(k=>!allowed.includes(k))||!keys.every(k=>Object.hasOwn(op,k))||typeof op.stagger!=='boolean')bad('构件字段不完整或包含未知参数。');
-    const offset=[op.x,op.y,op.z];
-    if(offset.some(n=>!Number.isFinite(n)||Math.abs(n)>8190||(online&&!Number.isInteger(n))))bad('偏移值无效。');
-    const p=makePlan(op),draft=[{kv:{classname:'worldspawn'},solids:p.blocks}];
-    B.move(B.flatten(draft),offset);blocks.push(...draft[0].solids);
-    if(blocks.length>4500)bad('组合超过 4500 个 Brush，请分两批建造。')
-   }catch(e){bad('第 '+(j+1)+' 组 · '+e.message)}
-  }
-  const list=B.flatten([{kv:{classname:'worldspawn'},solids:blocks}]),bounds=B.bounds(list);
-  if(!blocks.length||[...bounds.lo,...bounds.hi].some(n=>!Number.isFinite(n)||Math.abs(n)>4095))bad('组合位置超出地图范围，请缩小尺寸或调整偏移。');
-  const desc=ops.length+' 组构件 · '+blocks.length+' 个 Brush · '+bounds.size.map(round).join(' × ')+' u';
-  stagePlan({blocks,items:list,desc},desc,'每组偏移均相对同一参考点。请核对位置和交叠。',bounds)
+  const built=collectOperations(ops,online);
+  stagePlan(built,built.desc,'每组偏移均相对同一参考点。请核对位置和交叠。',built.bounds)
  }
  // Own this button so a late async result cannot close a different open dialog.
  run.onclick=async()=>{

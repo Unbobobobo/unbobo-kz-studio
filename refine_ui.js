@@ -70,6 +70,7 @@ const RefineUI=(()=>{
  }
  function controls(){
   const p=pending;
+  b('visionAdjust').hidden=!p.vision;
   b('refineBar').hidden=false;
   b('refineUndo').disabled=at<=0;b('refineRedo').disabled=at>=log.length-1;
   b('refineHistory').textContent='记录 · '+log[at].step;
@@ -107,7 +108,7 @@ const RefineUI=(()=>{
   const dims=B.bounds(p.items).size.map(round).join(' × ')+' u';
   const target=label(p.scope);
   const type=p.refineSelection?'原位修改 '+p.changed.length+' / '+p.items.length+' 个固体':
-   s?.profile?L.profiles[s.profile]:s?({platforms:'跳台',stairs:'台阶',...P.kinds})[s.kind]:'组合建造';
+   s?.profile?L.profiles[s.profile]:s?({platforms:'跳台',stairs:'台阶',...P.kinds})[s.kind]:p.vision?'参考图建造':'组合建造';
   let title=(p.landscape?.replace?'替换整组 · ':'')+type+'　·　'+target+'　·　'+text.slice(0,38)+(text.length>38?'…':'');
   let detail=dims+'　·　'+p.items.length+' 个 Brush';
   if(p.spatial){

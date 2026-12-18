@@ -234,6 +234,16 @@ func vendorPost(ctx context.Context, cfg aiConfig, endpoint string, headers map[
 	}
 	return sendVendor(ctx, cfg, endpoint, "application/json", headers, bytes.NewReader(raw), out)
 }
+
+// Keep status codes available for contextual help. Never surface raw vendor
+// error messages, which can echo user input or account details.
+type vendorHTTPError struct {
+	status  int
+	message string
+}
+
+func (e *vendorHTTPError) Error() string { return e.message }
+
 func sendVendor(ctx context.Context, cfg aiConfig, endpoint, contentType string, headers map[string]string, body io.Reader, out any) error {
 	v := lookupService(cfg.Provider)
 	req, e := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, body)
@@ -254,7 +264,7 @@ func sendVendor(ctx context.Context, cfg aiConfig, endpoint, contentType string,
 		if hint == "" {
 			hint = "服务暂时不可用，请稍后重试。"
 		}
-		return fmt.Errorf("%s 返回 HTTP %d。%s", v.Label, resp.StatusCode, hint)
+		return &vendorHTTPError{resp.StatusCode, fmt.Sprintf("%s 返回 HTTP %d。%s", v.Label, resp.StatusCode, hint)}
 	}
 	const max = 32 << 20
 	raw, e := io.ReadAll(io.LimitReader(resp.Body, max+1))

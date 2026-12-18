@@ -1,5 +1,5 @@
 'use strict';
 const {execFileSync}=require('node:child_process');
-for(const t of ['core','wish','plan_geometry','spatial_index','spatial','landscape','landscape_text','refine','refine_plan','strafe','advanced','scene','native','assets','jump','diagnostics','archive','publish']){
+for(const t of ['core','wish','plan_geometry','vision','spatial_index','spatial','landscape','landscape_text','refine','refine_plan','strafe','advanced','scene','native','assets','jump','diagnostics','archive','publish']){
   execFileSync(process.execPath,[t+'.test.js'],{stdio:'inherit'});
 }
