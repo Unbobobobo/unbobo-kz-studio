@@ -93,7 +93,7 @@ function openGroups(){
  const bar=row10(ig,el('span',null,'spc'),wbtn('显示所有组',()=>{sceneSet({groups:sceneMeta.groups.map(g=>({...g,visible:true}))},'全部组已显示。');renderGroups()}));
  renderGroups();popup('分组管理','组合可在三视图里联选。可见组可以重叠，任一所属组隐藏时，该物体不会显示。隐藏不影响导出与编译。',[['完成']],[wrap10(top,bar,list)]);wide10()
 }
-function copyLinked(){
+function copyLinked(offset,notice){
  if(!selIds.length)return;
  const src=selected(),clones=new Map(),refs=[],initial=doc.slice();
  edit(()=>{
@@ -107,8 +107,8 @@ function copyLinked(){
    else{const a=it.lines.slice();inheritTags(a,it.lines);dest.solids.push(a);refs.push(a)}
   }
   SceneTools.relay(initial,[...clones.values()]);
-  selIds=pickFrom(refs);fi=-1;let v=[0,0,0];v[axes[active][0]]=+b('snap').value;
-  const fresh=B.flatten(doc);B.move(selIds.map(i=>fresh[i]),v);
+  selIds=pickFrom(refs);fi=-1;
+  const fresh=B.flatten(doc);B.move(selIds.map(i=>fresh[i]),offset);
   if(sceneMeta.groups.length){
    const fresh2=B.flatten(doc),lookup=new Map(fresh2.map(i=>[i.lines||i.e,i.id]));
    const originals=new Map(items.map(i=>[i.id,lookup.get(i.lines||i.e)]));
@@ -123,7 +123,7 @@ function copyLinked(){
    for(let g of groups.slice(sceneMeta.groups.length))g.parent=parents.get(g.parent)||0;
    sceneMeta={...sceneMeta,groups};
   }
- },'已复制选区并移动一格。副本使用独立名称，选区内部的目标引用已更新。')
+ },notice+(src.some(it=>it.ei&&it.e.kv.targetname)?' 已为副本分配独立名称，并更新选区内的目标引用。':''))
 }
 function entityList(){
  const search=el('input');search.type='search';search.placeholder='查类别、名称、目标、键值或实体编号';search.id='bentityFind';

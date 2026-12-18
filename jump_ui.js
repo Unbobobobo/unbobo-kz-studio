@@ -44,7 +44,7 @@ const JumpView=(()=>{
   if(pair.length!==2||pair.some(i=>i.point)){
     const buttons=[['知道了']];
     if(live)buttons.unshift(['清除轨迹',()=>{clear();views.forEach(plan2)}]);
-    popup('两台跳跃试算','按 V 选起跳台，按住 Shift 再选落点，然后打开跳跃试算。两个物体都需要有水平顶面。',buttons);return
+    popup('两台跳跃试算','按 '+toolLabel('v')+' 选起跳台，按住 Shift 再选落点，然后打开跳跃试算。两个物体都需要有水平顶面。',buttons);return
   }
   let reverse=false,current=null;
   function grid(n){const g=el('div');g.style.cssText='display:grid;grid-template-columns:repeat('+n+',minmax(0,1fr));gap:8px;align-items:end';return g}

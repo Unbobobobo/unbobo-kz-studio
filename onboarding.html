@@ -46,6 +46,26 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
 #settingsDialog{width:526px}
 #settingsDialog .settingsBody{padding:24px 26px;overflow:auto;min-height:0}
 #settingsDialog h2{font-size:20px;margin:0 0 19px}
+#settingsDialog .settingsHead{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:0 8px}
+#settingsHotkeys{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 9px;color:var(--fine);background:var(--soft)}
+#settingsHotkeys:hover{border-color:var(--fine)}
+#hotkeysDialog{width:544px}
+#hotkeysDialog .keysBody{padding:23px 26px 16px;overflow:auto;min-height:0}
+#hotkeysTitle{font-size:20px;margin:0 0 7px}
+#hotkeysDialog p{font-size:13px;color:var(--subtle);line-height:1.65}
+#toolKeyList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+#toolKeyList button{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:11px 10px;font-size:14px}
+#toolKeyList kbd{display:grid;place-items:center;min-width:30px;height:26px;color:var(--heading);background:var(--soft);font:600 15px ui-monospace,Consolas,monospace;border:1px solid var(--stroke);border-bottom-width:2px;border-radius:6px}
+#toolKeyList button:is(:hover,[aria-pressed=true]){border-color:var(--fine);color:var(--fine);background:var(--soft)}
+#toolKeyList button[aria-pressed=true] kbd{color:var(--ctatext);background:var(--cta);border-color:transparent}
+#hotkeysDialog .keyFeedback{border-top:1px solid var(--stroke);padding-top:11px;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hotkeysDialog #toolKeyStatus{margin:0;color:var(--fine);font-weight:550}
+#hotkeysDialog #swapToolKey{flex:none;padding:5px 10px;font-size:13px}
+#hotkeysDialog .actions{flex:none;justify-content:flex-end}
+#hotkeysDialog #resetToolKeys{margin-right:auto;color:var(--fine);background:none;border:none;padding-inline:0}
+#hotkeysDialog #saveToolKeys:disabled{opacity:.5;cursor:default}
+@media(max-width:540px){#toolKeyList{grid-template-columns:repeat(2,minmax(0,1fr))}#hotkeysDialog .actions button{min-width:0;padding-inline:10px}#settingsHotkeys{margin-bottom:10px}}
+@media(max-width:395px){#toolKeyList{grid-template-columns:1fr}}
 #settingsDialog .kzMode{margin-bottom:14px;padding:10px 13px;border:1px solid var(--stroke);border-radius:10px;background:var(--soft)}
 #settingsDialog .kzMode label{display:flex;justify-content:space-between;color:var(--heading);font-weight:600;font-size:14px}
 #settingsDialog #kzModeHint{font-size:12px;line-height:1.55;color:var(--subtle);margin:4px 0 0}
@@ -120,7 +140,10 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
 </dialog>
 <dialog class="uksDialog" id="settingsDialog" aria-labelledby="settingsTitle">
  <div class="settingsBody">
-  <h2 id="settingsTitle">设置 <span style="font-size:12px;letter-spacing:.15px;font-weight:500;color:var(--subtle);margin-left:8px">Unbobo KZ Studio　V{{UKS_VERSION}}</span></h2>
+  <div class="settingsHead">
+   <h2 id="settingsTitle">设置 <span style="font-size:12px;letter-spacing:.15px;font-weight:500;color:var(--subtle);margin-left:8px">Unbobo KZ Studio　V{{UKS_VERSION}}</span></h2>
+   <button id="settingsHotkeys" aria-haspopup="dialog" aria-controls="hotkeysDialog"><svg width="17" height="15" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="1" y="2" width="20" height="14" rx="3"/><path d="M5 6h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M5 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 12h6"/></svg>建模快捷键</button>
+  </div>
   <div class="kzMode">
    <label for="kzEnhanced">KZ 地图创作增强<input type="checkbox" role="switch" id="kzEnhanced" aria-describedby="kzModeHint"></label>
    <p id="kzModeHint"></p>
@@ -148,6 +171,16 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
   </div>
  </div>
  <div class="actions"><button id="settingsAbout">查看作者介绍</button><button id="settingsSupport">请我喝瓶可乐</button><button class="go" id="settingsClose">完成</button></div>
+</dialog>
+<dialog class="uksDialog" id="hotkeysDialog" aria-labelledby="hotkeysTitle" aria-describedby="toolKeyHint">
+ <div class="keysBody">
+  <h2 id="hotkeysTitle">建模快捷键</h2>
+  <p id="toolKeyHint">先点要修改的工具，再按一个英文字母。按 Esc 取消当前改键。</p>
+  <div id="toolKeyList" role="group" aria-labelledby="hotkeysTitle"></div>
+  <p>飞行时优先使用 WASD 和 Q、E。Shift + X 始终可以切割。<br>建模快捷键只保存在本机，切换地图或创作模式后仍可用。</p>
+  <div class="keyFeedback"><p id="toolKeyStatus" role="status"></p><button id="swapToolKey" hidden>交换按键</button></div>
+ </div>
+ <div class="actions"><button id="resetToolKeys">恢复默认</button><button id="cancelToolKeys">取消</button><button class="go" id="saveToolKeys">应用</button></div>
 </dialog>
 <dialog class="uksDialog" id="supportDialog" aria-labelledby="supportTitle">
  <div class="supportBody">

@@ -7,7 +7,7 @@ const Cut107=(()=>{
  const bar=el('div',null,'rowb'),info=el('div'),head=el('strong'),note=el('small');
  const sides=order.map(k=>{
   const button=wbtn(labels[k],()=>change(k));button.id='bcut'+k[0].toUpperCase()+k.slice(1);
-  button.style.flex='none';button.title='以起点指向终点的方向为准。按 C 轮换保留侧。';
+  button.style.flex='none';const label=()=>button.title='以起点指向终点的方向为准。按 '+toolLabel('c')+' 轮换保留侧。';label();window.addEventListener('uks-hotkeys-change',label);
   return button
  });
  let saved=null,live=null,frame=0,quick=false;
@@ -41,7 +41,7 @@ const Cut107=(()=>{
    const on=side===order[k];button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on))
   }
   apply.disabled=!!problem;bar.hidden=false;promptBar.hidden=true;
-  msg('拖端点调整，拖中点或 Ctrl 拖端点平移。C 切换保留侧，Enter 确认，Esc 取消。青色保留，红色移除。',!!problem)
+  msg('拖端点调整，拖中点或 Ctrl 拖端点平移。'+toolLabel('c')+' 切换保留侧，Enter 确认，Esc 取消。青色保留，红色移除。',!!problem)
  }
  function clear(){
   if(!saved&&!live)return;
@@ -70,7 +70,7 @@ const Cut107=(()=>{
  }
  function key(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return false;
-  const k=e.key.toLowerCase(),jack=e.shiftKey&&k==='x';
+  const k=UKSPrefs.toolKey(e),jack=e.shiftKey&&e.key.toLowerCase()==='x';
   if(jack||k==='c'&&saved){
    e.preventDefault();
    if(!e.repeat){if(saved)change(order[(order.indexOf(saved.side)+1)%3]);else setMode2('cut')}

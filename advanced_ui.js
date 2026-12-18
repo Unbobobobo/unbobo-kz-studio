@@ -36,7 +36,7 @@ const SolidUI=(()=>{
    if(!jobs.length)bad('切割线未穿过所选物体。');
    edit(()=>{
      const refs=A.applyCuts(jobs,inherit);selIds=pickFrom(refs.concat(rest));fi=-1
-   },'切开 '+jobs.length+' 块，'+({both:'两侧都保留',left:'保留左侧',right:'保留右侧'})[side]+'。'+(rest.length?rest.length+' 块未切中，保持原样。':'')+'按 V 继续选择。')
+   },'切开 '+jobs.length+' 块，'+({both:'两侧都保留',left:'保留左侧',right:'保留右侧'})[side]+'。'+(rest.length?rest.length+' 块未切中，保持原样。':'')+'按 '+toolLabel('v')+' 继续选择。')
  }
  function transform(){
    const a=selected();if(!a.length)bad('先选择要变换的物体。');
@@ -58,9 +58,13 @@ const SolidUI=(()=>{
    }
    op.onchange=()=>{val.value=op.value==='scale'?'1.25':op.value==='shear'?'15':'30';refresh()};ax.onchange=pivot.onchange=refresh;refresh();
    popup('几何变换 · '+a.length+' 个对象','选区保持相对位置。点实体只改变坐标，朝向与机关参数需单独调整。',confirmButton('应用变换',()=>{
-     const M=A.matrix(op.value,+ax.value,op.value==='mirror'?0:val.valueAsNumber,+along.value);
      const origin=pivot.value==='mid'?box.center:pivot.value==='origin'?[0,0,0]:values.map(pair=>pair[1].valueAsNumber);
-     edit(()=>A.affine(a,M,origin,lock.checked),'已应用'+op.selectedOptions[0].textContent+'。');A.uvLock=lock.checked
+     if(op.value==='rotate')Repeat112.angle(+ax.value,val.valueAsNumber,pivot.value==='mid'?null:origin,lock.checked);
+     else{
+       const M=A.matrix(op.value,+ax.value,op.value==='mirror'?0:val.valueAsNumber,+along.value);
+       edit(()=>A.affine(a,M,origin,lock.checked),'已应用'+op.selectedOptions[0].textContent+'。')
+     }
+     A.uvLock=lock.checked
    }),[wrap])
  }
  function merge(){

@@ -58,6 +58,82 @@
   }
   $('resetFlight').onclick=()=>{changeFlight(UKSPrefs.flightDefaults);persist()};
   renderFlight();
+  // A draft stays in this dialog until Apply. Cancel and Esc never modify the project or preferences.
+  const {toolNames,defaultKeys,reservedKeys}=UKSPrefs;
+  const hotkeys=$('hotkeysDialog'),keyStatus=$('toolKeyStatus'),swap=$('swapToolKey'),saveKeys=$('saveToolKeys');
+  let draft=[],editing=-1,conflict=-1;
+  const actionName=i=>toolNames[defaultKeys[i]];
+  const keyButtons=[...defaultKeys].map((key,i)=>{
+    const button=document.createElement('button');
+    button.dataset.toolKey=key;
+    button.append(actionName(i),document.createElement('kbd'));
+    button.onclick=()=>{
+      if(i===editing){endKeyEdit('已取消本次改键。');return}
+      editing=i;
+      showKeys('请为“'+actionName(i)+'”按一个字母键。');
+    };
+    $('toolKeyList').append(button);
+    return button;
+  });
+  function showKeys(text,taken=-1){
+    conflict=taken;
+    swap.hidden=conflict<0;
+    saveKeys.disabled=editing>=0;
+    keyStatus.textContent=text;
+    keyButtons.forEach((button,i)=>{
+      button.setAttribute('aria-pressed',String(i===editing));
+      button.querySelector('kbd').textContent=i===editing?'…':draft[i].toUpperCase();
+    });
+  }
+  function endKeyEdit(text){
+    editing=-1;
+    showKeys(text);
+  }
+  $('settingsHotkeys').onclick=()=>{
+    draft=[...(prefs.toolKeys||defaultKeys)];
+    endKeyEdit('修改后，点“应用”保存。');
+    hotkeys.showModal();
+    hotkeys.querySelector('.keysBody').scrollTop=0;
+  };
+  hotkeys.addEventListener('keydown',e=>{
+    if(editing<0||e.isComposing||['Tab','Enter',' '].includes(e.key))return;
+    if(e.key==='Escape'){e.preventDefault();endKeyEdit('已取消本次改键。');return}
+    if(e.repeat||['Control','Alt','Shift','Meta','CapsLock'].includes(e.key))return;
+    if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!/^[a-z]$/i.test(e.key)){
+      showKeys('请单独按一个英文字母键，不要使用组合键。');
+      return;
+    }
+    e.preventDefault();
+    const k=e.key.toLowerCase(),label=k.toUpperCase(),other=draft.indexOf(k);
+    if(Object.hasOwn(reservedKeys,k)){
+      showKeys(label+' 已保留给“'+reservedKeys[k]+'”，请换一个键。');
+    }else if(other>=0&&other!==editing){
+      showKeys(label+' 已用于“'+actionName(other)+'”。可交换按键或按其他字母。',other);
+    }else{
+      draft[editing]=k;
+      endKeyEdit('“'+actionName(editing)+'”已设为 '+label+'。点“应用”保存。');
+    }
+  });
+  swap.onclick=()=>{
+    if(conflict<0||editing<0)return;
+    [draft[editing],draft[conflict]]=[draft[conflict],draft[editing]];
+    keyButtons[editing].focus();
+    endKeyEdit('已交换两个工具的按键。点“应用”保存。');
+  };
+  $('resetToolKeys').onclick=()=>{
+    draft=[...defaultKeys];
+    endKeyEdit('已恢复默认按键。点“应用”保存。');
+  };
+  $('cancelToolKeys').onclick=()=>hotkeys.close();
+  saveKeys.onclick=()=>{
+    if(editing>=0)return;
+    const next=draft.join('');
+    if(next===defaultKeys)delete prefs.toolKeys;
+    else prefs.toolKeys=next;
+    window.dispatchEvent(new Event('uks-hotkeys-change'));
+    persist();
+    hotkeys.close();
+  };
   function showIntro(){
     skip.checked=prefs.skipWelcome;
     welcome.showModal();

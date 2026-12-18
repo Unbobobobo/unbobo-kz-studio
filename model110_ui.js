@@ -130,7 +130,7 @@ const ModelUI=(()=>{
     if(kind==='bevel'&&bevel.value==='edge')field('指定边 · 中点坐标 X / Y / Z',edge,true);
     field(({push:'推拉距离',extrude:'向外挤出',bevel:'倒角宽度',inset:'边框宽度'})[kind]+' / u',amount,true);
     if(kind==='push'||kind==='extrude')controls.append(lockLabel);
-    tip.textContent=kind==='push'?'在主视图按 T 可直接拖动表面。':'新切面使用 '+mat+'，原有表面尽量保留纹理与 UV。'
+    tip.textContent=kind==='push'?'在主视图按 '+toolLabel('t')+' 可直接拖动表面。':'新切面使用 '+mat+'，原有表面尽量保留纹理与 UV。'
    }
    renew()
   }

@@ -5,7 +5,8 @@ const FaceDrag=(()=>{
  let enabled=false,d=null;
  const pane=panes[3],hint=pane.querySelector('.viewhint'),normalHint=hint.textContent;
  const button=wbtn('推拉',()=>toggle(!enabled),'smallb'),tag=el('div',null,'faceDelta');
- button.id='bpush3';button.title='T 切换面推拉 · 直接拖动表面，Shift 拖出独立固体';
+ button.id='bpush3';function labels(){button.title=toolLabel('t')+' 切换面推拉 · 直接拖动表面，Shift 拖出独立固体';if(enabled)hint.textContent='拖面推拉 · Shift 拖动挤出 · '+toolLabel('t')+' 退出'}
+ labels();window.addEventListener('uks-hotkeys-change',labels);
  button.setAttribute('aria-pressed','false');
  b('box3').before(button);tag.id='bpushDelta';tag.hidden=true;pane.append(tag);
  function clear(){
@@ -24,14 +25,14 @@ const FaceDrag=(()=>{
   if(boxMode)toggleBox();
   invalidatePlan();setMode2('select');
   enabled=true;button.classList.add('active');button.setAttribute('aria-pressed','true');
-  v3.style.cursor='crosshair';hint.textContent='拖面推拉 · Shift 拖动挤出 · T 退出';
+  v3.style.cursor='crosshair';labels();
   msg('沿面法线拖动，向内推或向外拉。按住 Shift 开始拖动可挤出独立固体。按 Esc 取消。')
  }
  b('box3').addEventListener('click',stop,true);
  b('stamp').addEventListener('click',stop,true);
  function key(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return false;
-  const k=e.key.toLowerCase();
+  const k=UKSPrefs.toolKey(e);
   if(k==='t'||enabled&&k==='escape'){
    e.preventDefault();if(!e.repeat)guard(()=>toggle(!enabled));return true
   }

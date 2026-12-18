@@ -105,3 +105,32 @@ func TestFlightSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestToolKeys(t *testing.T) {
+	base := `{"theme":"green","skipWelcome":true,"kzEnhanced":false,"lookSensitivity":175,"flightSpeed":840`
+	legacy, ok := parsePrefs([]byte(base + "}"))
+	if !ok || legacy.ToolKeys != "" {
+		t.Fatalf("missing keys should use defaults: %+v", legacy)
+	}
+	file := filepath.Join(t.TempDir(), "uks-preferences.json")
+	for _, keys := range []string{"", "ntvbplexh", "trvbpcexh", "qwsdvbmko"} {
+		p, ok := parsePrefs([]byte(base + `,"toolKeys":"` + keys + `"}`))
+		want := legacy
+		want.ToolKeys = keys
+		if !ok || p != want {
+			t.Fatalf("keys %q changed other settings: %+v", keys, p)
+		}
+		if err := savePrefs(file, p); err != nil {
+			t.Fatal(err)
+		}
+		b, _ := json.Marshal(p)
+		if !bytes.Equal(loadPage(file), bytes.Replace(ui, []byte("/*UKS_PREFS*/null"), b, 1)) {
+			t.Fatal("key bindings not restored at launch", keys)
+		}
+	}
+	for _, keys := range []string{"ttvbpcexh", "tvbpcexh", "nrtvbpcexh", "7tvbpcexh", "Ntvbpcexh", "atvbpcexh", "ftvbpcexh", "gtvbpcexh", "itvbpcexh", "ztvbpcexh", "字bpcexh", "</script>"} {
+		if _, ok := parsePrefs([]byte(base + `,"toolKeys":"` + keys + `"}`)); ok {
+			t.Fatalf("accepted invalid keys %q", keys)
+		}
+	}
+}

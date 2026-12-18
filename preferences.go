@@ -17,6 +17,7 @@ type preferences struct {
 	KZEnhanced      bool   `json:"kzEnhanced"`
 	LookSensitivity int    `json:"lookSensitivity"`
 	FlightSpeed     int    `json:"flightSpeed"`
+	ToolKeys        string `json:"toolKeys,omitempty"`
 }
 
 var prefMu sync.Mutex
@@ -29,6 +30,7 @@ func parsePrefs(data []byte) (preferences, bool) {
 		KZEnhanced      *bool  `json:"kzEnhanced"`
 		LookSensitivity *int   `json:"lookSensitivity"`
 		FlightSpeed     *int   `json:"flightSpeed"`
+		ToolKeys        string `json:"toolKeys"`
 	}
 	if json.Unmarshal(data, &raw) != nil || raw.Skip == nil {
 		return preferences{}, false
@@ -48,6 +50,20 @@ func parsePrefs(data []byte) (preferences, bool) {
 	}
 	if raw.FlightSpeed != nil {
 		p.FlightSpeed = *raw.FlightSpeed
+	}
+	// Empty means the original bindings. Only single, distinct, unreserved letters are accepted.
+	if raw.ToolKeys != "" {
+		if len(raw.ToolKeys) != 9 {
+			return preferences{}, false
+		}
+		var seen [26]bool
+		for _, k := range raw.ToolKeys {
+			if k < 'a' || k > 'z' || seen[k-'a'] || k == 'a' || k == 'f' || k == 'g' || k == 'i' || k == 'z' {
+				return preferences{}, false
+			}
+			seen[k-'a'] = true
+		}
+		p.ToolKeys = raw.ToolKeys
 	}
 	if p.LookSensitivity < 25 || p.LookSensitivity > 300 || p.LookSensitivity%5 != 0 || p.FlightSpeed < 60 || p.FlightSpeed > 1920 || p.FlightSpeed%30 != 0 {
 		return preferences{}, false
@@ -70,7 +86,7 @@ func loadPage(path string) []byte {
 	if !valid {
 		return ui
 	}
-	// Inject only validated enum, boolean and bounded integer settings.
+	// Inject only the validated preferences.
 	data, _ = json.Marshal(p)
 	return bytes.Replace(ui, []byte("/*UKS_PREFS*/null"), data, 1)
 }
