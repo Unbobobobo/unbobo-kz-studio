@@ -110,7 +110,7 @@ app.whenReady().then(async()=>{
   await key('Escape');await run("$('bisolate').click();UKS.choose(0);$('bisolate').click();$('bsimilar14').click();filter('size').click();true");
   await chk("Q14.matches.length===1&&same()","Ignore objects outside isolation");
   await key('Escape');w.setContentSize(1024,640);await wait(180);await run("load14()");await wait(130);
-  await click(await run("mid(v)"));await chk("Q14.opened&&fits()&&!act('paste')","Small display and clipboard cleared for a new project");
+  await click(await run("mid(v)"));await chk("Q14.opened&&fits()&&!!act('paste')","Small display and clipboard kept for a new project");
   await snap('compact');await chk("Q14.opened&&fits()&&!!act('similar')","Menu stays open at 1024 x 640");await key('Escape');
   await chk("!Q14.opened&&same()","Final clean state");
   assert.deepEqual(errors,[]);console.log('PASS selection 62/15, context menu, copy/paste, dimensions, gap, play from brush, right flight / pan, light, texture, isolation, small screen, no network');

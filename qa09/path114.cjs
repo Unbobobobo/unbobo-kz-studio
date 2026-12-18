@@ -61,6 +61,7 @@ app.whenReady().then(async()=>{
  console.log('Native draft',points,await run("[tip(),pathValue('X'),pathValue('Y'),pathValue('Z'),ok()]"));
  await snap('route');
  assert(await run("ready()&&same()&&tip().includes('5 块')&&tip().includes('768 u')&&ok()"));
+ assert(await run("key('l',{ctrlKey:true});ready()&&same()&&$('bmsg').textContent.includes('草稿')&&!UKS.Locked16.count&&tip().includes('5 块')"));
  assert(await run("field('Spacing',24);!ready()&&same()&&tip().includes('重叠')"));
  assert(await run("field('Spacing',192);field('Rise','');!ready()&&same()"));
  assert(await run("field('Rise',16);field('Z',5000);!ready()&&same()"));

@@ -29,3 +29,11 @@
 #bench #bkz115Apply:disabled{opacity:.5}
 #bench #bmodal:has(.kz115) #berror:not(:empty){margin-top:10px}
 @media(max-width:1020px){#bench .commandBar button{padding-inline:2px;font-size:11px}}
+#bench .kz115 .keTabs:has(#bkz115Spawn) button{padding:8px 4px;gap:3px}
+#bench .kz115 .keTabs:has(#bkz115Spawn) svg{width:15px;height:15px}
+#bench .kz115 .keSpawn{display:grid;gap:10px;align-items:end;grid-template-columns:repeat(3,minmax(0,1fr)) auto}
+#bench .kz115 .keSpawnPreview{grid-column:1/-1;display:flex;align-items:center;gap:13px}
+#bench .kz115 .keSpawnPreview canvas{width:160px;height:83px;flex:none;border:1px solid var(--border);border-radius:5px}
+#bench .kz115 #bkz115SpawnPick{height:34px}
+
+#bench .kz115 .keCols:has(#bkz115HealMode){grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}

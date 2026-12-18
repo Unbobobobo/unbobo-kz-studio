@@ -153,4 +153,53 @@ assert.throws(()=>C.record(cfg,[1],sides.blocks));
 for(const text of [null,'','沿路径','沿路径台阶和岩壁','沿路径生成不存在的立方体','沿路径生成平台，开口宽128','删除所有跳台','高'.repeat(1601)])
  assert.throws(()=>C.text(text));
 assert.deepEqual(C.defaults,frozen);
+// A complete conversion uses the source path's order, even when the author
+// selected platforms in another order and unrelated entities precede the run.
+{
+ const {KZ115}=require('./boot');
+ const recipe={kind:'platform',mat:'KB_TILE',pts:[[0,0,48],[576,0,48]]};
+ const p=C.preview(recipe),project=[IO.ent(),B.point('light',[0,96,128])];
+ project[0].solids.push(extra,...p.blocks);
+ const old=B.flatten(project),row=C.record(recipe,[1,2,3,4],p.blocks);
+ const binding=KZ115.plan(project,[4,2,1,3].map(id=>old[id]),{kind:'bhop',speed:200,wait:.5,lip:8});
+ const partial=B.flatten([{kv:project[0].kv,solids:[extra,...p.blocks.slice(0,-1)]},project[1],binding.entities[0]]);
+ assert.deepEqual(C.remap([row],old,partial),[]);
+ const converted=[{kv:project[0].kv,solids:[extra]},project[1],...binding.entities];
+ const list=B.flatten(converted),[doors]=C.remap([row],old,list);
+ assert.equal(doors.binding,'bhop');assert.deepEqual(doors.members,[4,3,5,2]);
+ assert.deepEqual(C.normalize(doors).binding,'bhop');
+ assert.deepEqual(C.read([row],list),[]);
+ assert.deepEqual(C.read([{...doors,binding:undefined}],list),[]);
+ assert.deepEqual(C.read([{...doors,kind:'rail'}],list),[]);
+ assert.deepEqual(C.read([{...doors,binding:'script'}],list),[]);
+ assert.deepEqual(C.read([doors],list),[doors]);
+ assert.deepEqual(C.read([doors],list,[3]),[]);
+ assert.deepEqual(C.remap([doors],list,old),[]);
+ for(const [i,id] of doors.members.entries()){
+  Object.assign(list[id].e.kv,{speed:String(100+i),lip:String(5+i),wait:(i*.25).toFixed(2),targetname:'jump_'+i,
+   target:'lamp_'+i,renderamt:'193',movesnd:'2',stopsnd:'1',custom_key:'kept_'+i})
+ }
+ const untouched=plain(converted.map(e=>e.kv));
+ const changed={...doors,params:{...doors.params,width:144,rise:12},pts:[[0,0,48],[0,576,48]]},draft=C.preview(changed);
+ C.checkBhop(doors,list,draft);
+ assert.throws(()=>C.checkBhop(doors,list,C.preview({...changed,params:{count:3}})),/件数/);
+ assert.throws(()=>C.checkBhop(doors,list,C.preview({...changed,params:{height:8}})),/第 4 块.*lip/);
+ assert.throws(()=>C.checkBhop(doors,list,C.preview({...changed,pts:[[0,0,-4090],[0,576,-4090]]})),/下沉后/);
+ for(const [i,id] of doors.members.entries())B.change(list[id],draft.blocks[i]);
+ const replacement=C.record(changed,doors.members,draft.blocks),next=B.flatten(converted);
+ assert.deepEqual(C.remap([doors],list,next),[]);
+ assert.deepEqual(converted.map(e=>e.kv),untouched);
+ const raw=IO.rawMap(converted);
+ assert.doesNotMatch(raw,/fingerprint|constructions|binding/);
+ const loaded=B.flatten(IO.readMAP(raw).all);
+ assert.deepEqual(C.read([plain(replacement)],loaded),[replacement]);
+ assert.deepEqual(doors.members.map(id=>loaded[id].e.kv),doors.members.map(id=>untouched[next[id].ei]));
+ assert.deepEqual(C.remap([replacement],next,next),[replacement]);
+ const first=loaded[doors.members[0]];
+ first.e.kv.angles='0 90 0';assert.deepEqual(C.read([replacement],loaded),[]);
+ first.e.kv.angles='90 0 0';first.e.solids.push(extra);
+ assert.deepEqual(C.read([replacement],loaded),[]);first.e.solids.pop();
+ B.move([first],[0,0,8]);assert.deepEqual(C.read([replacement],B.flatten([...new Set(loaded.map(it=>it.e))])),[]);
+}
+console.log('Bhop 路径通过 · 整排逆序绑定、独立实体参数、行程、件数、几何变动和跨工程回读');
 console.log('路径参数通过 · 七种构件工程保存与 MAP 指纹、二次建造、解除关联、重排、手改、删除、实体转换及双侧岩壁文字调整');

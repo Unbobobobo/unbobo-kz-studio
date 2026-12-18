@@ -1,5 +1,6 @@
 // Path recipes live in the UKS project, never in GoldSrc keyvalues.
-// A recipe owns one ordered set of immutable world brushes.
+// An ordered recipe owns immutable world brushes or a complete run of
+// single-brush descending doors. Entity properties stay solely on each door.
 const Construction12=(()=>{
  'use strict';
  const labels={platform:'平台',pillar:'立柱',wall:'连续墙',cliff:'岩壁',stairs:'台阶',rail:'护栏',arcade:'连拱门'};
@@ -28,7 +29,8 @@ const Construction12=(()=>{
       key==='side'&&!['left','right','both'].includes(v)||key==='style'&&!['layered','broken','sheer'].includes(v))fail('建造参数无效，请检查数值和样式。');
    params[key]=v
   }
-  return {kind,closed,mat,pts:pts.map(p=>p.slice()),params,heights:heights.slice()}
+  if(x.binding!==undefined&&(x.binding!=='bhop'||kind!=='platform'))fail('只有整排平台可关联 Bhop 跳台。');
+  return {kind,closed,mat,pts:pts.map(p=>p.slice()),params,heights:heights.slice(),...(x.binding==='bhop'?{binding:'bhop'}:{})}
  }
  function preview(x){
   const {kind,closed,mat,pts,params,heights}=normalize(x);
@@ -46,6 +48,30 @@ const Construction12=(()=>{
   if(!Array.isArray(members)||!members.length||members.length>256||Array.from(members).some(n=>!Number.isInteger(n)||n<0)||members.length!==blocks.length||new Set(members).size!==members.length)fail('构件成员不完整。');
   return {...normalize(config),members:members.slice(),fingerprint:fingerprint(blocks)}
  }
+ // Names, targets, sounds and custom keys do not disqualify an existing
+ // single-brush door. Rebuilding never writes any of these properties.
+ function isDoor(it){
+  return !!(it?.ei>0&&!it.point&&it.cls==='func_door'&&it.e?.kv?.classname==='func_door'&&
+   it.e.solids?.length===1&&it.lines&&it.e.solids[0]===it.lines&&KZ115.down(it.e.kv))
+ }
+ function ownerOK(it,binding){
+  return binding==='bhop'?isDoor(it):!!(it&&it.ei===0&&it.lines)
+ }
+ // Keep an exact one-to-one mapping. No new door inherits a target, and
+ // reducing the count cannot silently delete a configured entity.
+ function checkBhop(row,items,plan){
+  if(row?.kind!=='platform'||row.binding!=='bhop'||!row.members?.every(id=>isDoor(items[id]))||
+    new Set(row.members.map(id=>items[id].e)).size!==row.members.length)
+   fail('Bhop 需要每块对应一个独立下沉的 func_door。原实体已保留。');
+  const n=row.members.length;
+  if(plan.blocks.length!==n)fail('原有 '+n+' 块跳台，现在为 '+plan.blocks.length+' 块。请保持件数，避免丢失各块实体设置。');
+  for(const [i,id] of row.members.entries()){
+   const g=plan.solids[i],lip=Number(items[id].e.kv.lip),num='第 '+(i+1)+' 块跳台';
+   if(!Number.isFinite(lip)||lip<=0)fail(num+'的 lip 无效。请先在实体属性里设置正值。');
+   if(g.size[2]-lip<1-1e-6)fail(num+'的 lip 为 '+lip+' u。请加厚平台，至少留 1 u 下沉行程。');
+   if(g.lo[2]-g.size[2]+lip< -4095-.001)fail(num+'下沉后会超出范围。请提高节点或减小平台高度。')
+  }
+ }
  function read(raw,items,reserved=[]){
   if(!Array.isArray(raw)||raw.length>22500)return [];
   const used=new Set(reserved),out=[];let refs=0;
@@ -53,7 +79,7 @@ const Construction12=(()=>{
    if(!Array.isArray(r?.members)||!r.members.length||r.members.length>256)continue;
    const ids=r.members;
    if((refs+=ids.length)>90000)break;
-   if(ids.some(id=>!Number.isInteger(id)||id<0||items[id]?.ei!==0||!items[id]?.lines||used.has(id))||new Set(ids).size!==ids.length)continue;
+   if(ids.some(id=>!Number.isInteger(id)||id<0||!ownerOK(items[id],r.binding)||used.has(id))||new Set(ids).size!==ids.length)continue;
    try{
     const value=normalize(r),fp=fingerprint(ids.map(i=>items[i].lines));
     if(r.fingerprint!==fp)continue;
@@ -63,11 +89,16 @@ const Construction12=(()=>{
   return out
  }
  function remap(rows,previous,items){
-  const ids=new Map(items.filter(it=>it.ei===0).map(it=>[it.lines,it.id]));
+  const owners=new Map(items.filter(it=>it.lines).map(it=>[it.lines,it]));
   return rows.flatMap(r=>{
-   const members=r.members.map(id=>ids.get(previous[id]?.lines));
-   if(members.some(id=>id==null))return [];
-   return [{...r,members}]
+   const next=r.members.map(id=>owners.get(previous[id]?.lines));
+   if(next.some(it=>!it))return [];
+   // Conversion may be made in reverse selection order. Follow the original
+   // brush references in recipe order, never the entity array or selection.
+   const bhop=r.kind==='platform'&&next.every(isDoor);
+   if(!bhop&&(r.binding==='bhop'||next.some(it=>it.ei!==0)))return [];
+   const {members,fingerprint,...settings}=r;
+   return [{...settings,...(bhop?{binding:'bhop'}:{}),members:next.map(it=>it.id),fingerprint}]
   })
  }
  // Parse a bounded local language. Do not forward a path draft to an API.
@@ -113,5 +144,5 @@ const Construction12=(()=>{
   if(!changed||s.replace(/[。.]$/,'').length)fail('未识别“'+(s.slice(0,20)||'路径参数')+'”。试试“沿这条路径两侧生成碎裂岩壁，高 256，预留 80”。');
   return {kind,params}
  }
- return {labels,defaults,preview,normalize,read,record,remap,text,requested,fingerprint}
+ return {labels,defaults,preview,normalize,read,record,remap,ownerOK,checkBhop,text,requested,fingerprint}
 })();

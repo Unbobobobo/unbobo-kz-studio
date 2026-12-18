@@ -119,8 +119,8 @@ html[data-kz="off"] #bench .topb #bfileName{display:inline-block}
 <div id="bench">
 <div class="topb rowb">
 <div class="word rowb" title="{{UKS_TITLE}}" aria-label="{{UKS_TITLE}}"><svg viewBox="0 0 36 36"><path d="M2 21 12 15 22 21 12 27Z" fill="#56c3a9"/><path d="M14 13 24 7 34 13 24 19Z" fill="#91f5ce"/><path d="M2 23 12 29 12 34 2 28ZM14 29 22 24 22 29 14 34Z" fill="#397970"/><path d="M14 15 24 21 24 26 14 20ZM26 21 34 16 34 21 26 26Z" fill="#68bfa7"/></svg>UKS <small>V{{UKS_VERSION}}</small></div>
-<i class="vr"></i><button class="ghost" id="bnew" data-ic="new">新建</button><button class="ghost" id="bopen" data-ic="open" title="打开 UKS、MAP、JMF、RMF、WAD 或地图 ZIP，BSP 和 RES 可只读检查">打开</button><button class="ghost" id="bsave" data-ic="save">保存工程</button><input id="bfiles" type="file" accept=".map,.jmf,.rmf,.wad,.json,.zip,.bsp,.res,.mdl,.spr,.wav,.mp3,.tga,.bmp,.bik,.txt" multiple>
-<i class="vr"></i><span id="bfileName"></span><span id="bmodeLabel" title="在设置中开启 KZ 地图创作增强" hidden>CS 1.6 · 普通</span><span class="spc"></span><input type="file" id="bfgdfile" accept=".fgd" multiple><button id="bfgd" class="ghost" title="载入实体定义文件，可多选">载入 FGD</button><button class="ghost" id="bclassic" data-kz-only data-ic="route">KZ 路线</button><button id="brefOpen" data-kz-only class="ghost" title="人物尺寸、板距、跳高、滑坡、切固体、空中加速与转弯">KZ 速查</button><button class="ghost" id="bmaker" data-ic="magic">纹理工坊</button>
+<i class="vr"></i><button class="ghost" id="bnew" data-ic="new">新建</button><button class="ghost" id="bopen" data-ic="open" title="打开 UKS、MAP、JMF、RMF、WAD 或地图 ZIP，BSP 和 RES 可只读检查">打开</button><button class="ghost" id="bsave" data-ic="save" title="保存工程 Ctrl+S">保存</button><button id="bsaveAs">工程另存为…</button><input id="bfiles" type="file" accept=".map,.jmf,.rmf,.wad,.json,.zip,.bsp,.res,.mdl,.spr,.wav,.mp3,.tga,.bmp,.bik,.txt" multiple>
+<i class="vr"></i><span id="bfileName"></span><span id="bmodeLabel" title="在设置中开启 KZ 地图创作增强" hidden>CS 1.6 · 普通</span><span class="spc"></span><input type="file" id="bfgdfile" accept=".fgd" multiple><button id="bfgd" class="ghost" title="载入实体定义文件，可多选">载入 FGD</button><button class="ghost" title="独立路线草稿，转入编辑器后与原稿分开保存" id="bclassic" data-kz-only data-ic="route">KZ 路线</button><button id="brefOpen" data-kz-only class="ghost" title="人物尺寸、板距、跳高、滑坡、切固体、空中加速与转弯">KZ 速查</button><button class="ghost" id="bmaker" data-ic="magic">纹理工坊</button>
 <i class="vr"></i><button class="ghost" id="bcheck">地图检查</button><button id="bzip" data-ic="down">导出 MAP</button><button class="primary" id="bcompile" data-ic="play">生成 BSP</button>
 <button class="ghost" id="bsettings" aria-haspopup="dialog" title="设置 · KZ 地图创作增强、界面皮肤、建模快捷键、3D 飞行、AI 与 API、作者介绍"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>设置</button>
 </div>
@@ -130,7 +130,7 @@ html[data-kz="off"] #bench .topb #bfileName{display:inline-block}
 <i class="vr"></i><label>网格<select id="bsnap"><option>1</option><option>2</option><option>4</option><option>8</option><option selected>16</option><option>32</option><option>64</option><option>128</option></select></label>
 <label title="俯视图为 Z，正视图为 Y，侧视图为 X">起面<input type="number" id="blevel" value="0"></label><label id="bthickLabel">厚度<input id="bthick" type="number" min="1" value="32"></label>
 <select id="bpoint" hidden><option>light</option><option>info_player_start</option><option>info_teleport_destination</option><option>info_target</option><option>ambient_generic</option><option>env_glow</option></select>
-<span class="spc"></span><button id="bisolate" class="ghost" title="只看选区 / 恢复全部　I">隔离</button><button id="bfit" class="ghost" data-ic="fit" title="适配全部视图 · A">全图</button><button id="broom" class="ghost" data-ic="room" title="包围当前场景，缺少时添加出生点和灯光">加外壳</button><button id="bhelp" class="ghost" data-ic="help" title="操作帮助"></button>
+<span class="spc"></span><button id="bisolate" class="ghost" title="只看选区 / 恢复全部　I">隔离</button><button id="bfit" class="ghost" data-ic="fit" title="适配全部视图 · A">全图</button><button id="broom" class="ghost" data-ic="room" title="包围当前场景，缺少时添加出生点和灯光">加外壳</button><button id="bhelp" aria-label="操作帮助" class="ghost" data-ic="help" title="操作帮助"></button>
 </div>
 <div class="commandBar rowb" aria-label="编辑工具">
 <button class="ghost" id="bgeometry" title="切割预览、批量挖孔、顶点焊接、旋转、镜像、倾斜与凸包合并">几何工具 <span>⌄</span></button>
@@ -139,7 +139,7 @@ html[data-kz="off"] #bench .topb #bfileName{display:inline-block}
 <button class="ghost" id="bgroups" title="分组、可见组与颜色　G">分组管理</button>
 <button class="ghost" id="bbasicEntity" aria-haspopup="dialog" aria-keyshortcuts="Control+Shift+T">基础实体</button>
 <button class="ghost" id="bentities">实体管理</button>
-<button class="ghost" id="bpaths">路径</button>
+<button class="ghost" id="bpaths">机关路径</button>
 <button class="ghost" id="bcameras">相机与底图</button>
 <button class="ghost" id="bassets">场景资源</button>
 <i class="vr"></i>
@@ -165,7 +165,7 @@ html[data-kz="off"] #bench .topb #bfileName{display:inline-block}
 </div>
 <div class="rowb even" style="padding:8px 12px;border-bottom:1px solid var(--border)"><button id="bhollow">挖空</button><button id="bcsg" title="批量挖孔，最后选中的凸固体默认用作切刀">CSG 相减</button><button id="bsky">天空墙</button></div><div class="cardb matb">
 <div class="hd" style="margin:0"><button id="btxExpand" class="ghost" title="展开材质库，暂时收起对象属性" aria-pressed="false">材质库 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg></button><small id="btexnum"></small><button class="smallb" id="btxQuick" title="从图片制作纹理，可多选或拖入">图片制纹理</button><button class="smallb" id="bwad">导入 WAD</button></div>
-<input type="file" id="bwfile" accept=".wad" multiple><input id="bsearch" type="search" placeholder="搜索纹理名称">
+<input type="file" id="bwfile" accept=".wad" multiple><input id="bsearch" type="search" placeholder="搜索当前分类中的纹理"><div class="texture16 rowb"><select id="bsource16" aria-label="按来源筛选纹理"></select><button id="bprev16" aria-label="上一页">‹</button><span id="bpage16"></span><button id="bnext16" aria-label="下一页">›</button></div>
 <div class="rowb"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mint)" id="bmaterial"></span><span class="spc"></span><button id="buv" class="smallb">面 UV</button><button id="bextract" class="smallb" title="导出选中的纹理" data-ic="down">WAD</button></div>
 <div class="rowb even"><button id="bface">贴到当前面</button><button id="ball">贴到所选物体</button></div>
 <button class="banner" id="bmissing" hidden></button><div id="btiles"></div>

@@ -103,6 +103,15 @@ app.whenReady().then(async()=>{
  assert(await run("$('bmodal').open&&$('bfields').textContent.includes('完全重合')&&UKS.project()===original"));
  assert(await run("[...$('bfields').querySelectorAll('.auditline')].find(r=>r.textContent.includes('完全重合')).querySelector('button').click();UKS.selected().length===1&&UKS.selected()[0].id===1&&UKS.project()===original"));
  console.log('PASS duplicate geometry report, locate and unchanged document');
+ await run(`const redundant165=makeBox(),side165=redundant165[0].solids[0];
+ side165.push(side165[1],Build.block([-20,-20,-20],[160,160,160],'KB_TILE')[2]);
+ loadFixture(redundant165);switchToTool('select');$('bcheck').click();true`);
+ assert(await run("!!document.querySelector('[data-repair165]')&&UKS.project()===original"));
+ await run("document.querySelector('[data-repair165]').click();true");await wait(80);
+ assert(await run("!document.querySelector('[data-repair165]')&&UKS.items[0].g.fs.length===6&&UKS.items[0].g.size.join()==='128,128,128'"));
+ assert(await run("$('bmodal').close();$('bundo').click();UKS.project()===original"));
+ assert(await run("$('bredo').click();UKS.items[0].g.fs.length===6"));
+ console.log('PASS explicit redundant-plane repair, recheck, exact undo and redo');
  assert.deepEqual(failures,[]);
  console.log('PASS vertex+edge+weld previews, warning, undo/redo');app.exit(0)
  }catch(e){console.error(e);console.error(await run("JSON.stringify({status:document.getElementById('bmsg')?.textContent,modal:document.getElementById('bmodal')?.open})"));await snap('fail');app.exit(1)}

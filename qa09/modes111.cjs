@@ -20,8 +20,11 @@ app.whenReady().then(async()=>{
   assert.equal(await run("document.documentElement.dataset.kz"),on?'on':'off');
   if(!on)await shot('ordinary-settings');
   await run("$('settingsClose').click();true");await wait(60);
+  await run("$('bsceneMenu16').click();true");
   assert(await run("['bclassic','brefOpen','bjump'].every(k=>($(k).offsetWidth>0)==="+on+"&&$(k).disabled!=="+on+")"));
+  await run("$('bmakeMenu16').click();true");
   assert(await run("['bmodel','bmaker','brockify','bvision','blandscape','bcompile','bprompt'].every(k=>$(k).offsetWidth>0)"));
+  await run("$('bmakeMenu16').click();true");
  };
  try{
   await boot();await shot('welcome');

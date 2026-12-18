@@ -1,16 +1,20 @@
-// Preview-only library. Resource bytes stay in this browser session.
-// The editable map contains only normal GoldSrc entity properties and relative paths.
+// Local preview library. Only an explicitly applied, normalized sky goes into the project.
 const AssetView=(()=>{
  const files=new Map(),decoded=new Map(),ambiguous=new Set(),aliases=new Map(),mapped=new Map(),errors=new Map();
- const MAX_BYTES=256*1024*1024,MAX_RGBA=160*1024*1024,skySides=['rt','lf','bk','ft','up','dn'];
+ const MAX_BYTES=256*1024*1024,MAX_RGBA=160*1024*1024,skySides=Sky16.sides;
+ // The active preview library belongs to one project. Keep a bounded undo cache
+ // of manually loaded files, never a stale copy of the linked folder.
+ const shelf165=new Map();
+ let owner165=projectKey14;
+ const sound165=p=>/\.(wav|mp3)$/i.test(p);
  const canvases=new WeakMap(),masked=new WeakMap(),decalCanvases=new WeakMap();
  let sky=null,tick=0,motions=[],textures=new Set(),active=true,moving=true,seenCount=0,decals=0,drawn=0,cost=0;
  const clamp=(n,min,max,def)=>Number.isFinite(+n)?Math.min(max,Math.max(min,+n)):def;
  function canon(path){
   let p=Assets.normalPath(path);if(!p)return '';
-  const m=p.match(/(?:^|\/)((?:models|sprites|gfx\/env)\/.+)$/);
+  const m=p.match(/(?:^|\/)((?:models|sprites|sound|gfx\/env)\/.+)$/);
   if(m)return m[1];
-  return (p.endsWith('.mdl')?'models/':p.endsWith('.spr')?'sprites/':p.endsWith('.tga')?'gfx/env/':'')+p
+  return (p.endsWith('.mdl')?'models/':p.endsWith('.spr')?'sprites/':p.endsWith('.tga')?'gfx/env/':sound165(p)?'sound/':'')+p
  }
  function rebuildIndex(){
   aliases.clear();ambiguous.clear();
@@ -26,7 +30,7 @@ const AssetView=(()=>{
   return !ambiguous.has(base)?aliases.get(base):null
  }
  function lookup(path){
-  const key=match(path);if(!key)return;
+  const key=match(path);if(!key||sound165(key))return;
   if(decoded.has(key))return decoded.get(key);
   if(errors.has(key))return;
   try{
@@ -36,15 +40,42 @@ const AssetView=(()=>{
   }catch(e){errors.set(key,e.message)}
  }
  function clear(){
-  files.clear();mapped.clear();decoded.clear();errors.clear();aliases.clear();ambiguous.clear();cost=0
+  linkedBytes16.clear();files.clear();mapped.clear();decoded.clear();errors.clear();aliases.clear();ambiguous.clear();cost=0
+ }
+ function project165(){
+  if(owner165===projectKey14)return;
+  const restore=shelf165.get(projectKey14);shelf165.delete(projectKey14);
+  const keep=[];
+  for(const [key,data] of files)if(linkedBytes16.get(key)!==data)keep.push([key,data,mapped.get(key)]);
+  if(keep.length)shelf165.set(owner165,keep);
+  while(shelf165.size>8)shelf165.delete(shelf165.keys().next().value);
+  let total=0;
+  for(const [key,rows] of [...shelf165].reverse()){
+   total+=rows.reduce((n,r)=>n+r[1].byteLength,0);
+   if(total>MAX_BYTES)shelf165.delete(key)
+  }
+  owner165=projectKey14;clear();
+  if(restore)for(const [key,data,name] of restore){files.set(key,data);mapped.set(key,name)}
+  rebuildIndex()
+ }
+ // Previews may fall back to a unique basename. Files sent to another machine
+ // must have an exact project-relative path and must not come from a stale scan.
+ function local165(path){
+  if(owner165!==projectKey14||!Publish.valid(path))return;
+  const key=path.toLowerCase(),data=files.get(key);
+  if(!data||linkedBytes16.get(key)===data)return;
+  const raw=Assets.normalPath(mapped.get(key));
+  if(raw===key||raw==='cstrike/'+key||raw&&!raw.includes('/')&&canon(raw)===key)return data
  }
  async function load(list){
+  const origin=projectKey14;
   let consumed=0,replaced=0,added=0,skipped=0,limit=false,problems=[];
   let length=[...files.values()].reduce((n,d)=>n+d.byteLength,0);
   function insert(name,bytes,inspect){
    let key=canon(name);
-   if(!key||!/\.(mdl|spr|tga)$/.test(key)){skipped++;return}
+   if(!key||!/\.(mdl|spr|tga|wav|mp3)$/.test(key)){skipped++;return}
    if(bytes.length>64*1024*1024){problems.push(name+' 超过单项 64 MB，已跳过。');return}
+   if(sound165(key))Publish.checkHeader(key,bytes);
    const prior=files.get(key);const next=length+(bytes.length-(prior?.length||0));
    if(next>MAX_BYTES||(!prior&&files.size>=8192)){limit=true;return}
    const old=decoded.get(key);if(old)cost-=old.cost;
@@ -55,16 +86,17 @@ const AssetView=(()=>{
   }
   for(const file of list){
    const name=file.webkitRelativePath||file.name;
-   if(!/\.(mdl|spr|tga|pak)$/i.test(name)){skipped++;continue}
+   if(!/\.(mdl|spr|tga|pak|wav|mp3)$/i.test(name)){skipped++;continue}
    try{
     const size=file.size??file.bytes?.length;
     if(!size||size>MAX_BYTES||consumed+size>MAX_BYTES)bad('本次选择的文件总量超出 256 MB 或文件为空。');
-    consumed+=size;const data=file.bytes||new Uint8Array(await file.arrayBuffer());
+    consumed+=size;const data=file.bytes instanceof Uint8Array?file.bytes:new Uint8Array(await file.arrayBuffer());
+    if(origin!==projectKey14)bad('工程已更换，已停止载入资源。');
     if(/\.pak$/i.test(name)){
      const pack=Assets.readPAK(data);skipped+=pack.total-pack.entries.length;
      for(const row of pack.entries)insert(row.name,row.bytes,false)
     }else insert(name,data,true)
-   }catch(e){if(problems.length<8)problems.push(name+'　'+e.message)}
+   }catch(e){if(origin!==projectKey14)throw e;if(problems.length<8)problems.push(name+'　'+e.message)}
   }
   if(limit)problems.push('会话容量上限为 256 MB / 8192 个资源，超出部分已跳过。');
   rebuildIndex();world3();
@@ -177,16 +209,32 @@ const AssetView=(()=>{
   }
   return 1
  }
+ function skyCatalog(){
+  const list=new Map();
+  for(const path of files.keys()){
+   const m=/^gfx\/env\/([\w-]{1,31})(rt|lf|bk|ft|up|dn)\.tga$/i.exec(path);if(!m)continue;
+   const key=m[1].toLowerCase(),name=(mapped.get(path)||path).replace(/\\/g,'/').split('/').pop().slice(0,-6);
+   if(!list.has(key))list.set(key,name)
+  }
+  return [...list.values()].sort((a,b)=>a.localeCompare(b)).map(name=>{
+   const paths=skySides.map(k=>'gfx/env/'+name+k+'.tga'),missing=skySides.filter((_,i)=>!match(paths[i]));
+   return {name,missing,read(){
+    if(missing.length)bad('天空 '+name+' 缺少 '+missing.join('、')+'。');
+    const faces=paths.map(p=>{const f=lookup(p);if(!f)bad(p+'　'+(errors.get(match(p))||'请重新载入资源。'));return f});
+    return Sky16.validate(faces)
+   }}
+  })
+ }
  function addSky(){
   const name=String(doc[0].kv.skyname||'').trim();if(!name)return;
-  const panels=skySides.map(s=>lookup('gfx/env/'+name+s+'.tga'));
+  const panels=Sky16.panels(sceneMeta.sky16,name)||skySides.map(s=>lookup('gfx/env/'+name+s+'.tga'));
   if(!panels.every(a=>a?.kind==='tga'))return;
   sky=new T.Group();model.add(sky);sky.name='UKS_sky';
   const uv=[0,0,1,0,1,1,0,0,1,1,0,1];
   for(let j=0;j<6;j++){
    const vertices=[];
    for(let k=0;k<12;k+=2){const s=uv[k]*2-1,t=uv[k+1]*2-1;
-    const p=[[1,-s,t],[-1,s,t],[s,1,t],[-s,-1,t],[-t,-s,1],[t,-s,-1]][j];
+    const p=Sky16.vector(j,s,t);
     vertices.push(...p.map(n=>n*16000))
    }
    const g=geom3(vertices);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
@@ -258,12 +306,31 @@ const AssetView=(()=>{
   }
  }
  function info(){return {count:files.size,decoded:decoded.size,cost,drawn,seenCount,decals,sky:!!sky,motions:motions.length,errors:[...errors]}}
+ const linkedBytes16=new Map();
+ function linked16(rows,redraw=true){
+  let changed=false;
+  for(const [key,bytes] of linkedBytes16){
+   if(files.get(key)!==bytes)continue;
+   const old=decoded.get(key);if(old)cost-=old.cost;
+   files.delete(key);mapped.delete(key);decoded.delete(key);errors.delete(key);changed=true
+  }
+  linkedBytes16.clear();
+  let length=[...files.values()].reduce((n,d)=>n+d.byteLength,0),skipped=0;
+  for(const {path,bytes} of rows){
+   const key=canon(path);
+   if(!key||files.has(key))continue;
+   if(files.size>=8192||length+bytes.byteLength>MAX_BYTES){skipped++;continue}
+   length+=bytes.byteLength;files.set(key,bytes);mapped.set(key,path);linkedBytes16.set(key,bytes);changed=true
+  }
+  if(changed){rebuildIndex();if(redraw)world3()}
+  return skipped
+ }
  function open(){
   const panel=el('div'),bar=el('div',null,'rowb'),picker=el('input'),add=el('button','载入资源','primary'),remove=el('button','清空预览库'),
    stats=el('div',null,'note'),issues=el('div',null,'banner'),report=el('div',null,'note'),select=el('select'),search=el('input'),meta=el('div',null,'note'),
    card=el('div',null,'rowb'),preview=canvas(144,90),control=el('div'),action=el('div',null,'rowb'),opt=el('div',null,'rowb');
   panel.style.cssText='display:grid;gap:10px;min-width:0';control.style.cssText='flex:1;min-width:0;display:grid;gap:8px';meta.style.overflowWrap='anywhere';
-  picker.type='file';picker.id='bassetFiles';picker.multiple=true;picker.accept='.mdl,.spr,.pak,.tga';add.onclick=()=>picker.click();
+  picker.type='file';picker.id='bassetFiles';picker.multiple=true;picker.accept='.mdl,.spr,.pak,.tga,.wav,.mp3';add.onclick=()=>picker.click();
   const flag=(text,start,fn)=>{const lab=el('label',null,'inline'),input=el('input');input.type='checkbox';input.checked=start;input.onchange=()=>{fn(input.checked);world3();refresh()};lab.append(input,text);opt.append(lab)};
   flag('资源与材质效果',active,v=>active=v);flag('播放滚动和动画',moving,v=>moving=v);
   select.id='bassetSelect';select.style.width='100%';select.setAttribute('aria-label','资源路径');search.type='search';search.placeholder='按名称或相对路径筛选';search.style.width='100%';
@@ -272,7 +339,7 @@ const AssetView=(()=>{
   issues.style.cssText='max-height:88px;overflow:auto';issues.id='bassetIssues';
   function label(path){
    let raw=mapped.get(path)||path;
-   raw=raw.replace(/\\/g,'/');const hit=raw.match(/(?:^|\/)((?:models|sprites|gfx\/env)\/.+)$/i);
+   raw=raw.replace(/\\/g,'/');const hit=raw.match(/(?:^|\/)((?:models|sprites|sound|gfx\/env)\/.+)$/i);
    return hit?hit[1]:path.slice(0,path.length-raw.length)+raw
   }
   function statusText(){
@@ -291,6 +358,7 @@ const AssetView=(()=>{
   }
   function inspectFile(){
    const path=select.value,entry=path&&lookup(path),ctx=preview.getContext('2d');ctx.clearRect(0,0,144,90);action.replaceChildren();statusText();
+   if(sound165(path)){meta.textContent='声音 · '+(files.get(path).length/1024).toFixed(1)+' KiB · 可随工程打包，不在编辑器内播放。';return}
    if(!entry){meta.textContent=path?'无法预览，见下方提示。':'选择本地文件，可一次载入多个。';return}
    const kind=entry.kind;
    const img=kind==='tga'?entry:kind==='spr'?entry.frames[0]:entry.textures[0]||lookup(path.replace(/\.mdl$/,'t.mdl'))?.textures?.[0];
@@ -304,7 +372,7 @@ const AssetView=(()=>{
     if(!m)return;
     const missing=skySides.filter(s=>!lookup('gfx/env/'+m[1]+s+'.tga'));
     if(missing.length){meta.textContent+='　还缺 '+missing.join('、');return}
-    addAction('设为天空 '+m[1],()=>edit(()=>{doc[0].kv.skyname=m[1]},'已更新 skyname。发布时请附上六张天空图。'));return
+    addAction('预览并设置天空',()=>SkyUI16.open({libraryName:m[1]}));return
    }
    if(kind!=='spr'&&kind!=='mdl')return;
    const a=selected(),isSprite=kind==='spr',src=label(path);
@@ -329,9 +397,10 @@ const AssetView=(()=>{
   remove.onclick=()=>{clear();world3();report.textContent='预览库已清空，地图中的资源引用仍保留。';refresh()};
   picker.onchange=async()=>{
    if(!picker.files.length)return;add.disabled=remove.disabled=true;report.textContent='正在检查本地资源…';
-   try{report.textContent=await load([...picker.files]);picker.value='';search.value='';refresh()}catch(e){issues.textContent=e.message}finally{add.disabled=false;remove.disabled=!files.size}
+   try{report.textContent=await load([...picker.files]);picker.value='';search.value='';refresh();await Resource16.scan()}catch(e){issues.textContent=e.message}finally{add.disabled=false;remove.disabled=!files.size}
   };
-  popup('场景资源与预览','载入 MDL、SPR、天空 TGA 六面图或 PAK。贴花通过“导入 WAD”载入。模型按默认骨架显示，精灵朝向相机。外部文件仅在本次会话预览，发布时请另附原资源。',[['完成']],[panel]);refresh()
+  panel.prepend(Resource16.block(refresh));
+  popup('场景资源与预览','可载入 MDL、SPR、TGA、PAK、WAV 或 MP3。资源随当前工程切换，声音仅核对文件。换电脑时请从“文件”导出可携工程 ZIP，嵌套路径建议关联 cstrike 目录。',[['完成']],[panel]);refresh()
  }
- return {open,load,clear,reset,populate,surface,align,key,info}
+ return {open,load,clear,reset,populate,surface,align,key,info,skyCatalog,linked16,local165,project165}
 })();

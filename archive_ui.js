@@ -120,24 +120,34 @@ const ArchiveView=(()=>{
          }catch(e){if(current())err(e)}
          return
        }
-       const aligned=wads.filter(w=>!w.p.includes('/')||w.p.slice(0,w.p.lastIndexOf('/'))===f.p.slice(0,f.p.lastIndexOf('/')));
+       const portable=await Resource16.packageInfo(z,f,signal);
+       if(!current())return;
+       const resources=portable?.assets||assets;
+       const availableWads=portable?[]:wads;
+       const aligned=availableWads.filter(w=>!w.p.includes('/')||w.p.slice(0,w.p.lastIndexOf('/'))===f.p.slice(0,f.p.lastIndexOf('/')));
        const options=[['none','不载入配套 WAD']];
-       if(aligned.length&&aligned.length<wads.length)options.push(['near','同目录及根目录　·　'+aligned.length+' 个 WAD']);
-       if(wads.length)options.push(['all','全部 WAD　·　'+wads.length+' 个']);
-       const wad=options10(options,aligned.length&&aligned.length<wads.length?'near':wads.length?'all':'none');
+       if(aligned.length&&aligned.length<availableWads.length)options.push(['near','同目录及根目录　·　'+aligned.length+' 个 WAD']);
+       if(availableWads.length)options.push(['all','全部 WAD　·　'+availableWads.length+' 个']);
+       const wad=options10(options,aligned.length&&aligned.length<availableWads.length?'near':availableWads.length?'all':'none');
        wad.id='barchiveWads';
-       const [previewLabel,preview]=check10('一并载入场景预览资源（'+assets.length+' 个 MDL、SPR、TGA 或 PAK）');
-       const note=el('small','WAD 按包内顺序载入，同名贴图由后一个覆盖。只会导入选择的源文件和资源，其他文件不运行、不解压到磁盘。');
+       const [previewLabel,preview]=check10(portable?'恢复随包资源（仅当前工程引用的模型、精灵、声音与天空）':'一并载入场景预览资源（'+resources.length+' 个 MDL、SPR、TGA 或 PAK）',!!portable);
+       const note=el('small',portable?'可携工程 ZIP。导入后可重新导出整包。单独保存 .uks.json 不含外部文件。':'WAD 按包内顺序载入，同名贴图由后一个覆盖。只会导入选择的源文件和资源，其他文件不运行、不解压到磁盘。');
        preview.id='barchiveAssets';const fields=wrap10();
-       if(wads.length)fields.append(lab10('配套纹理',wad));
-       if(assets.length)fields.append(previewLabel);
+       if(availableWads.length)fields.append(lab10('配套纹理',wad));
+       if(resources.length||portable)fields.append(previewLabel);
+       if(portable){
+        const details=el('details'),text=el('div',portable.text);
+        details.id='barchivePortable165';text.style.cssText='max-height:24vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px';
+        details.append(el('summary','查看导出时的资源清单'),text);fields.append(details)
+       }
        fields.append(note);content.replaceChildren(fields);apply.hidden=false;
-       const selectedWads=()=>wad.value==='all'?wads:wad.value==='near'?aligned:[];
+       const selectedWads=()=>wad.value==='all'?availableWads:wad.value==='near'?aligned:[];
        const refresh=()=>{
-         const list=[f,...selectedWads(),...(preview.checked?assets:[])],size=list.reduce((n,v)=>n+v.size,0);
-         apply.disabled=size>R.SELECT_LIMIT||list.some(f=>f.size>R.ENTRY_LIMIT)||selectedWads().length>64||(preview.checked&&assets.length>1024);
-         state.textContent=apply.disabled?'选择内容超限。单项最多 128 MiB，合计 192 MiB，最多 64 个 WAD 和 1024 个预览资源。':
-           '预计读取 '+mb(size)+'。确认后将切换工程，Ctrl+Z 可恢复原地图。'+(preview.checked?'预览资源在本次会话共享。':'')
+         const list=[f,...selectedWads(),...(preview.checked?resources:[])],size=list.reduce((n,v)=>n+v.size,portable?.bytes||0);
+         apply.disabled=size>R.SELECT_LIMIT||list.some(f=>f.size>R.ENTRY_LIMIT)||selectedWads().length>64||
+           preview.checked&&(resources.length>Resource16.maxFiles||!!portable&&resources.some(a=>a.size>Resource16.assetLimit));
+         state.textContent=apply.disabled?(portable?'选择内容超限。'+portable.sizes:'选择内容超限。单项最多 128 MiB，合计 192 MiB，最多 64 个 WAD 和 1024 个预览资源。'):
+           '预计读取 '+mb(size)+'。确认后将切换工程，Ctrl+Z 可恢复原地图。'+(preview.checked?'外部资源仅用于这份工程。':'')
        };
        wad.onchange=preview.onchange=refresh;refresh();
        apply.onclick=async()=>{
@@ -146,14 +156,18 @@ const ArchiveView=(()=>{
          apply.disabled=choice.disabled=wad.disabled=preview.disabled=true;b('error').textContent='';
          state.textContent='正在内存中解压并校验…';
          try{
-           const a=await R.bundle(z,f,selectedWads(),preview.checked?assets:[],signal);
+           const a=await R.bundle(z,f,selectedWads(),preview.checked&&!portable?resources:[],signal);
+           if(!current())return;
+           if(portable&&preview.checked)Object.assign(a,await Resource16.restore(z,a.files[0].bytes,portable,signal));
            if(!current())return;
            if(rev!==revision)bad('解压期间工程已变更，请重新确认导入。');
            importContent(a.files,true);
-           const miss=missing(),summary='已打开 '+f.p+'，载入 '+(a.files.length-1)+' 个 WAD。'+(miss.length?'还缺 '+miss.length+' 张贴图，请导入原 WAD。':'');
-           dialog.close();msg(summary,!!miss.length);
+           const miss=missing(),alerts=!!miss.length||!!a.issues?.length;
+           const summary='已打开 '+f.p+'。'+(portable?(preview.checked?'已核对随包资源。':'仅载入工程。'):'载入 '+(a.files.length-1)+' 个 WAD。')+
+            (miss.length?'还缺 '+miss.length+' 张贴图，请导入原 WAD。':'')+(a.issues?.length?'尚有 '+a.issues.length+' 项资源需复核。':'');
+           dialog.close();msg(summary,alerts);
            if(a.preview.length){
-             try{const info=await AssetView.load(a.preview);msg(summary+'　预览资源 '+info,!!miss.length)}
+             try{const info=await AssetView.load(a.preview);msg(summary+'　场景资源 '+info,alerts)}
              catch(e){msg(summary+'　资源预览失败。'+e.message,true)}
            }
          }catch(e){if(current()){err(e);apply.disabled=choice.disabled=wad.disabled=preview.disabled=false}}

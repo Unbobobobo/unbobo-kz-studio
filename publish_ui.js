@@ -40,7 +40,7 @@ const PublishView=(()=>{
    (kz?'<div class="row"><label style="flex:1">Discord 用户名<input id="publishDiscord" autocomplete="off" maxlength="38" placeholder="填写自己的账号，将写入 author.txt" autofocus></label>'+
    '<label class="inline"><input type="checkbox" id="publishResubmit">重新投稿</label></div>'+
    '<label id="publishChangeBox" hidden>本次改动 · changes.txt<textarea id="publishChanges" maxlength="8000" placeholder="每行写一条改动"></textarea></label>':'')+
-   '<div class="pg pb"><div class="row"><strong>附加资源</strong><div class="flex"><button id="publishAdd">选文件</button><button id="publishDir">选资源目录</button><button id="publishClear" hidden>清空</button></div></div>'+
+   '<div class="pg pb"><div class="row"><strong>附加资源</strong><div class="flex"><button id="publishLinked">匹配本机资源</button><button id="publishAdd">选文件</button><button id="publishDir">选资源目录</button><button id="publishClear" hidden>清空</button></div></div>'+
    '<input hidden type="file" multiple id="publishFiles" accept=".mdl,.spr,.wav,.mp3,.tga,.wad"><input hidden type="file" multiple webkitdirectory id="publishFolder">'+
    '<small>目录应包含 models、sprites、sound、gfx/env 或根目录 WAD，也可直接选 models 等目录。散文件按唯一引用名匹配。未引用的配套文件需手动勾选。</small>'+
    '<small id="publishStatus" hidden></small><div class="pl" id="publishRows" hidden></div>'+
@@ -119,6 +119,16 @@ const PublishView=(()=>{
    }catch(e){errors.textContent=e.message}
    finally{controls.forEach(c=>c.disabled=false);save.textContent='保存 ZIP'}
   };
+  p('Linked').hidden=!window.uksDesktop?.assetBatch;
+  p('Linked').onclick=async()=>{
+   p('Linked').disabled=true;
+   try{
+    const more=await Resource16.files(meta);
+    if(root.open){add({files:more});if(!more.length)p('Status').textContent='没有新增匹配项。请展开未打包的引用，或手动选择资源。'}
+   }catch(e){errors.textContent=e.message}finally{p('Linked').disabled=false}
+  };
+  const sky=SkyUI16.files(info.sky);
+  if(sky.length===6){add({files:sky});p('Status').textContent='已加入工程保存的六张天空图。可取消勾选或清空重选。'}
   refresh();root.showModal()
  }
  return {open}

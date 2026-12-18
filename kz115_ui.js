@@ -3,9 +3,11 @@
 // the viewport to KZPick115, then validate the live document again on commit.
 const BasicEntity115=(()=>{
  'use strict';
- const names={bhop:'Bhop 跳台',start:'起点',finish:'终点',return:'回传区',landing:'落点',light:'点光源'};
- const classes={bhop:'func_door',start:'func_button',finish:'func_button',return:'trigger_teleport',landing:'info_teleport_destination',light:'light'};
+ const names={bhop:'Bhop 跳台',start:'起点',finish:'终点',return:'回传区',landing:'落点',light:'点光源',spawn:'出生点',heal:'回血区'};
+ const classes={bhop:'func_door',start:'func_button',finish:'func_button',return:'trigger_teleport',landing:'info_teleport_destination',light:'light',spawn:'info_player_start',heal:'trigger_hurt'};
  const art={
+  spawn:'M12 3v4m0 10v4M3 12h4m10 0h4 M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M10 12h4m-2-2v4',
+  heal:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
   bhop:'M3 6h18v4H3z M4 19h3m3 0h4m3 0h3 M12 11v5m-3-3 3 3 3-3',
   start:'M5 21V3m0 1h13l-3 4 3 4H5',
   finish:'M5 21V3m0 1h14v10H5 M12 4v10 M5 9h14 M8.5 4v5 M15.5 9v5',
@@ -20,14 +22,14 @@ const BasicEntity115=(()=>{
    bad('请先确认当前建造，或按 Esc 取消预览后再设置实体。');
   const list=selected(),one=list.length===1?list[0]:null,kv=one?.e.kv,original=doc,rev=revision,ids=selIds.join(),kz=kzMode();
   const valid=()=>doc===original&&rev===revision&&ids===selIds.join()&&kzMode()===kz;
-  const types=Object.keys(names).slice(kz?0:3);
+  const types=kz?Object.keys(names):['return','landing','light'];
   const timers={start:[],finish:[]},destinations=[];
   for(const e of doc){
    const t=KZ115.timer(e);if(t)timers[t].push(e);
    if(e.kv.classname===classes.landing&&e.kv.targetname&&!e.solids.length)destinations.push(e)
   }
   const prior=one?.point?(one.cls==='light'?'light':one.cls===classes.landing?'landing':''):'';
-  const initial=prior||(list.length&&list.every(it=>it.cls==='trigger_teleport')?'return':'')||
+  const initial=prior||(kz&&list.length&&list.every(i=>i.cls===classes.heal&&KZ16.healing(i.e.kv))?'heal':'')||(list.length&&list.every(it=>it.cls==='trigger_teleport')?'return':'')||
    (kz&&KZ115.timer(kv))||(kz&&list.length?'bhop':!kz&&list.length?'return':'light');
   let kind=initial,applied=false;
   const root=el('div',null,'kz115'),tabs=el('div',null,'keTabs'),toolbar=el('div',null,'keHeading');
@@ -60,6 +62,64 @@ const BasicEntity115=(()=>{
   field('Speed','移动速度 · u/s',common('speed',100),bhop);
   field('Wait','复位等待 · 秒',common('wait',1),bhop);
   field('Lip','保留厚度 lip · u',common('lip',4),bhop);
+  const spawn=blocks.spawn=box('keSpawn',controls),heal=blocks.heal=box('keCols',controls);
+  const existing=items.filter(i=>i.point&&i.cls===classes.spawn).length;
+  const targetCount=field('Total','CT 目标总数',16,spawn);
+  targetCount.min=1;targetCount.max=32;targetCount.step=1;
+  const spacing=field('Step','中心间距 · u',48,spawn);spacing.min=32;spacing.max=256;
+  const spawnYaw=field('SpawnYaw','朝向 · °',0,spawn);
+  const healMode=options10([['top','保留地板，在顶面新建'],['brush','将所选固体转成回血区']],list.length&&list.every(it=>!it.point&&(it.ei===0||['func_wall','func_detail'].includes(it.cls)))?'top':'brush');
+  healMode.id=id('HealMode');heal.append(lab10('创建方式',healMode));
+  if(list.some(it=>it.cls===classes.heal)){healMode.options[1].textContent='修改所选回血区';healMode.disabled=true}
+  healMode.onchange=()=>render();
+  const strength=field('Strength','回血强度',one?.cls===classes.heal&&+kv.dmg<0?-kv.dmg:100,heal);
+  strength.min=1;strength.max=9999;strength.step=1;
+  let floor=one&&!one.point?one:null,anchorPoint=null;
+  const spawnPick=button('SpawnPick','3D 选面',()=>{
+   if(!valid())bad('地图或选区已变化，请重新打开基础实体。');
+   b('modal').close();
+   try{KZPick115.begin({kind:'spawn',onPick:(p,it)=>{floor=it;anchorPoint=p;show()},onCancel:show})}
+   catch(e){show();throw e}
+  });
+  spawn.append(spawnPick);
+  const preview=box('keSpawnPreview',spawn),map=el('canvas'),desc=el('div',null,'keNote');
+  map.id=id('Grid');map.width=320;map.height=166;map.setAttribute('aria-label','新增出生点俯视预览');
+  preview.append(map,desc);
+  function drawGrid(plan){
+   const c=map.getContext('2d'),w=map.width,h=map.height;
+   c.clearRect(0,0,w,h);preview.hidden=!plan;
+   if(!plan)return;
+   const points=[...plan.places,...plan.skip],x=plan.origin[0],y=plan.origin[1];
+   const scale=Math.min(1.8,(w/2-9)/Math.max(24,...points.map(p=>Math.abs(p[0]-x)+16)),(h/2-9)/Math.max(24,...points.map(p=>Math.abs(p[1]-y)+16)));
+   c.save();c.translate(w/2,h/2);c.scale(scale,-scale);c.translate(-x,-y);
+   c.fillStyle=uksLightCanvas()?'#e6edee':'#263743';c.beginPath();
+   for(const p of plan.top.poly)c.lineTo(...p);
+   c.closePath();c.fill();
+   c.strokeStyle=uksLightCanvas()?'#aa5320':'#f5b775';c.lineWidth=2.7/scale;
+   for(const [px,py] of plan.skip){c.beginPath();for(const k of [-1,1]){c.moveTo(px-9,py-9*k);c.lineTo(px+9,py+9*k)}c.stroke()}
+   c.fillStyle=uksLightCanvas()?'#087261':'#79ddc1';
+   for(const [px,py] of plan.places)c.fillRect(px-14,py-14,28,28);
+   c.restore();
+   desc.textContent='俯视 · 上方为 +Y，右侧为 +X。绿色方块为新增点位，叉号为避开的占用区。地板 #'+(floor.id+1)+'，中心位置 '+plan.origin.map(round).join(' / ')+'，出生高度 Z '+round(plan.top.z+40)+' u。'
+  }
+  function planSpawn(){return KZ16.spawn(doc,items,floor,{target:targetCount.valueAsNumber,step:spacing.valueAsNumber,yaw:spawnYaw.valueAsNumber,anchor:anchorPoint})}
+  const selectedIds=new Set(list.map(i=>i.id));
+  const linked=rows=>(rows||[]).filter(r=>r.members.some(i=>selectedIds.has(i))).length;
+  const pathRows=(sceneMeta.constructions||[]).filter(r=>r.members.some(id=>selectedIds.has(id)));
+  const paths=pathRows.length,terrains=linked(sceneMeta.landscapes);
+  const retained=pathRows.filter(r=>r.binding==='bhop'||r.kind==='platform'&&r.members.every(id=>selectedIds.has(id))).length;
+  const missingPlatforms=pathRows.filter(r=>r.kind==='platform'&&!r.binding).flatMap(r=>r.members.filter(id=>!selectedIds.has(id)));
+  // Expanding a partial selection is explicit. Reopen with a fresh immutable
+  // selection and carry over the three values the author has already typed.
+  const wholePath=button('WholePath','选齐整排（+'+missingPlatforms.length+'）',()=>{
+   if(!valid()||kind!=='bhop')bad('地图或选区已变化，请重新打开基础实体。');
+   if(missingPlatforms.some(id=>!visibleItem(items[id])))bad('路径中有隐藏的平台，请先显示整排再选取。');
+   if(missingPlatforms.some(id=>Locked16.has(id)))bad('路径中有锁定的平台，请先解锁再选取。');
+   const typed=['Speed','Wait','Lip'].map(k=>[k,fields[k].value]);
+   b('modal').close();selIds=[...selIds,...missingPlatforms];fi=-1;inspect();draw();highlight();open();
+   for(const [k,v] of typed)$(id(k)).value=v;
+   $(id('Speed')).dispatchEvent(new Event('input',{bubbles:true}))
+  });
   const timer=blocks.timer=box('keTimer',controls);
   const target=el('code'),locate=button('Locate','定位已有按钮',()=>{
    const e=timers[kind]?.[0];if(!e||!valid())bad('请重新打开基础实体。');
@@ -135,7 +195,9 @@ const BasicEntity115=(()=>{
   }
   function apply(){
    if(applied||!valid())bad('地图或选区已变化，请重新打开基础实体。');
-   const plan=KZ115.plan(doc,list,options()),{entities,remove}=plan;
+   if((kind==='spawn'||kind==='heal')&&!kz)bad('请先开启 KZ 地图创作增强。');
+   const plan=kind==='spawn'?planSpawn():kind==='heal'?KZ16.heal(doc,list,strength.valueAsNumber,healMode.value==='top'):KZ115.plan(doc,list,options()),{entities,remove}=plan;
+   if(plan.why)bad(plan.why);
    edit(()=>{
     // Updating an existing door or point must not renumber unrelated entities.
     // Only world brushes change owners. Converted brushes keep their group tags.
@@ -148,7 +210,7 @@ const BasicEntity115=(()=>{
     }
     if(detach.length)removeItems(detach);
     doc.push(...created);selIds=pickFrom(entities.flatMap(e=>e.solids.length?e.solids:[e]));fi=-1
-   },plan.notice+' 可用 Ctrl+Z 撤销。');
+   },plan.notice+(kind==='bhop'&&retained?' 已保留 '+retained+' 组路径，选中任一跳台即可编辑路径。':'')+' 可用 Ctrl+Z 撤销。');
    applied=true
   }
   function render(){
@@ -157,14 +219,30 @@ const BasicEntity115=(()=>{
     btn.classList.toggle('active',key===kind);btn.setAttribute('aria-pressed',String(key===kind))
    }
    const o=options(),isTimer=!!timers[kind],point=kind==='light'||kind==='landing'||o.create;
-   const visible={bhop:kind==='bhop',timer:isTimer,mode:prior===kind,links:kind==='return',naming:kind==='landing'||o.create,light:kind==='light',position:point};
+   const visible={spawn:kind==='spawn',heal:kind==='heal',bhop:kind==='bhop',timer:isTimer,mode:prior===kind,links:kind==='return',naming:kind==='landing'||o.create,light:kind==='light',position:point};
    for(const [key,node] of Object.entries(blocks))node.hidden=!visible[key];
    yaw.parentElement.hidden=kind==='light';position.classList.toggle('keNoYaw',kind==='light');
    controls.classList.toggle('keInline',!!(visible.links||visible.mode)&&visible.naming);
    code.textContent=classes[kind];note.hidden=false;
    let label,info,why='',n=list.length;
    const action=b('kz115Apply');
-   if(kind==='bhop'){
+   if(kind==='spawn'){
+    headline.textContent='补齐 CT 出生点';
+    caption.textContent='选择一块地板，或点“3D 选面”指定排列中心。保留原有出生点，只在选定顶面增加安全点位。';
+    note.textContent='已有 '+existing+' 个 CT 出生点。按 32 × 32 × 72 u 检查，自动避开障碍、回传区与已有点位。';
+    label='补齐出生点';
+    try{
+     const plan=planSpawn();drawGrid(plan);why=plan.why;
+     info='新增 '+plan.entities.length+' 个，应用后共有 '+targetCount.valueAsNumber+' 个 CT 出生点。';
+     if(!why)label='添加 '+plan.entities.length+' 个出生点'
+    }catch(e){drawGrid(null);why=e.message}
+   }else if(kind==='heal'){
+    headline.textContent='设置接触回血区';
+    caption.textContent=healMode.value==='top'?'原地板保持不变。在水平顶面生成同轮廓、高 24 u 的无碰撞回血区。':healMode.disabled?'保留触发区的几何和其他属性，仅调整回血参数及工具纹理。':'专用触发体会转成无碰撞区域。请勿选承重地板或封闭地图的墙。';
+    note.textContent='填正整数，UKS 自动写入负值 dmg。常规回血不保证突破生命上限，服务器效果与投稿要求请另行核对。';
+    label='设置回血区';info='已选 '+n+' 块  →  '+n+' 个独立回血区';
+    try{KZ16.heal(doc,list,strength.valueAsNumber,healMode.value==='top')}catch(e){why=e.message}
+   }else if(kind==='bhop'){
     headline.textContent='逐块绑定下沉跳台';
     caption.textContent='每块跳台独立触发，统一向下移动。也可以多选已有的独立下沉跳台，一次修改参数。';
     note.textContent='保留厚度越大，下沉距离越短。横移、联动及多固体机关请通过对象属性编辑。';
@@ -197,7 +275,16 @@ const BasicEntity115=(()=>{
     note.textContent='取点时可调整离面距离。点光源只提供照明，灯具造型由你制作。编译后进游戏检查实际亮度。';
     info='_light  ·  '+[...o.color,o.brightness].map(v=>Number.isFinite(v)?v:'—').join('  ');label=o.update?'保存光源':'放置光源'
    }
-   if(!why&&!['light','landing'].includes(kind)&&(!n||n!==geometry.length))why='请先在视口选择'+(isTimer?'一块':'要绑定的')+'固体。';
+   if((['bhop','start','finish','return'].includes(kind)||kind==='heal'&&healMode.value==='brush')&&(paths||terrains)){
+    const keep=kind==='bhop'?retained:0,drop=paths-keep;
+    const groups=[drop?drop+' 组路径':'',terrains?terrains+' 组地形':''].filter(Boolean).join('和');
+    const partial=kind==='bhop'&&missingPlatforms.length>0;
+    const risk=groups?(partial?'只转换部分平台，':'')+'应用后将解除整组参数关联，涉及 '+groups+'。'+(partial?'要保留路径，请先选齐整排。':'可撤销恢复。'):'';
+    const preserved=keep?'保留 '+keep+' 组 Bhop 路径。可选中任一跳台编辑整排，各块实体参数独立保存。':'';
+    note.textContent=risk+preserved+note.textContent;
+    if(partial)note.append(' ',wholePath)
+   }
+   if(!why&&!['light','landing','spawn'].includes(kind)&&(!n||n!==geometry.length))why='请先在视口选择'+(isTimer?'一块':'要绑定的')+'固体。';
    if(!why&&point&&o.origin.some(v=>!Number.isFinite(v)||Math.abs(v)>4095))why='请在 3D 取点，或填写有效的 X、Y、Z 坐标。';
    summary.textContent=why||info;summary.classList.toggle('incomplete',!!why);action.textContent=label;action.disabled=!!why
   }

@@ -4,7 +4,7 @@ const KZPick115=(()=>{
  'use strict';
  let session=null;
  function begin({kind,onPick,onCancel}){
-  if(!['landing','light'].includes(kind)||typeof onPick!=='function'||typeof onCancel!=='function')bad('请先选择回传落点或点光源。');
+  if(!['landing','light','spawn'].includes(kind)||typeof onPick!=='function'||typeof onCancel!=='function')bad('请先选择回传落点或点光源。');
   if(session)directTool.stop();
   session={kind,onPick,onCancel,doc,revision,ids:selIds.join(),index:SpatialIndex.create(items)};
   try{directTool.open('kzpick')}catch(err){session=null;throw err}
@@ -15,22 +15,22 @@ const KZPick115=(()=>{
   offset.setAttribute('aria-label','离面距离（u）');label.append(offset,'u');
   back.id='bkzPickBack';back.title='不采用新坐标，返回基础实体设置 · Esc';
   let sample=null,problem='',pressed=false;
-  const landing=()=>session?.kind==='landing';
+  const spawn=()=>session?.kind==='spawn',landing=()=>spawn()||session?.kind==='landing';
   const valid=()=>session&&doc===session.doc&&revision===session.revision&&selIds.join()===session.ids;
-  function done(point){
+  function done(point,it){
    if(!D.active()||!session)return;
    const saved=session,unchanged=valid();
    if(orbitPointer!=null)endOrbit();
    directTool.stop();
    if(!unchanged){msg('地图或选区已改变，已退出取点。请重新打开基础实体。',true);return}
-   if(point)saved.onPick(point.slice());else saved.onCancel()
+   if(point)saved.onPick(point.slice(),it);else saved.onCancel()
   }
   function display(){
    if(!session)return;
-   const what=landing()?'落点':'灯光';
+   const what=spawn()?'出生区中心':landing()?'落点':'灯光';
    const note=landing()?'点水平顶面':'点可见表面';
-   const coord=sample?sample.point.join('  '):note+' · Alt 用起面';
-   D.controls(label,back);D.status(problem||what+' · '+coord,!!problem)
+   const coord=sample?sample.point.join('  '):spawn()?'点静态地板的水平顶面':note+' · Alt 用起面';
+   if(spawn())D.controls(back);else D.controls(label,back);D.status(problem||what+' · '+coord,!!problem)
   }
   function clear(){sample=null;pressed=false;problem=''}
   function leave(){
@@ -50,12 +50,14 @@ const KZPick115=(()=>{
   function locate(e){
    const amount=offset.valueAsNumber;
    if(!(amount>=1&&amount<=4095))bad('离面距离须为 1–4095 u。');
-   const hit=!e.altKey&&D.hit(e);
+   const hit=(spawn()||!e.altKey)&&D.hit(e);
    let f,p;
    if(hit){
+    if(spawn()&&hit.it.ei!==0&&!['func_wall','func_detail'].includes(hit.it.cls))bad('请选择静态地板的水平顶面。');
     if(landing()&&(!JumpLab.solid(hit.it)||hit.face.n[2]<.99999))bad('请选择实心块的水平顶面。');
     f=Surface112.frame(hit.face);p=hit.point
    }else{
+    if(spawn())bad('请单击静态地板的水平顶面。');
     if(!e.altKey&&items.some(it=>!it.point))bad('未指到可见表面，按住 Alt 可用水平起面。');
     const z=b('level').valueAsNumber;
     if(!Number.isFinite(z)||Math.abs(z)>4095)bad('请将起面设在 ±4095 u 以内。');
@@ -66,10 +68,10 @@ const KZPick115=(()=>{
    if(f.edges.some(edge=>vec.dot(edge.inside,vec.sub(base,edge.p))<-.001)){
     uv=Surface112.uv(f,p);base=Surface112.point(f,uv)
    }
-   const point=Surface112.point(f,uv,amount).map(round);
+   const point=Surface112.point(f,uv,spawn()?0:amount).map(round);
    if(!point.every(n=>Number.isFinite(n)&&Math.abs(n)<=4095))bad('坐标越界，请减小离面距离或重新选点。');
-   if(blocked(point))bad('取点位于实心块内，请调整离面距离或换个位置。');
-   return {point,base}
+   if(!spawn()&&blocked(point))bad('取点位于实心块内，请调整离面距离或换个位置。');
+   return {point,base,it:hit?.it}
   }
   function move(e){
    if(!valid()){directTool.stop();return}
@@ -86,7 +88,7 @@ const KZPick115=(()=>{
   function finish(e){
    if(!pressed)return;
    pressed=false;move(e);
-   if(sample)done(sample.point)
+   if(sample)done(sample.point,sample.it)
   }
   // Flight consumes its own navigation keys before this capture handler.
   // Other edit actions must not move or delete the selected return brush.

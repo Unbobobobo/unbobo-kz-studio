@@ -59,6 +59,12 @@ function createPath114(D){
  const back=action('Back','退一点','移除最后一个节点 · Backspace',undoPoint);
  const clear=action('Clear','清空','清空这条路径，保留建造参数',cancel);
  const apply=action('Apply','建造 ↵','把预览写入地图 · Enter',commit,'primary');
+ const bhop=()=>editing?.binding==='bhop';
+ const keepCount=action('KeepCount','按原件数均分','保留每块跳台的所有实体参数，沿新路径均匀排列',()=>{
+  if(!bhop()||editing.members.length<2)return;
+  presets.platform.count=editing.members.length;configure();update()
+ });
+ keepCount.hidden=true;
  const reverse=action('Reverse','反向','从另一端开始布置',()=>{
   pts.reverse();heights.reverse();current=pts.length-1-current;update()
  });
@@ -71,7 +77,7 @@ function createPath114(D){
  });
  panel.id='bpathPanel';panel.hidden=true;panel.setAttribute('aria-label','折线建造参数');
  head.replaceChildren(lineTitle,count,viewToggle,viewFit);upper.append(tabs,archTabs);
- panel.append(head,revisit,upper,variant,sizes,knots,coords,nodeExtras,summary12,hint,nodeGuide);inspector.prepend(panel);
+ panel.append(head,revisit,upper,variant,sizes,knots,coords,nodeExtras,summary12,keepCount,hint,nodeGuide);inspector.prepend(panel);
  for(const [id,label] of Object.entries(labels)){
   modes[id]=action(id[0].toUpperCase()+id.slice(1),label,'沿路径布置'+label,()=>{
    if(id===kind||editing)return;
@@ -142,11 +148,12 @@ function createPath114(D){
   variant.hidden=nodeExtras.hidden=kind!=='cliff';
   side.value=presets.cliff.side;style.value=presets.cliff.style;
   close.hidden=!wall();reverse.hidden=wall();
-  lineTitle.textContent=editing?'编辑路径 · '+labels[kind]:'路径建造';
+  lineTitle.textContent=bhop()?'编辑 Bhop 路径':editing?'编辑路径 · '+labels[kind]:'路径建造';
+  reverse.title=bhop()?'反向后，第一块实体随起点移至另一端。各块的参数仍按原序号保留。':'从另一端开始布置';
   apply.textContent=editing?'更新 ↵':'建造 ↵';clear.textContent=editing?'取消':'清空';
-  hint.textContent=notes[kind]||'拖动节点平移，Shift 拖动升降。间距沿水平折线计算。';
-  nodeGuide.textContent=editing?'更新会替换原构件。按 Esc 放弃，保留原图。':kind==='cliff'?'底栏可输入“左边高 384，右边高 256”。':'可随时切换构件。保存 UKS 工程可继续编辑。';
-  if(D.active())b('prompt').placeholder=kind==='cliff'?'试试“左侧再高一点，右侧平缓一些，中间留一个出口”':'试试“沿这条路径生成两侧岩壁，预留 96”'
+  hint.textContent=bhop()?'保持 '+editing.members.length+' 块，按路径顺序保留每块参数。反向时实体跟随起点换端。':notes[kind]||'拖动节点平移，Shift 拖动升降。间距沿水平折线计算。';
+  nodeGuide.textContent=bhop()?'单独移动、切割或贴图会解除整排关联。Esc 放弃当前预览。':editing?'更新会替换原构件。按 Esc 放弃，保留原图。':kind==='cliff'?'底栏可输入“左边高 384，右边高 256”。':'可随时切换构件。保存 UKS 工程可继续编辑。';
+  if(D.active())b('prompt').placeholder=bhop()?'试试“宽 112，每件升降 8”':kind==='cliff'?'试试“左侧再高一点，右侧平缓一些，中间留一个出口”':'试试“沿这条路径生成两侧岩壁，预留 96”'
  }
  function syncPoints(){
   const n=pts.length;
@@ -168,6 +175,8 @@ function createPath114(D){
  function display(){
   const reason=pointerError||problem;
   apply.disabled=!!reason||!plan||!!stroke;
+  keepCount.hidden=!bhop()||editing.members.length<2||pts.length<2||plan?.blocks.length===editing.members.length;
+  if(!keepCount.hidden)keepCount.textContent='保留原来的 '+editing.members.length+' 块，沿路径均分';
   const summary=plan?pts.length+' 点 · '+round(plan.length)+' u · '+plan.blocks.length+' 块':pts.length?'1 点 · 继续放点，拖动可修改':'点选首点 · Alt 使用水平起面';
   summary12.classList.toggle('bad',!!reason);
   info.textContent=reason||(plan?round(plan.length)+' u  ·  '+plan.blocks.length+' 块':pts.length?'再点一个位置':'在视口放置首点');
@@ -186,6 +195,7 @@ function createPath114(D){
    if(pts.length<2)return;
    if(editing)validateRecord(editing);
    plan=C.preview(config());
+   if(bhop())try{C.checkBhop(editing,items,plan)}catch(err){problem=err.message}
    if(items.length-(editing?.members.length||0)+plan.blocks.length>45000)bad('超过 45000 个物体，请减少路径分段。');
    if(items!==source){index=SpatialIndex.create(replacing?items.filter(it=>!replacing.has(it.id)):items);source=items}
    const lines=[],faces=[],uv=[],tex=material(mat);
@@ -247,8 +257,12 @@ function createPath114(D){
   return row&&ids.every(i=>row.members.includes(i))?row:null
  }
  function validateRecord(row){
-  if(!row||!sceneMeta.constructions?.includes(row)||row.members.some(i=>!visibleItem(items[i])||items[i].ei!==0)||
-   C.fingerprint(row.members.map(i=>items[i].lines))!==row.fingerprint)bad('请显示完整构件再试。局部已单独修改的构件不能整体覆盖。');
+  if(!row||!sceneMeta.constructions?.includes(row)||row.members.some(i=>!C.ownerOK(items[i],row.binding))||
+   C.fingerprint(row.members.map(i=>items[i].lines))!==row.fingerprint)bad('路径几何、材质或实体归属已改变，不能整体覆盖。请撤销修改或打开原工程。');
+  if(row.members.some(i=>!visibleItem(items[i])))bad('请先显示完整构件，再编辑路径。');
+  if(row.members.some(i=>Locked16.has(i)))bad('路径内有锁定对象，请先解锁再编辑整条路径。');
+  // One brush per door. In-place replacement preserves partial group membership.
+  if(row.binding==='bhop')return;
   const set=new Set(row.members);
   for(const g of sceneMeta.groups){
    const n=g.members.filter(id=>set.has(id)).length;
@@ -258,9 +272,11 @@ function createPath114(D){
  function inspectLink(){
   const r=record();
   revisit.hidden=!!pts.length||!!editing||!r;
-  b('linkedPath').hidden=!r;
+  const blocked=!r&&selIds.some(i=>unlinkedBhop165.has(items[i]?.lines));
+  b('linkedPath').hidden=!r&&!blocked;b('pathEdit').parentElement.hidden=!!blocked;
+  if(blocked)b('linkedPathName').textContent='Bhop 路径与当前几何或实体归属不一致。已保留各块，不能整排覆盖。请打开修改前的 UKS 工程。';
   if(r){
-   b('linkedPathName').textContent=labels[r.kind]+' · '+r.pts.length+' 节点 · '+r.members.length+' 块';
+   b('linkedPathName').textContent=(r.binding==='bhop'?'Bhop 跳台':labels[r.kind])+' · '+r.pts.length+' 节点 · '+r.members.length+' 块';
    b('pathExtend').hidden=r.kind==='cliff'||r.closed
   }
  }
@@ -327,15 +343,21 @@ function createPath114(D){
   if(r&&kind!==r.kind)bad('构件类型已改变，请取消预览并重新选择原件。');
   if(r)validateRecord(r);
   edit(()=>{
-   if(r){
+   if(r?.binding==='bhop'){
+    // The session-wide edit() cancels the draft before entering this callback.
+    // Use the captured recipe and plan, not the now-cleared local draft state.
+    r.members.forEach((id,i)=>B.change(items[id],batch[i]));
+    selIds=r.members.slice();fi=-1
+   }else if(r){
     const old=r.members.map(i=>items[i].lines),gone=new Set(old),w=doc[0],at=w.solids.findIndex(v=>gone.has(v));
     if(at<0)bad('构件发生变化，请重新选择。');
     w.solids=w.solids.filter(v=>!gone.has(v));w.solids.splice(at,0,...batch);
     for(const lines of batch)inheritTags(lines,old[0]);
     selIds=pickFrom(batch);fi=-1
    }else append(batch)
-  },(r?'已更新':'已沿折线建造 ')+batch.length+' 块'+label+'。按 Esc 退出工具，双击成品可重新编辑。',false,()=>{
-    const row=C.record(params,selIds,batch);
+  },r?.binding==='bhop'?'已更新 '+batch.length+' 块 Bhop 跳台，逐块保留实体参数和分组。Ctrl+Z 可撤销整次更新。':
+   (r?'已更新':'已沿折线建造 ')+batch.length+' 块'+label+'。按 Esc 退出工具，双击成品可重新编辑。',false,()=>{
+    const row=C.record(r?.binding==='bhop'?{...params,binding:'bhop'}:params,selIds,batch);
     sceneMeta={...sceneMeta,constructions:[...(sceneMeta.constructions||[]),row]}
   });
   if(r)directTool.stop();

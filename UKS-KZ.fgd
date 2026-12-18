@@ -137,3 +137,77 @@
 [
  speed(integer) : "运行速度" : 100
 ]
+@SolidClass base(NameAndTarget) = trigger_hurt : "接触触发区"
+[
+ dmg(integer) : "强度，负值可回血" : -100
+ damagetype(integer) : "类型" : 0
+ spawnflags(flags) =
+ [
+  1 : "仅触发一次目标" : 0
+  2 : "初始关闭" : 0
+  8 : "排除玩家" : 0
+  16 : "仅玩家可触发目标" : 0
+  32 : "仅作用于玩家" : 0
+ ]
+]
+
+// UKS • VHLT 静态几何与常用 CS 1.6 场景实体
+@SolidClass = func_detail : "细节固体（编译时合入世界）"
+[
+ zhlt_detaillevel(integer) : "细节等级" : 1
+ zhlt_clipnodedetaillevel(integer) : "碰撞细节等级" : 1
+ zhlt_chopdown(integer) : "切割相邻面的降级量" : 0
+ zhlt_chopup(integer) : "被切割时的升级量" : 0
+ zhlt_coplanarpriority(integer) : "共面优先级" : 0
+ zhlt_noclip(choices) : "玩家碰撞" : 0 =
+ [
+  0 : "保留碰撞"
+  1 : "允许穿过"
+ ]
+]
+@SolidClass = func_group : "编译世界组"
+[
+]
+@SolidClass base(NameAndTarget,Display) = func_rotating : "旋转物体"
+[
+ speed(integer) : "旋转速度" : 100
+ spawnflags(flags) =
+ [
+  1 : "启动时旋转" : 0
+  2 : "反向" : 0
+  4 : "沿 X 轴" : 0
+  8 : "沿 Y 轴" : 0
+ ]
+]
+@SolidClass base(NameAndTarget,Display) = func_door_rotating : "旋转门"
+[
+ speed(integer) : "转动速度" : 100
+ wait(string) : "复位延时" : "3"
+ distance(integer) : "转过角度" : 90
+]
+@SolidClass base(NameAndTarget,Display) = func_plat : "升降平台"
+[
+ speed(integer) : "移动速度" : 150
+ height(integer) : "行程高度" : 128
+]
+@SolidClass base(NameAndTarget) = trigger_gravity : "重力区域"
+[
+ gravity(string) : "重力倍率" : "1"
+]
+@SolidClass base(NameAndTarget,Direction) = trigger_push : "推力区"
+[
+ speed(integer) : "推动速度" : 100
+]
+@PointClass base(NameAndTarget) = multi_manager : "多目标管理器"
+[
+]
+@PointClass base(NameAndTarget) = trigger_relay : "触发中继"
+[
+ delay(string) : "延时" : "0"
+ triggerstate(choices) : "触发状态" : 0 =
+ [
+  0 : "关闭"
+  1 : "开启"
+  2 : "切换"
+ ]
+]

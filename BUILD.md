@@ -1,6 +1,6 @@
-# Unbobo KZ Studio V1.5 桌面版源码
+# Unbobo KZ Studio V1.65 桌面版源码
 
-## V1.5 本机开发与试跳
+## V1.65 本机开发与试跳
 
 本次开发版使用 `node build-desktop.cjs --personal`。准备下文“本地开发版”列出的 VHLT 原始缓存，再执行这条命令。开发版位于 `personal/`，解压后可直接启动。源码包保留两种构建方式，第三方二进制缓存单独存放。直接运行 `build.cmd` 会使用不内置 VHLT 的默认配置。
 
@@ -44,9 +44,9 @@ VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实
 ## 桌面入口
 
 - build-desktop.cjs 是 Windows 本机与跨平台的统一入口。make.js 生成 UKS.html 中间文件，Go 用 embed 嵌入 uks-core.exe。windowsgui 只用于最外层的启动器。后台程序由桌面进程在隐藏窗口下以匿名管道启动。
-- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本、产品版本和应用清单将 desktop/package.json 中的 1.5 补零为 1.5.0.0。
+- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本、产品版本和应用清单将 desktop/package.json 中的 1.65 补零为 1.65.0.0。
 - launcher 作为完整 Go 包编译以链接 .syso。首次启动先解压至用户缓存的临时子目录，核验每个文件后才使用。后续运行按清单校验已有副本。缓存异常时会从 EXE 释放干净副本。程序旁的 paths.ini、uks-preferences.json、recovery 和 builds 独立于组件缓存。
-- desktop/package.json 中的 `version` 为 `1.5`，不设置 `edition`。desktop/main.cjs 与 make.js 共用该版本号，窗口标题为“Unbobo KZ Studio V1.5”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 写入 `1.5`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
+- desktop/package.json 中的 `version` 为 `1.65`，不设置 `edition`。desktop/main.cjs 与 make.js 共用该版本号，窗口标题为“Unbobo KZ Studio V1.65”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 写入 `1.65`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
 - desktop/main.cjs 创建沙盒窗口并处理 uks://editor/ 私有协议、系统另存为、快捷键和退出提示。preload.cjs 通过受限接口向编辑器提供保存文件和选择编译器目录等操作。desktop/bridge.cjs 和 desktop_io.go 用匿名管道交换带编号的请求与响应。Windows 发行版不启动 HTTP 监听器。仅非 Windows 的本机开发程序在无 --pipe 参数时保留旧版回归测试入口。
 - flight_ui.js 和 flight.css 供两个 3D 视口共用，处理右键飞行、Z 切换、鼠标锁定与捕获回退、按键清理和滚轮调速。设置由 onboarding.js 维护，经 preferences.go 校验后保存。
 
@@ -82,11 +82,48 @@ workbench.js 区分两种启动内容并按偏好切换工具、建造提示和�
 - formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
 - ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图和配套贴图，package/build 目录含 Three.js 离线构建。
 - reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
-- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 的第 01 节“欢迎来到 UKS”与开屏共用同一份介绍和鸣谢，修改时请同步更新 welcome.json。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.5。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 的第 01 节“欢迎来到 UKS”与开屏共用同一份介绍和鸣谢，修改时请同步更新 welcome.json。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.65。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
 - studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
 - compiler_ui.js 显示四项编译程序的状态、简短免责声明和许可链接。studio.go 按版本和本机设置检查工具，仅在生成 BSP 时调用编译器。自用版用编译时标记选择已校验的运行库目录，恢复内置时只清空 VHLT 的路径。
 
 ## 验证范围
+
+V1.65 的制图体验与工程可靠性
+
+- `workbench16.js` 校验编辑后的几何，重排锁定对象的索引，按来源筛选和分页显示材质。`workbench16_ui.js` 管理文件、编辑、建造和地图菜单、选区属性、锁定与定位快捷键。`clip16.js` 在内存保留选区快照，粘贴时重建组、完整建造路径及常见目标引用，解决重名纹理。完整路径粘贴时按新位置重建标准 UV，普通固体遵循 UV 锁。剪切、粘贴和锁定都需要检查撤销、重做与失败回滚。
+- `workbench.js` 在地图检查中调用 `Edit16.repair`，只为通过几何校验的冗余面提供手动清理。检查材质或 UV 冲突、锁定、撤销和重做。实体属性应验证标志与高级文本双向同步，错误重试仍须写回当前工程。
+- `construction12.js` 用 `binding: 'bhop'` 标记整排路径。`kz115_ui.js` 提供选齐整排操作，`path114_ui.js` 按原成员顺序更新每个独立下沉的 func_door。测试部分转换、保持件数、逐块键值、分组和保存重开。
+- `save16_ui.js` 检查工程上限并在手动保存前回读 MAP 与内嵌 WAD。`desktop/main.cjs` 关联本机工程，写入同目录临时文件并核对新旧文件内容。工程名变化、跨工程撤销、取消保存及外部修改都需单独验证。
+- `resource16_ui.js` 按引用匹配本机目录。只有用户勾选时才在本机用户配置中保留目录。可携工程由 `resource16_ui.js` 汇总直接引用，`archive_ui.js` 和 `assets_ui.js` 恢复所选资源。检查同路径内容冲突、缺件确认、切图隔离及再次导出。工程上限 128 MiB，单项资源上限 64 MiB，外部资源最多 1,024 项，工程、清单和资源合计上限 192 MiB。`sky16.js` 负责方向、全景投影、离线预设及六面 TGA，`sky16_ui.js` 管理预览和工程记录。`studio.go` 校验天空名及图像后写入构建目录，安装试跳副本时检查同名文件。`publish_ui.js` 加入与 BSP 匹配的工程天空并提供本机资源匹配。
+- `kz16.js` 规划 CT 出生点与接触回血区，检查重叠、站立空间、脚下支撑和回传风险。`UKS-KZ.fgd` 补充 func_detail 等实体。检查默认实心和 zhlt_noclip 两种碰撞选项，并用世界固体封闭测试房间。
+
+在源码根目录依次执行下列命令。前两项生成页面并运行离线逻辑测试，包括 save16、kz16、clip16、sky16 和 workbench16。第三项用 Node.js 检查几何和格式往返。后五项需要另行安装能在本机运行的 Electron，使用临时用户目录，逐项执行。
+
+    node make.js
+    node testall.js
+    node qa09/geometry16.cjs
+    electron qa09/workbench16.cjs
+    electron qa09/clip16.cjs
+    electron qa09/kz16.cjs
+    electron qa09/bhop165.cjs
+    electron qa09/sky16.cjs
+
+可选的大型 WAD 压力测试会额外占用内存。它检查含大型内嵌材质库的工程能否保存并回读，不在默认构建中运行。
+
+    node save16.test.js --large
+
+桌面保存和资源目录测试需要在 macOS 上按下文的开发后端步骤重新生成 `maccheck/runner`。每次改过 UKS.html 或后端后都应重新构建该文件。以下两项使用临时工程及目录，不需要游戏或 API 密钥。
+
+    electron qa09/save16.cjs
+    electron qa09/resource16.cjs
+
+可选实编译需要本机可执行的四个 VHLT 工具。将下列路径替换为实际目录。最后一项还需上述开发后端，并在 `maccheck/paths.ini` 中将 `VHLT=` 指向该目录。测试在临时目录编译、预览和打包天空，不安装到游戏。
+
+    node kz16.test.js --vhlt "/path/to/tools"
+    UKS_VHLT_DIR="/path/to/tools" node qa09/geometry16.cjs
+    electron qa09/local-sky16.cjs
+
+交付前另在 Windows x64 上检查快捷键、中文路径、保存冲突、工程重开和试跳副本安装。在 CS 1.6 中检查天空朝向与接缝、玩家碰撞、多人出生点、回传和实际回血效果。自动化结果无法确认游戏客户端或服务器插件的具体表现。
 
 V1.5 的智能布光
 
@@ -106,7 +143,7 @@ V1.5 的智能布光
 
 V1.4 的创作效率与操作体验
 
-- 选择相似和右键菜单按当前视口、对象及纹理提供操作。核对多条件交集、悬停预览、替换与追加选区、隐藏组和隔离范围。3D 右键需区分短按菜单与长按或拖动飞行，二维需保留右键拖动平移。固体剪贴板仅用于同一工程的普通世界固体。
+- 选择相似和右键菜单按当前视口、对象及纹理提供操作。核对多条件交集、悬停预览、替换与追加选区、隐藏组和隔离范围。3D 右键需区分短按菜单与长按或拖动飞行，二维需保留右键拖动平移。跨工程剪贴板的测试见 V1.65。
 - `play13.js` 和 `preview13_ui.js` 增加指定平台试跳及准星选面。按 F 返回编辑后，Alt+F5 根据当前碰撞几何验证上一次存点或出发处，必要时在附近寻找安全位置。重试记录只留在当前工程的内存中，避免直接复用编辑前的实体索引。
 - `macro14.js` 解析受限的操作步骤，在临时几何上逐步预览。`macro14_ui.js` 记录受支持的编辑命令，整批应用写入一条撤销记录。桌面程序通过 `preferences.go` 单独读写 `uks-actions.json`，单个动作可用 `.uks-actions.json` 交换。测试应覆盖缺图、无效步骤、导入限制、未确认的预览和撤销。
 - `dimension14.js` 和 `dimension14_ui.js` 使用单个固体的世界轴包围盒计算新尺寸。检查三轴与三种固定位置、UV 锁定、实体及组归属、越界与退化保护。双击尺寸进入预览，确认后替换原固体。飞行、试跳与其他建造工具工作时收起尺寸控件。

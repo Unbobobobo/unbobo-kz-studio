@@ -20,6 +20,9 @@ function sceneIndex(list){
  }
  selIds=selIds.filter(id=>list[id]&&!hiddenItems.has(id));if(selIds.length!==1)fi=-1
 }
+// Invalid optional metadata must never replace the live MAP geometry. Retain
+// only a transient warning for the affected brushes, not a second copy of MAP.
+const unlinkedBhop165=new WeakSet();
 function setSceneMeta(meta,list=items){
  sceneMeta=SceneTools.read(meta,list.length);
  if(Object.hasOwn(sceneMeta,'landscapes')){
@@ -29,6 +32,15 @@ function setSceneMeta(meta,list=items){
  }
  if(Object.hasOwn(sceneMeta,'constructions')){
   const rows=Construction12.read(sceneMeta.constructions,list,(sceneMeta.landscapes||[]).flatMap(r=>r.members));
+  const raw=sceneMeta.constructions;
+  if(Array.isArray(raw)&&raw.length<=22500&&rows.length<raw.length){
+   const valid=new Set(rows.flatMap(r=>r.members));let checked=0;
+   for(const r of raw){
+    if(r?.binding!=='bhop'||!Array.isArray(r.members)||r.members.length>256)continue;
+    if((checked+=r.members.length)>90000)break;
+    for(const id of r.members)if(Number.isInteger(id)&&list[id]?.lines&&!valid.has(id))unlinkedBhop165.add(list[id].lines)
+   }
+  }
   if(rows.length)sceneMeta.constructions=rows;else delete sceneMeta.constructions
  }
  sceneIndex(list);reloadBackdrop()

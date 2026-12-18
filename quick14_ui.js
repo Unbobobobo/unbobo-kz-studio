@@ -113,14 +113,46 @@ Quick14=(()=>{
   foot.append(add,apply);root.append(stats,foot);update();position()
  }
  const sep=()=>root.append(el('hr'));
- function pasteOption(point,normal,label){
-  if(!clip||clip.project!==projectKey14||!point)return;
-  action('paste',label,()=>{
-   const rows=Q.paste(clip.rows,point,normal,+b('snap').value);
-   if(B.flatten([{kv:{classname:'worldspawn'},solids:rows}]).some(i=>i.g.fs.some(f=>!material(f.tex))))
-    bad('复制的固体缺少纹理，请先补齐 WAD。');
-   edit(()=>append(rows),'已粘贴 '+rows.length+' 块世界固体。Ctrl+Z 可撤销。')
-  },clip.rows.length+' 块')
+ // Use an internal clipboard: no system text, files, API calls or scene
+ // references are read. Clipboard replacement only follows a successful cut.
+ function copySelection(list,cut=false){
+  if(!available()||Flight.active)bad('请结束当前工具，再复制或剪切选区。');
+  if(!list.length||list.some(i=>!visibleItem(i)))bad('请先选择可见的地图对象。');
+  if(cut&&list.some(i=>Locked16.has(i.id)))bad('选区含有锁定对象，请先解锁再剪切。');
+  const next=Clip16.capture(list,sceneMeta,material,texNames());
+  if(cut&&next.absent.length)bad('选区缺少纹理，请先补齐 WAD 再剪切。');
+  const n=next.count,note=(cut?'已剪切 ':'已复制 ')+n+' 项，可跨工程粘贴。'+
+   (next.partial.length?'局部路径和地形按普通固体粘贴。':'')+
+   (next.absent.length?'缺少 '+next.absent.length+' 张纹理，请在目标工程补齐。':'');
+  if(cut)edit(()=>removeItems(list),note);
+  else msg(note,!!next.absent.length);
+  clip=next
+ }
+ function pasteSelection(at){
+  if(!available()||Flight.active)bad('请结束当前工具，再粘贴地图对象。');
+  const result=Clip16.plan(clip,doc,sceneMeta,material,texNames(),at);
+  const library=new Map(custom);for(const [k,t] of result.imports)library.set(k,t);
+  const note='已粘贴 '+result.indices.length+' 项。'+
+   (result.refs.size?'已更新 '+result.refs.size+' 个重名目标及选区内引用。':'')+
+   (result.rename.size?'已为 '+result.rename.size+' 张同名纹理另取名称。':'')+
+   (clip.partial.length?'局部路径和地形保留为普通固体。':'')+'Ctrl+Z 可撤销。';
+  edit(()=>{
+   doc[0].solids.push(...result.world);doc.push(...result.entities);
+   custom=library;selIds=result.indices;fi=-1
+  },note,false,()=>{
+   // Groups on previously existing entities must be reindexed first by
+   // finishSceneEdit. New groups then use the final flattened indices.
+   if(result.groups.length)sceneMeta={...sceneMeta,groups:sceneMeta.groups.concat(result.groups)};
+   if(result.paths.length)sceneMeta={...sceneMeta,constructions:[...(sceneMeta.constructions||[]),...result.paths]};
+   sceneIndex(items);
+   Save16.snapshot(doc,custom,file,sceneMeta,'{{UKS_NUMBER}}',false,true)
+  })
+ }
+ const inPlace=()=>pasteSelection({delta:[0,0,0]});
+ function pasteOption(point,normal,label,face=false){
+  if(!clip)return;
+  if(point)action('paste',label,()=>pasteSelection({point,normal,grid:+b('snap').value,face}),'Ctrl+V');
+  action('pasteInPlace','原位粘贴',inPlace,'Ctrl+Shift+V')
  }
  function gapEdit(list){
   const [a,d]=list,m=measure(a.g,d.g),dis=Math.hypot(m.to[0]-m.from[0],m.to[1]-m.from[1]);
@@ -151,6 +183,7 @@ Quick14=(()=>{
    action('macro','操作录制',()=>MacroUI14.open());
    position();return
   }
+  if(!it.point)action('brushInfo','查看笔刷属性',use(()=>Workbench16.properties(it.id)),'Alt+Enter');
   action('similar','选择相似',()=>similar(it,index,x,y,source),'›');
   if(brushes){
    if(single&&d3)action('dimension','修改尺寸',use(()=>DimensionUI14.open(face?face.n.map(Math.abs).indexOf(Math.max(...face.n.map(Math.abs))):0)),'XYZ');
@@ -172,31 +205,70 @@ Quick14=(()=>{
    sep()
   }
   if(single&&it.point&&it.cls==='light')action('light','颜色与亮度',use(()=>BasicEntity115.open()));
-  if(single&&it.ei)action('props','实体属性',use(()=>b('props').click()),'Alt+Enter');
-  if(brushes&&list.every(i=>i.ei===0))action('copy','复制到剪贴板',()=>{clip={project:projectKey14,rows:Q.capture(list)};msg('已复制 '+list.length+' 块固体，右键选目标位置粘贴。')});
-  pasteOption(point,normal,d3&&face?'粘贴到此面':'在起面粘贴');
+  if(single&&it.point)action('props','实体属性',use(()=>b('props').click()),'Alt+Enter');
+  const batch=single&&!selIds.includes(it.id)&&!ignoreGroups?sceneGroup(it.id).map(id=>items[id]):list;
+  action('copy','复制到剪贴板',()=>copySelection(batch),'Ctrl+C');
+  action('cutSelection','剪切到剪贴板',()=>copySelection(batch,true),'Ctrl+X');
+  pasteOption(point,normal,d3&&face?'粘贴到此面':'在起面粘贴',!!(d3&&face));
   action('duplicate','复制并偏移',use(()=>Repeat112.copy()),'Ctrl+D');
-  action('focus','聚焦',use(()=>b('focus').click()),'F');position()
+  action('focus','聚焦',use(()=>b('focus').click()),'F');
+  action('lock16',list.every(x=>Locked16.has(x.id))?'解锁选区':'锁定选区',use(()=>Locked16.toggle()),'Ctrl+L');
+  position()
  }
  function plane(v,e){
   const cursor=coord(v,loc(e,v.c)),normal=[0,0,0];normal[v.ax[2]]=1;
   const it=hit(v,cursor,e);open(e,v.c,it,-1,place(v,cursor),normal)
  }
- function view(e){
+ function viewTarget(e){
   const p=loc(e,v3),ray=new T.Raycaster();
   ray.setFromCamera({x:2*p[0]/v3.clientWidth-1,y:1-2*p[1]/v3.clientHeight},cam2);
   const h=ray.intersectObjects(model.children.filter(m=>m.userData.ids||m.userData.assetId!=null))[0];
   const [id,index]=h?.object.userData.ids?.[h.faceIndex]||[h?.object.userData.assetId,-1],it=items[id];
   const f=it?.g.fs[index];
   const plane=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-Number(b('level').value)),new T.Vector3());
-  open(e,v3,it,index,f?h.point.toArray():plane?.toArray(),f?.n||[0,0,1])
+  return {it,index,point:f?h.point.toArray():plane?.toArray(),normal:f?.n||[0,0,1],face:!!f}
  }
+ function view(e){
+  const hit=viewTarget(e);open(e,v3,hit.it,hit.index,hit.point,hit.normal)
+ }
+ // Recompute from the current camera at paste time, including after a zoom.
+ let cursor=null;
+ document.addEventListener('pointermove',e=>{
+  cursor={target:e.target,clientX:e.clientX,clientY:e.clientY}
+ },true);
+ window.addEventListener('blur',()=>{cursor=null});
+ function atCursor(){
+  const grid=+b('snap').value;
+  if(cursor&&document.elementFromPoint(cursor.clientX,cursor.clientY)===cursor.target){
+   if(cursor.target===v3&&ren){
+    const hit=viewTarget(cursor);
+    if(!hit.point)bad('此处没有可用表面，请指向固体或使用 Ctrl+Shift+V 原位粘贴。');
+    return {...hit,grid}
+   }
+   const v=views.find(v=>v.c===cursor.target);
+   if(v){
+    const normal=[0,0,0];normal[v.ax[2]]=1;
+    return {point:place(v,coord(v,loc(cursor,v.c))),normal,grid}
+   }
+  }
+  return {delta:[grid,grid,0]}
+ }
+ window.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey||!root.hidden||
+     e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||
+     !available()||Flight.active)return;
+  const k=e.key.toLowerCase();
+  if(!['c','x','v'].includes(k)||e.shiftKey&&k!=='v')return;
+  if(k==='c'&&window.getSelection()?.toString())return;
+  e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+  guard(()=>k==='v'?(e.shiftKey?inPlace():pasteSelection(atCursor())):copySelection(selected(),k==='x'))
+ },true);
  function tile(e,n){
   const tex=n.title,t=material(tex);if(!t||!available())return;
   const ids=items.filter(i=>visibleItem(i)&&i.g.fs.some(f=>f.tex===tex)).map(i=>i.id);
   start(e.clientX,e.clientY,tex,n);
   if(ids.length){
-   action('uses','选中使用此纹理的固体',()=>{select(ids);msg('已选中 '+ids.length+' 块使用 '+tex+' 的可见固体。')},ids.length,()=>ids);
+   action('uses','选中使用此纹理的固体',()=>{select(ids);n.scrollIntoView({block:'nearest'});msg('已选中 '+ids.length+' 块使用 '+tex+' 的可见固体。')},ids.length,()=>ids);
    action('replace','批量替换此纹理',()=>{
     select(ids);b('uvPlus').click();b('advUvOp').value='replace';b('advFrom').value=tex;
     b('advUvScope').value='all';b('advUvOp').dispatchEvent(new Event('change'))

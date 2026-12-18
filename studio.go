@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
@@ -229,6 +230,8 @@ type request struct {
 	MapName   string
 	Map       string
 	Wad       []byte
+	SkyName   string
+	SkyFaces  [][]byte
 	Full      bool
 	Install   bool
 	Options   *compileSettings
@@ -335,7 +338,211 @@ func signedBSP(b []byte) bool {
 	return signed > 0
 }
 
+type skyAsset struct {
+	name string
+	data []byte
+}
+
+var skyBaseName = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,31}$`)
+var mapKeyValue = regexp.MustCompile(`^"([^"]+)"[ \t]+"([^"]*)"[ \t]*(?://.*)?$`)
+
+// UKS emits one key per line before the first world brush. Never accept a
+// skyname from another entity, a comment, or an ambiguous duplicate key.
+func worldSky(text string) string {
+	open, world, found := false, false, false
+	var sky string
+	for line := range strings.Lines(text) {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "//") {
+			continue
+		}
+		if !open {
+			if line != "{" {
+				return ""
+			}
+			open = true
+			continue
+		}
+		if line == "{" || line == "}" {
+			if world && found {
+				return sky
+			}
+			return ""
+		}
+		kv := mapKeyValue.FindStringSubmatch(line)
+		if kv == nil {
+			return ""
+		}
+		switch strings.ToLower(kv[1]) {
+		case "classname":
+			if world || !strings.EqualFold(kv[2], "worldspawn") {
+				return ""
+			}
+			world = true
+		case "skyname":
+			if found {
+				return ""
+			}
+			found, sky = true, kv[2]
+		}
+	}
+	return ""
+}
+
+func buildSky(in request) ([]skyAsset, error) {
+	if in.SkyName == "" && len(in.SkyFaces) == 0 {
+		return nil, nil
+	}
+	if !skyBaseName.MatchString(in.SkyName) || len(in.SkyFaces) != 6 {
+		return nil, fmt.Errorf("请检查天空名并提供完整的六张天空贴图。")
+	}
+	name := worldSky(in.Map)
+	if !skyBaseName.MatchString(name) || !strings.EqualFold(name, in.SkyName) {
+		return nil, fmt.Errorf("天空名与 MAP 的 worldspawn.skyname 不一致或重复，请重新选择天空。")
+	}
+	// sky16.js exports bottom-left, uncompressed BGR with no ID or colour map.
+	header := [18]byte{2: 2, 13: 1, 15: 1, 16: 24}
+	var faces []skyAsset
+	for i, side := range []string{"rt", "lf", "bk", "ft", "up", "dn"} {
+		data := in.SkyFaces[i]
+		if len(data) != 18+256*256*3 || !bytes.Equal(data[:18], header[:]) {
+			return nil, fmt.Errorf("天空贴图 %s%s.tga 格式错误，请重新生成 256 × 256 的 24 位无压缩 TGA。", name, side)
+		}
+		faces = append(faces, skyAsset{name + side + ".tga", data})
+	}
+	return faces, nil
+}
+
+func matchesBuildFile(dir *os.Root, name string, expected []byte) bool {
+	info, err := dir.Lstat(name)
+	if err != nil || !info.Mode().IsRegular() || info.Size() != int64(len(expected)) {
+		return false
+	}
+	f, err := dir.Open(name)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	actual, err := f.Stat()
+	if err != nil || !os.SameFile(info, actual) {
+		return false
+	}
+	h := sha256.New()
+	n, err := io.Copy(h, io.LimitReader(f, int64(len(expected))+1))
+	sum := sha256.Sum256(expected)
+	return err == nil && n == int64(len(expected)) && bytes.Equal(h.Sum(nil), sum[:])
+}
+
+// For an isolated build, write only gfx/env under home. For a game install,
+// validate cstrike/maps first and publish the independent BSP last. Each
+// directory handle confines subsequent writes to its own subtree.
+func writeBuildFiles(home string, faces []skyAsset, bspName string, bsp []byte) (err error) {
+	info, err := os.Lstat(home)
+	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("找不到有效的输出或游戏目录，请选择实际目录。")
+	}
+	root, err := os.OpenRoot(home)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	var cleanup []func()
+	defer func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}()
+	// Roll back only paths created here. Never remove a pre-existing file,
+	// a replacement, or the contents of a directory that is no longer empty.
+	track := func(dir *os.Root, name string, created os.FileInfo) {
+		cleanup = append(cleanup, func() {
+			if err != nil {
+				if now, e := dir.Lstat(name); e == nil && os.SameFile(now, created) {
+					if e := dir.Remove(name); e != nil {
+						err = fmt.Errorf("%w 清理 %s 失败：%v", err, name, e)
+					}
+				}
+			}
+		})
+	}
+	child := func(dir *os.Root, name string, create bool) (*os.Root, error) {
+		meta, e := dir.Lstat(name)
+		if create && os.IsNotExist(e) {
+			if e = dir.Mkdir(name, 0755); e != nil {
+				return nil, e
+			}
+			meta, e = dir.Lstat(name)
+			if e == nil && meta.IsDir() {
+				track(dir, name, meta)
+			}
+		}
+		if e != nil || !meta.IsDir() || meta.Mode()&os.ModeSymlink != 0 {
+			return nil, fmt.Errorf("找不到有效的 %s 目录，请检查路径，勿使用链接。", name)
+		}
+		next, e := dir.OpenRoot(name)
+		if e != nil {
+			return nil, e
+		}
+		cleanup = append(cleanup, func() { next.Close() })
+		return next, nil
+	}
+	write := func(dir *os.Root, name string, data []byte, reuse bool) error {
+		f, e := dir.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
+		if e != nil {
+			if reuse && os.IsExist(e) {
+				if matchesBuildFile(dir, name, data) {
+					return nil
+				}
+				return fmt.Errorf("游戏中已有同名但内容不同或不可读取的天空贴图 %s，未覆盖。请换一个天空名再编译。", name)
+			}
+			return fmt.Errorf("无法新建 %s，未覆盖已有文件：%w", name, e)
+		}
+		meta, e := f.Stat()
+		if e != nil {
+			f.Close()
+			return e
+		}
+		track(dir, name, meta)
+		_, e = f.Write(data)
+		closed := f.Close()
+		if e != nil || closed != nil || !matchesBuildFile(dir, name, data) {
+			return fmt.Errorf("%s 写入校验失败，请检查权限和磁盘空间。", name)
+		}
+		return nil
+	}
+	dir := root
+	var maps *os.Root
+	if bspName != "" {
+		if dir, err = child(root, "cstrike", false); err != nil {
+			return err
+		}
+		if maps, err = child(dir, "maps", false); err != nil {
+			return err
+		}
+	}
+	if len(faces) > 0 {
+		gfx, e := child(dir, "gfx", true)
+		if e != nil {
+			return e
+		}
+		env, e := child(gfx, "env", true)
+		if e != nil {
+			return e
+		}
+		for _, face := range faces {
+			if e = write(env, face.name, face.data, bspName != ""); e != nil {
+				return e
+			}
+		}
+	}
+	if maps != nil {
+		return write(maps, bspName+".bsp", bsp, false)
+	}
+	return nil
+}
+
 func run(in request) (res result) {
+	lastName = ""
 	if len(exeNames) != 4 {
 		res.Detail = "未找到完整的四个 VHLT 编译器。请重新选择解压后的工具目录。"
 		return
@@ -346,6 +553,11 @@ func run(in request) (res result) {
 	}
 	if strings.Count(in.Map, " UKS_UNBOBO [") != 1 || !strings.Contains(in.Map, `"_uks_credit" "Unbobo KZ Studio (UKS) | by Unbobo"`) || !validStampWad(in.Wad) {
 		res.Detail = "UKS 签名贴图缺失或不完整，请从当前版本重新导出。"
+		return
+	}
+	faces, e := buildSky(in)
+	if e != nil {
+		res.Detail = e.Error()
 		return
 	}
 	start := time.Now()
@@ -367,6 +579,12 @@ func run(in request) (res result) {
 	for k, b := range map[string][]byte{name + ".map": []byte(in.Map), "studio.wad": in.Wad} {
 		if e = os.WriteFile(filepath.Join(dir, k), b, 0644); e != nil {
 			res.Detail = e.Error()
+			return
+		}
+	}
+	if len(faces) > 0 {
+		if e = writeBuildFiles(dir, faces, "", nil); e != nil {
+			res.Detail = "无法保存本次构建的天空贴图。" + e.Error()
 			return
 		}
 	}
@@ -450,6 +668,9 @@ func run(in request) (res result) {
 	res.OK = true
 	res.Ms = time.Since(start).Milliseconds()
 	res.Detail = "已生成 BSP，贴图已内嵌，隐藏署名与 −Z 朝向已核验。"
+	if len(faces) > 0 {
+		res.Detail += "六张天空贴图已保存到本次输出的 gfx/env。"
+	}
 	if jobCtx.Err() != nil {
 		res.Detail = "BSP 已生成，已取消复制。"
 		return
@@ -457,26 +678,16 @@ func run(in request) (res result) {
 	if !in.Install {
 		return
 	}
-	if !isdir(mapdir()) {
-		res.Detail += "未找到游戏 maps 目录，没有复制。"
-		return
-	}
-	dst := filepath.Join(mapdir(), name+".bsp")
-	f, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
-	if err != nil {
-		res.Detail += "复制失败：" + err.Error()
-		return
-	}
-	_, err = f.Write(b)
-	closeErr := f.Close()
-	check, readErr := os.ReadFile(dst)
-	if err != nil || closeErr != nil || readErr != nil || sha256.Sum256(check) != sha256.Sum256(b) {
-		res.Detail += "写入校验失败，请勿加载该副本。"
+	if e = writeBuildFiles(game, faces, name, b); e != nil {
+		res.Detail += "试跳副本未安装，已保留本次输出。" + e.Error()
 		return
 	}
 	lastName = name
 	res.Installed = true
 	res.Detail = "BSP 已生成，贴图和隐藏署名已核验。独立测试副本已复制到 cstrike\\maps。"
+	if len(faces) > 0 {
+		res.Detail += "游戏与本次输出的 gfx/env 六张天空贴图已核验一致。"
+	}
 	return
 }
 func serve(w http.ResponseWriter, r *http.Request) {

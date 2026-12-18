@@ -76,11 +76,11 @@ app.whenReady().then(async()=>{
  assert(await run("count115('info_teleport_destination')===2&&tab115('Light');xyz115([0,220,128]);value115('Color','#ff8c20');value115('Brightness',700);k115('Green').value==='140'&&fits115()"));
  await snap('light');await commit();
  assert(await run("UKS.selected()[0].e.kv._light==='255 140 32 700'&&tab115('Light');value115('Brightness',701);k115('Action').value==='edit'"));await commit();
- assert(await run("UKS.selected()[0].e.kv._light==='255 140 32 701'&&UKS.audit().length===0"));
- assert(await run("window.finished=UKS.project();UKS.importContent([{name:'kz_manual.uks.json',bytes:new TextEncoder().encode(finished)}],true);count115('func_door')===3&&count115('trigger_teleport')===3&&UKS.audit().length===0&&UKS.meta.groups[0].members.length===3"));
+ assert(await run("UKS.selected()[0].e.kv._light==='255 140 32 701'&&UKS.audit().map(row=>row.why).join('|')==='回传落点位置重叠|未识别补血设施'"));
+ assert(await run("window.finished=UKS.project();UKS.importContent([{name:'kz_manual.uks.json',bytes:new TextEncoder().encode(finished)}],true);count115('func_door')===3&&count115('trigger_teleport')===3&&UKS.audit().map(row=>row.why).join('|')==='回传落点位置重叠|未识别补血设施'&&UKS.meta.groups[0].members.length===3"));
  assert(await run("group115(UKS.items.find(i=>i.cls==='trigger_teleport').id);tab115('Return');const newDest=k115('Link').options.length-1;value115('Link',newDest);k115('Link').selectedOptions[0].textContent.includes('uks_return_02')"));
  const relinkBefore=await run("UKS.project()");await commit();
- assert(await run("UKS.selected()[0].e.kv.target==='uks_return_02'&&UKS.audit().length===0"));
+ assert(await run("UKS.selected()[0].e.kv.target==='uks_return_02'&&UKS.audit().map(row=>row.why).join('|')==='回传落点位置重叠|未识别补血设施'"));
  await undo();assert.equal(await run('UKS.project()'),relinkBefore);
  assert(await run("const invalid115=IO.readMAP(JSON.parse(UKS.project()).source).all;invalid115.find(e=>e.kv.classname==='trigger_teleport').kv.target='missing115';UKS.importContent([{name:'broken.map',bytes:new TextEncoder().encode(IO.rawMap(invalid115))}],true);$('bcheck').click();$('bmodal').innerText.includes('回传区找不到落点')"));
  assert(await run("document.querySelector('#bfields .auditline button').click();UKS.selected()[0].e.kv.target==='missing115'"));

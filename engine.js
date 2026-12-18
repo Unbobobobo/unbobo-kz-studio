@@ -1,8 +1,19 @@
 const Studio=(()=>{
 'use strict';
 const K=SolidKit,sub=K.sub,dot=K.dot,cross=K.cross,add=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,v)=>a.map(x=>x*v),unit=a=>mul(a,1/(Math.hypot(...a)||1)),num=x=>+x.toFixed(5),clamp=K.clamp;
-const base64ToBytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-function bytesTo64(b){let s='';for(let i=0;i<b.length;i+=24576)s+=String.fromCharCode(...b.subarray(i,i+24576));return btoa(s)}
+function base64ToBytes(s){
+ if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(s);
+ const raw=atob(s),bytes=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ return bytes
+}
+function bytesTo64(b){
+ if(typeof b.toBase64==='function')return b.toBase64();
+ // Keep each nonfinal block divisible by three, so only the final block is padded.
+ let s='';
+ for(let i=0;i<b.length;i+=24576)s+=btoa(String.fromCharCode(...b.subarray(i,i+24576)));
+ return s
+}
 function unpack(w){
  const d=new DataView(w.buffer,w.byteOffset,w.length),u=i=>d.getUint32(i,true),tex=[];
  for(let i=0;i<u(4);i++){
@@ -371,5 +382,5 @@ function zip(files){
  }
  const a=new Uint8Array(22),v=new DataView(a.buffer);u(v,0,0x06054b50);u(v,8,toc.length,2);u(v,10,toc.length,2);u(v,12,toc.reduce((n,a)=>n+a.length,0));u(v,16,offset);return new Blob([...bits,...toc,a],{type:'application/zip'})
 }
-return {initial,original,parse,brush,entity,rect,face,sealTexture,stampScene,rebuild,mapWad,credit,MARK,addPart,partGeometry,photoTexture,indexPhoto,lib,wad,textureRGBA,ideas,generate,zip,bytesTo64,clamp,sub,add,padVerts,textureNames}
+return {initial,original,parse,brush,entity,rect,face,sealTexture,stampScene,rebuild,mapWad,credit,MARK,addPart,partGeometry,photoTexture,indexPhoto,lib,wad,textureRGBA,ideas,generate,zip,bytesTo64,base64ToBytes,clamp,sub,add,padVerts,textureNames}
 })();

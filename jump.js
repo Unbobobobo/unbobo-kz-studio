@@ -10,7 +10,7 @@ const JumpLab=(()=>{
  const step=(p,d,t)=>p.map((v,i)=>v+t*d[i]),xy=v=>v.slice(0,2),lerp=(p,q,t)=>step(p,sub(q,p),t);
  const hullCache=new WeakMap(),axes=[[1,0,0],[0,1,0],[0,0,1]];
  function solid(it){
-   return !it.point&&!/^(?:trigger_|func_(?:illusionary|water|ladder|friction|buyzone|escapezone|bomb_target|hostage_rescue|vip_safetyzone|grenadecatch|weaponcheck)$)/i.test(it.cls||'')&&
+   return !it.point&&!(['func_group','func_detail','worldspawn'].includes(it.cls)&&Number(it.e?.kv?.zhlt_noclip))&&!/^(?:trigger_|func_(?:illusionary|water|ladder|friction|buyzone|escapezone|bomb_target|hostage_rescue|vip_safetyzone|grenadecatch|weaponcheck)$)/i.test(it.cls||'')&&
      !it.g.fs.every(f=>/^(?:AAATRIGGER|ORIGIN|HINT|SKIP|!.*)$/i.test(f.tex))
  }
  function platform(it){
