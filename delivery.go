@@ -59,6 +59,7 @@ func reveal(w http.ResponseWriter) {
 		return
 	}
 	cmd := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), filepath.Dir(currentBSP))
+	cmd.Env = childEnvironment()
 	if err := cmd.Start(); err != nil {
 		reply(w, result{Detail: "请从 builds 文件夹打开本次输出。"})
 		return

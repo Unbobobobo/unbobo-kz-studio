@@ -22,6 +22,27 @@
     });
     return saving;
   }
+  const controls=['lookSensitivity','flightSpeed'];
+  function renderFlight(){
+    for(const k of controls){
+      const input=$(k),suffix=k==='lookSensitivity'?'%':' u/s';
+      input.value=prefs[k];
+      $(k+'Value').value=prefs[k]+suffix;
+      input.setAttribute('aria-valuetext',prefs[k]+suffix);
+    }
+  }
+  function changeFlight(patch){
+    Object.assign(prefs,patch);
+    if(Object.hasOwn(patch,'flightSpeed'))window.dispatchEvent(new Event('uks-flight-speed'));
+    renderFlight()
+  }
+  for(const k of controls){
+    const input=$(k);
+    input.oninput=()=>changeFlight({[k]:input.valueAsNumber});
+    input.onchange=()=>{changeFlight({[k]:input.valueAsNumber});persist()}
+  }
+  $('resetFlight').onclick=()=>{changeFlight(UKSPrefs.flightDefaults);persist()};
+  renderFlight();
   function showIntro(){
     skip.checked=prefs.skipWelcome;
     welcome.showModal();
@@ -40,6 +61,8 @@
     radios.forEach(r=>r.checked=r.value===prefs.theme);
     saveHint.textContent=lastError||'选择后立即生效，自动保存。';
     settings.showModal();
+    settings.querySelector('.settingsBody').scrollTop=0;
+    radios.find(r=>r.checked)?.focus({preventScroll:true});
   };
   $('settingsAbout').onclick=()=>{settings.close();showIntro()};
   $('settingsClose').onclick=()=>settings.close();

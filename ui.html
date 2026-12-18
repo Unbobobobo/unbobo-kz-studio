@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Unbobo KZ Studio 0.9 (UKS) · GoldSrc 制图工作台</title>
+<title>Unbobo KZ Studio 1.0 · GoldSrc 制图工作台</title>
 <style>
 :root{color-scheme:dark;--bg:#101619;--pane:#192125;--line:#303d41;--muted:#9daeb2;--ink:#e5edec;--accent:#94e2b8;--cyan:#69cfc2;--gold:#f4c17a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,system-ui,"Microsoft YaHei",sans-serif}main{max-width:2000px;margin:auto;padding:0 18px 14px}section,aside,.card{background:var(--pane);border:1px solid var(--line);border-radius:10px;min-width:0}header,.row,.flex,.nav,.status,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.row,.nav,.status{justify-content:space-between}header{padding:15px 0}.logo{display:flex;align-items:center;gap:10px}.logo svg{width:33px;height:33px}h1,h2,h3,p{margin:0}h1{font-size:19px;font-weight:750;letter-spacing:.2px}h2{font-size:15px;font-weight:650}h3{font-size:13px}small,.help,.hint{color:var(--muted);font-size:12px}b{font-weight:600}.code,code,.num,output{font:13px/1.5 ui-monospace,Consolas,monospace}code{color:var(--accent)}button,input,textarea,select{font:inherit;color:inherit;outline-color:var(--cyan);accent-color:var(--accent)}button,select{cursor:pointer}button,input,textarea,select{border:1px solid #38464b;border-radius:6px;background:#242f33;min-width:0;padding:7px 10px}input,textarea,select{width:100%;background:#11191d;font-size:13px}button{font-size:13px;font-weight:500;white-space:nowrap;line-height:1.4}button:hover,select:hover{background:#324046}button.primary{color:#0e2f24;background:var(--accent);font-weight:700;border-color:var(--accent)}button.primary:hover{background:#afeecd}button.on,.on{color:#a7ebce;border-color:#538174;background:#203e37}button.small{padding:4px 8px;font-size:12px}button.flat{background:transparent;border-color:transparent;color:#b2c2c5}button.flat:hover{background:#2c383d}button:disabled{opacity:.4;cursor:default}.fs{width:100%}textarea{resize:vertical;min-height:78px;line-height:1.65}.sep{display:inline-block;width:1px;height:22px;background:var(--line);margin:0 4px}.workspace{display:grid;grid-template-columns:258px minmax(0,1fr) 258px;gap:12px;align-items:start}.dock{display:flex;flex-direction:column;gap:10px;min-width:0}.block{padding:14px}.eyebrow{font:600 11px/1.5 Consolas,monospace;letter-spacing:1.1px;color:var(--cyan)}.block h2{margin-bottom:10px}.hint{line-height:1.7;margin-top:7px}.mt{margin-top:10px}.two,.three{display:grid;gap:7px;grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(3,1fr)}.two>*,.three>*{min-width:0}label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#afc0c2}label input,label select{color:var(--ink);font-variant-numeric:tabular-nums}input[type=number]{font-family:Consolas,monospace;padding:6px 4px;font-size:12px}input[type=number]::-webkit-inner-spin-button{appearance:none}input[type=checkbox]{width:auto}label.inline{display:flex;flex-direction:row;align-items:center;gap:6px}label.inline input{margin:0}label.inlinelight{color:#c6d2d4}.seg{display:flex;gap:3px;background:#10181b;padding:3px;border-radius:7px;flex-wrap:wrap}.seg button{border:0;border-radius:5px;flex:1;background:transparent;color:#a8b8bc;padding:6px 8px}.seg button.on{background:#324348;color:#e3fbf1}.seg button:hover{color:white}.presets{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 8px}.presets button{flex:1;padding:5px 5px;font-size:12px}.nav{padding:11px 12px;border-bottom:1px solid var(--line)}.viewport{position:relative;isolation:isolate;overflow:hidden;background:#10181d;height:clamp(455px,calc(100vh - 285px),920px)}.viewport canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}.viewport #gl{cursor:grab}.viewport #gl:active{cursor:grabbing}.badge{position:absolute;top:13px;left:14px;pointer-events:none;background:#121c20df;max-width:calc(100% - 28px);padding:5px 9px;border-radius:5px;color:#d6e2e4;font:12px/1.6 Consolas,monospace}.sceneTools{position:absolute;right:12px;bottom:12px;display:flex;gap:5px}.sceneTools button{background:#1c282dec;min-width:35px}.status{padding:10px 13px;border-top:1px solid var(--line);font-size:12px;color:#b2c2c4}.status b{color:var(--ink)}.dot{width:8px;height:8px;display:inline-block;border-radius:50%;margin-right:5px}.ok{color:var(--accent)}.amber{color:var(--gold)}#feedback{font-size:13px;background:#1b302c;border-left:3px solid #73bf9e;padding:10px 12px;border-radius:0 6px 6px 0;color:#c6ebdc;overflow-wrap:anywhere}#feedback.error{color:#ffd39b;background:#3b2b20;border-color:#ce9750}.tile{height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px dashed #48605c;border-radius:7px;background:#111b1e;cursor:pointer;position:relative;overflow:hidden}.tile:hover{border-color:var(--accent)}.tile span{color:#b9dcd0}.tile canvas{width:100%;height:100%;display:block;object-fit:contain}.tile.loaded{height:auto;min-height:76px}.tile.loaded canvas{height:auto;max-height:175px;cursor:crosshair}.tiny{font-size:11px}.tex{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;align-items:center;margin-top:7px}.tex canvas{width:46px;height:46px;border-radius:5px;background:#303c3d;object-fit:cover}.tex select{padding:5px 6px;font:12px/1.6 Consolas,monospace}.steps{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-height:148px;overflow:auto;margin-top:9px;padding-right:1px}.steps button{padding:4px 2px;font:12px/1.4 Consolas,monospace;border:1px solid #39494c;color:#cad4d5}.steps button.sel{border-color:#eab86c;background:#53412b;color:#ffe3ae}.steps button.ed{box-shadow:inset 0 -2px #91d9b4}.swatch{height:16px;width:16px;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:6px;border:1px solid #697075}.toolFoot{padding:8px 2px;font-size:12px;color:#91a5aa}.toolFoot a{color:var(--muted)}details summary{cursor:pointer;font-weight:600;font-size:13px}details p{font-size:13px;line-height:1.75;color:#b6c6c8;margin-top:8px}dialog{color:var(--ink);border-radius:14px;padding:22px;width:min(600px,96vw);max-height:93vh;border:1px solid #455b61;background:#192327}dialog::backdrop{background:#0009}dialog p{margin:10px 0;color:#c1d0d1;font-size:14px;line-height:1.75}pre{font:12px/1.65 Consolas,monospace;background:#10191d;padding:12px;color:#c8d8d9;border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:245px;overflow:auto}.panelhead{font-size:13px;font-weight:600}.fine{color:#95a9ac;font-size:12px}.titlebar{display:flex;align-items:center;justify-content:space-between;gap:5px}.titlebar h2{margin:0}.nav .titlebar{flex-wrap:wrap}.rule{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}[hidden],input[type=file]{display:none!important}.center{min-width:0}.viewer{border-radius:10px;overflow:hidden}.readout{font:12px/1.6 Consolas,monospace;line-height:1.5;color:#acc3c6}.edNote{display:flex;gap:8px;align-items:center}.close{padding:3px 9px;font-size:18px}.keys{display:flex;flex-wrap:wrap;gap:6px;color:#9eb1b4;font-size:12px;line-height:1.7}
@@ -15,9 +15,47 @@
 @media(max-width:1000px){.viewport{height:460px}}@media(max-width:690px){.viewport{height:400px}}
 .uksTag{font:700 12px/1.5 ui-monospace,Consolas,monospace;color:#a6eac9;border:1px solid #456b60;border-radius:5px;padding:1px 7px;letter-spacing:1.5px}
 #seeStamp{color:#a5e6cb;font-size:12px;padding:4px 8px}.signNote{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#c2cfc9}.signNote strong{display:block;font-size:12px;margin-bottom:1px;color:#dccfa9}
+
+#build{width:min(678px,95vw);max-height:92dvh;overflow:auto;scrollbar-width:thin}
+#build .buildPrefs{border:0;padding:0;margin:0;min-width:0}
+#build h2{font-size:19px}
+#build summary{cursor:pointer;color:var(--cyan);font-size:13px}
+#build details{margin:10px 0}
+#build .settingsGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 0}
+#build .settingsGrid input,#build .settingsGrid select{padding:5px 8px;min-width:0}
+#build .settingsGrid label,#build label.inline{color:var(--muted)}
+#build .settingsGrid .wide{grid-column:span 2}
+#build #compileExtras{border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:11px 13px}
+#build #compileExtras p,#build p.hint{font-size:12px;line-height:1.65;margin:7px 0 9px}
+#build #buildJob{margin:13px 0 4px;padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+#build #buildStage{font-size:13px;font-weight:600;color:var(--cyan)}
+#build #buildNodes{display:flex;gap:5px;margin:8px 0 11px}
+#build #buildNodes span{border-bottom:3px solid var(--line);flex:1;color:var(--muted);padding:1px 0 5px;font:600 12px/1.2 Consolas,monospace}
+#build #buildNodes .done{border-color:var(--accent);color:var(--accent)}
+#build #buildNodes .working{color:var(--gold);border-color:var(--gold)}
+#build #report{margin:12px 0;max-height:190px}
+#build #buildStop{color:var(--gold)}
+#build #buildStageTime{font-variant-numeric:tabular-nums}
+#build #compileExtras .buildflags{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:5px 0 0}
+#build .compileButtons{margin-top:11px}
+#build #buildDebug{margin-left:auto}
+#build #close{padding:4px 10px;font-size:16px}
+#build .inline input[type=checkbox]{width:15px;height:15px;margin:0}
+#build #buildControls label.inline{cursor:pointer}
+#build #buildBottom{margin-top:10px;flex-wrap:wrap}
+#build #buildBottom:has(>button:not([hidden])){padding-top:9px;border-top:1px solid var(--line)}
+#build #buildControls #quality{width:100%}
+#build #buildInfo{font-size:13px;margin:8px 0 6px}
+#build #buildControls .two{margin:10px 0 4px}
+#build #buildControls fieldset[disabled]{opacity:.62}
+@media(max-width:565px){#build .settingsGrid,#build #buildControls .two{grid-template-columns:1fr 1fr}#build #compileExtras .buildflags{grid-template-columns:1fr}}
+#classic .viewport{user-select:none;overscroll-behavior:contain}
+#classic .viewport canvas:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+#classic .sceneTools{max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:flex-end}
+#classic .sceneTools button.active{border-color:var(--cyan);color:var(--cyan)}
 </style></head>
 <body><main>
-<header><div class="logo"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 21 12 15 22 21 12 27Z" fill="#6ab2a2"/><path d="M14 13 24 7 34 13 24 19Z" fill="#9feaba"/><path d="M2 23 12 29 12 34 2 28ZM14 29 22 24 22 29 14 34Z" fill="#397970"/><path d="M14 15 24 21 24 26 14 20ZM26 21 34 16 34 21 26 26Z" fill="#689f83"/></svg><h1>Unbobo KZ Studio</h1><b class="uksTag">UKS</b></div>
+<header><div class="logo"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 21 12 15 22 21 12 27Z" fill="#6ab2a2"/><path d="M14 13 24 7 34 13 24 19Z" fill="#9feaba"/><path d="M2 23 12 29 12 34 2 28ZM14 29 22 24 22 29 14 34Z" fill="#397970"/><path d="M14 15 24 21 24 26 14 20ZM26 21 34 16 34 21 26 26Z" fill="#689f83"/></svg><h1 title="Unbobo KZ Studio">UKS</h1><b class="uksTag">1.0</b></div>
 <div class="tools"><button id="undo" title="Ctrl+Z">撤销</button><button id="redo" title="Ctrl+Shift+Z">重做</button><i class="sep"></i><button id="load">打开工程</button><button id="save">保存工程</button><input type="file" id="json" accept=".json"><button id="export">导出 MAP + WAD</button><button class="primary" id="test">▷　编译试跳</button></div></header>
 <div class="workspace">
 <div class="dock left">
@@ -58,15 +96,15 @@
 <section class="block"><details><summary>指令示例与编辑说明</summary>
 <p>导出时在出生区下方的独立封闭空间写入 UKS 和 by Unbobo（波宝）。点击“观察签名”检查真实地图几何，Esc 返回。游戏中可用允许穿墙的自由视角，到左侧坐标按提示查看。计时器、跳台和可玩区不显示签名。</p>
 <p>描述可写“12 跳，攀爬，台宽 112，净距 88，每跳升 16，第 6 跳右转，岩壁”。可再加“拱门、阶梯、山体、檐口、转角台”。用半角数字。文字只解析上方列出的参数，未识别部分会使用默认值，生成前看预览。</p>
-<p>生成会替换新路线副本，原图独立保留。平面图点选移动块后拖动，滚轮缩放，右键拖动画布。三维中拖动旋转，点选场景表面可改纹理。尺寸单位均为 u。</p>
+<p>生成会替换新路线副本，原图独立保留。俯视图用左键拖动跳台，右键或中键平移，滚轮缩放。松开左键才落位，Esc 取消。三维中左拖旋转、中键平移，单击选面，双击聚焦。尺寸单位均为 u。</p><p>在三维或“站上去看”中，按住右键或按 Z 进入飞行。鼠标转头，WASD 移动，Q 下降，E 上升，Shift 加速，滚轮调速。松开右键或再按 Z 退出，也可按 Esc。飞行只用于观察，未模拟玩家碰撞。</p>
 <p>例如“第 2 到 5 块，左移 16，降低 8，顶面 KB_TILE”。批量修改只影响对应台面，不会移动周围墙壁或回传区。原图移动块按源实体顺序编号，不能当作通关顺序。橙色为当前对象，详情中的顶面 Z 为包围盒顶端。原图回传和灯光坐标不会跟着移动块改变。</p>
 <p>参考图按可见区域缩放显示。红点按从左到右排序，折返和重叠路线请手工点选。工程会记录点位、配色、岩壁参数和已制作的 UB_PHOTO 贴图。原始底图需要单独保留。</p><p>俯视图按 Shift 点另一块台可测两台水平投影之间的最短距离。高差按两台顶面计算，草稿斜面采用中心高度。量距不包含玩家碰撞体和腾空轨迹。Ctrl+S 保存工程。</p>
 </details></section>
 </div>
 <div class="dock center">
 <section class="viewer"><div class="nav"><div class="titlebar"><span id="sceneTitle" class="code"></span><span class="fine" id="dirty"></span></div><div class="seg"><button id="top">俯视编辑</button><button id="three">三维贴图</button><button id="first">站上去看</button></div></div>
-<div class="viewport" id="viewport"><canvas id="plan" aria-label="地图俯视编辑"></canvas><canvas id="gl" aria-label="三维贴图预览" hidden></canvas><span class="badge" id="hover"></span>
-<div class="sceneTools"><button id="zoomOut">−</button><button id="zoomIn">＋</button><button id="center">聚焦所选</button><button id="fit">适配全图</button></div></div>
+<div class="viewport" id="viewport"><canvas id="plan" tabindex="0" aria-label="地图俯视编辑"></canvas><canvas id="gl" tabindex="0" aria-label="三维贴图预览，按 Z 切换飞行" hidden></canvas><span class="badge" id="hover"></span>
+<div class="sceneTools"><button id="routeFly" title="按住右键飞行，Z 切换持续飞行" hidden>飞行 Z</button><button id="zoomOut">−</button><button id="zoomIn">＋</button><button id="center">聚焦所选</button><button id="fit">适配全图</button></div></div>
 <div class="status"><div class="flex"><span><i class="dot" style="background:#70d6bf"></i>移动块</span><span><i class="dot" style="background:#c8d5d9"></i>固定台</span><span><i class="dot" style="background:#efb364"></i>已选</span></div><span class="readout" id="stats"></span></div></section>
 <div class="row"><div class="flex"><label class="inline"><input type="checkbox" id="showWorld" checked>场景</label><label class="inline"><input type="checkbox" id="showTeleport">回传区</label><label class="inline"><input type="checkbox" id="showLabels" checked>编号</label></div><label class="inline">吸附<select id="snap" style="width:82px;padding:4px"><option>1</option><option>4</option><option selected>8</option><option>16</option><option>32</option></select></label></div>
 <div class="row ruler"><div class="flex"><b>量距</b><span id="distance"></span></div><button class="small flat" id="clearRuler" hidden>清除</button></div>
@@ -97,12 +135,42 @@
 </div>
 <footer class="row toolFoot"><span id="runtime">离线模式</span><span>本地作品 · 编辑预览，碰撞与光照以游戏为准</span></footer>
 </main>
-<dialog id="build"><div class="row"><h2>生成 BSP　<span class="hint" id="buildCurrent"></span></h2><button class="close" id="close">×</button></div><p id="buildInfo"></p><details><summary class="hint">编译器与游戏路径</summary><pre id="paths"></pre></details>
-<div id="buildControls"><div class="two"><label>编译质量<select id="quality"><option value="fast">快速 · VIS Fast / 1 次反弹</option><option value="full">精细 · VIS / RAD Extra</option></select></label><label class="inline"><input type="checkbox" id="install" checked>复制独立试跳副本到游戏</label></div>
-<p class="hint">编译时自动内嵌贴图并核验地板下的 UKS 署名。可另选一份 MAP、RMF 或 JMF 和配套 WAD 直接转换，当前工程可通过撤销恢复。模型、声音、天空盒等外部资源仍需另行提供。</p>
+<dialog id="build" aria-labelledby="buildHeading">
+<div class="row"><h2 id="buildHeading">生成 BSP　<span class="hint" id="buildCurrent"></span></h2><button class="close" id="close" title="关闭窗口，编译仍会继续" aria-label="关闭编译窗口">×</button></div>
+<p id="buildInfo"></p><details><summary>编译器与游戏路径</summary><pre id="paths"></pre></details>
+<div id="buildControls">
+<fieldset id="buildPrefs" class="buildPrefs"><div class="two">
+<label>编译质量<select id="quality"><option value="fast">快速试跳 · VIS Fast / 1 次反弹</option><option value="full">精细光照 · VIS / RAD Extra</option><option value="custom">自定义参数</option></select></label>
+<label class="inline"><input type="checkbox" id="install" checked>复制独立试跳副本到游戏</label></div>
+<details id="compileExtras"><summary>高级参数与碰撞诊断</summary>
+<div class="settingsGrid">
+<label>线程数<input id="jobThreads" type="number" min="1" max="32" value="4"></label>
+<label>碰撞方式<select id="jobClip"><option value="legacy">编译器默认</option><option value="precise">精确 · precise</option><option value="normalized">标准化 · normalized</option><option value="simple">简单 · simple</option><option value="smallest">最小 · smallest</option></select></label>
+<label>可见性 VIS<select id="jobVis"><option value="fast">快速</option><option value="normal">常规</option><option value="full">完整</option></select></label>
+<label>光照反弹次数<input id="jobBounce" type="number" min="0" max="16" value="1"></label>
+<label>最低光照<input id="jobMinLight" type="number" min="0" max="255" value="0"></label>
+<label>最大节点尺寸<input id="jobNode" type="number" min="0" max="8192" value="0"></label>
+<label>平滑角度 °<input id="jobSmooth" type="number" min="0" max="180" value="0" step="any"></label>
+<label>伽马 Gamma<input id="jobGamma" type="number" min="0" max="5" value="0" step="any"></label>
+<label>亮度倍率<input id="jobScale" type="number" min="0" max="16" value="0" step="any"></label>
+</div><div class="buildflags">
+<label class="inline"><input id="jobExtra" type="checkbox">精细采样 · RAD Extra</label>
+<label class="inline"><input id="jobEconomy" type="checkbox">精简碰撞体 · Clipeconomy</label>
+<label class="inline"><input id="jobDetailLog" type="checkbox">详细编译日志</label>
+<label class="inline"><input id="jobKeepHulls" type="checkbox">保留碰撞线框 .p0–.p3</label></div>
+<p class="hint">节点尺寸可填 64–8192。节点、平滑角度、最低光照、伽马和亮度倍率填 0 时采用工具默认值。改变碰撞方式后请在游戏中复测边角与滑坡。</p>
+</details></fieldset>
+<p class="hint">自动内嵌纹理并检查隐藏署名。也可以选择 MAP、RMF、JMF 或 UKS 工程及路线 JSON，搭配 WAD 直接转换，撤销可恢复原工程。模型、声音与天空图请另附。</p>
 <input type="file" id="directFiles" accept=".map,.rmf,.jmf,.json,.wad" multiple>
-<div class="flex"><button class="primary" id="compile">编译当前地图</button><button id="buildFilePick">选文件直接转换</button><button id="refresh">刷新路径</button></div></div><pre id="report" hidden></pre>
-<div class="flex" style="margin:8px 0"><button class="primary" id="downloadBsp" hidden>另存 BSP</button><button id="openBuildDir" hidden>打开输出目录</button></div><div id="play" hidden><div class="tools"><button class="primary" id="launch">启动 CS 1.6</button><button id="copy">复制换图命令</button></div><p class="hint">若游戏已开，直接在控制台使用上面的命令。先用 kz_mode 0 试跳，确认 kz_mpbhop 0。聊天中 /cp 存点，/gc 读点。</p></div></dialog>
+<div class="flex compileButtons"><button class="primary" id="compile">编译当前地图</button><button id="buildFilePick">选文件直接转换</button><button id="refresh">刷新路径</button></div>
+</div>
+<div id="buildJob" hidden>
+<div class="row"><span id="buildStage" role="status">准备编译</span><small id="buildStageTime"></small></div>
+<div id="buildNodes"><span>CSG</span><span>BSP</span><span>VIS</span><span>RAD</span></div>
+<div class="row"><span class="hint">后台编译使用启动时的地图副本。</span><div class="flex"><button id="buildStop" disabled>停止编译</button><button id="buildHide">返回编辑</button></div></div>
+</div>
+<pre id="report" hidden></pre>
+<div class="flex" id="buildBottom"><button class="primary" id="downloadBsp" hidden>另存 BSP</button><button id="buildPublish" hidden>投稿打包</button><button id="openBuildDir" hidden>打开输出目录</button><button id="buildLog" hidden>保存日志</button><button id="buildDebug">编译诊断</button></div><div id="play" hidden><div class="tools"><button class="primary" id="launch">启动 CS 1.6</button><button id="copy">复制换图命令</button></div><p class="hint">若游戏已开，直接在控制台使用上面的命令。安装配套 KZ 插件后，可用 kz_mode 0 和 kz_mpbhop 0 试跳，聊天中用 /cp 存点、/gc 读点。</p></div></dialog>
 <script>/*LIB*/</script>
 <script>/*ENGINE*/</script>
 <script>/*APP*/</script>

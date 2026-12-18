@@ -4,6 +4,7 @@ const EditTools=(()=>{
   let pts=[];for(const p of g.fs.flatMap(f=>f.poly))if(!pts.some(a=>length(sub(a,p))<.01))pts.push(p);return pts
  }
  function vertex(it,ids,delta){
+  if(typeof Advanced!=='undefined')return Advanced.vertices(it,ids,p=>S.add(p,delta));
   const prev=vertices(it.g),pts=prev.map((p,j)=>ids.includes(j)?S.add(p,delta):p);
   if(pts.length>32)fail('顶点过多。请先将这块几何切成较小的部分，每部分最多 32 个顶点。');
   if(pts.some((p,j)=>pts.some((q,k)=>k<j&&length(sub(p,q))<.05)))fail('两个顶点重合。请保留间距，或使用切割工具。');

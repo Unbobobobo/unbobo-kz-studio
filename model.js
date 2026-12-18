@@ -18,7 +18,7 @@ const Build=(()=>{
   if(!list.length){lo=[-256,-256,-128];hi=[256,256,128]}
   return {lo,hi,center:add(lo,hi).map(v=>v*.5),size:sub(hi,lo)}
  }
- function change(item,rows){I.geo(rows);item.e.solids[item.bi]=rows}
+ function change(item,rows){I.geo(rows);if(typeof Build.onChange==='function')Build.onChange(rows,item.lines);item.e.solids[item.bi]=rows}
  function transform(items,fn,spin=null){
   for(const it of items){if(it.point){it.e.kv.origin=I.V(fn(it.g.center));continue}
    const moved=it.g.fs.map(f=>{
@@ -31,18 +31,21 @@ const Build=(()=>{
    });change(it,moved)
   }
  }
- function move(items,delta){transform(items,p=>add(p,delta))}
+ function move(items,delta){if(typeof Advanced!=='undefined'&&!Advanced.uvLock)return Advanced.affine(items,[[1,0,0],[0,1,0],[0,0,1]],[0,0,0],false,delta);transform(items,p=>add(p,delta))}
  function resize(items,axis,n){
   const box=bounds(items);if(!box.size[axis]||n<1||n>8190)fail('该轴尺寸无法调整。');
+  if(typeof Advanced!=='undefined')return Advanced.affine(items,[[1,0,0],[0,1,0],[0,0,1]].map((r,i)=>i===axis?r.map(x=>x*n/box.size[axis]):r),box.lo);
   transform(items,p=>p.map((v,i)=>i===axis?box.lo[i]+(v-box.lo[i])*n/box.size[i]:v))
  }
  function stretch(items,lo,hi){
   const old=bounds(items);if(hi.some((v,i)=>v-lo[i]<1||!old.size[i]))fail('该方向无法再缩小。');
+  if(typeof Advanced!=='undefined')return Advanced.affine(items,[[1,0,0],[0,1,0],[0,0,1]].map((r,i)=>r.map(x=>x*(hi[i]-lo[i])/old.size[i])),old.lo,Advanced.uvLock,sub(lo,old.lo));
   transform(items,p=>p.map((v,i)=>lo[i]+(v-old.lo[i])*(hi[i]-lo[i])/old.size[i]))
  }
  function rotate(items,[u,v]){
   let c=bounds(items).center;
   function rot(p){let q=p.slice();q[u]=-p[v];q[v]=p[u];return q}
+  if(typeof Advanced!=='undefined'&&!Advanced.uvLock)return Advanced.affine(items,Advanced.matrix('rotate',3-u-v,u===0&&v===2?-90:90),c,false);
   transform(items,p=>add(c,rot(sub(p,c))),rot)
  }
  function split(it,axis,a,b,tex){

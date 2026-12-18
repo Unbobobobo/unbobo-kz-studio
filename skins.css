@@ -1,0 +1,209 @@
+/* Seven mutually exclusive choices. Keep preview swatches independent of the active skin. */
+:root {
+  --uks-red: #bd3344;
+  --uks-yellow: #f5c526;
+  --uks-green: #087649;
+  --uks-blue: #225cc2;
+}
+#settingsDialog .settingsBody { padding: 20px 25px 17px; }
+#settingsDialog h2 { margin-bottom: 13px; }
+#settingsDialog .themes label { padding: 7px 8px 9px; gap: 7px; }
+#settingsDialog .mini { height: 52px; }
+#settingsDialog .solidSkins {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+#settingsDialog .solidSkins label {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  padding: 9px 4px;
+  border: 1px solid var(--stroke);
+  border-radius: 9px;
+  background: var(--soft);
+}
+#settingsDialog .solidSkins input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+#settingsDialog .solidSkins span {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  background: var(--swatch);
+  color: white;
+  box-shadow: inset 0 0 0 1px #0001;
+  pointer-events: none;
+}
+#settingsDialog input[value="red"] + span { --swatch: var(--uks-red); }
+#settingsDialog input[value="yellow"] + span { --swatch: var(--uks-yellow); color: #352806; }
+#settingsDialog input[value="green"] + span { --swatch: var(--uks-green); }
+#settingsDialog input[value="blue"] + span { --swatch: var(--uks-blue); }
+#settingsDialog .solidSkins input:checked + span::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+#settingsDialog fieldset label:hover { border-color: var(--fine); }
+#settingsDialog .solidSkins label:has(input:checked) {
+  border-color: var(--fine);
+  box-shadow: inset 0 0 0 1px var(--fine);
+  color: var(--fine);
+  font-weight: 650;
+}
+#settingsDialog fieldset input:focus-visible { outline: none; }
+#settingsDialog fieldset label:has(input:focus-visible) {
+  outline: 2px solid var(--fine);
+  outline-offset: 2px;
+}
+#settingsDialog #settingsStatus { margin: 7px 0 0; line-height: 18px; }
+#settingsDialog .flightSettings,
+#settingsDialog .apiEntry { margin-top: 12px; padding-top: 12px; }
+#settingsDialog .flightHeading { margin-bottom: 5px; }
+#settingsDialog .actions { flex: none; padding: 12px 25px; }
+@media (max-height: 665px) {
+  #settingsDialog .settingsBody { padding-block: 13px; }
+  #settingsDialog .mini { height: 42px; }
+  #settingsDialog .actions { padding-block: 9px; }
+}
+@media (max-width: 525px) {
+  #settingsDialog .solidSkins { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #settingsDialog .settingsBody, #settingsDialog .actions { padding-inline: 16px; }
+}
+
+/* A solid header, restrained tinted surfaces and accessible text.
+   Never alter canvas, texture, axis or warning colors. */
+html[data-color-skin="red"] { --bar: var(--uks-red); --accent: #ac2336; }
+html[data-color-skin="yellow"] { --bar: var(--uks-yellow); --accent: #855500; --bar-ink: #342708; }
+html[data-color-skin="green"] { --bar: var(--uks-green); --accent: #066940; }
+html[data-color-skin="blue"] { --bar: var(--uks-blue); --accent: #184fae; }
+html[data-color-skin] {
+  --on-bar: var(--bar-ink, white);
+  --deep: color-mix(in srgb, var(--accent) 80%, black);
+  --bg: color-mix(in srgb, var(--bar) 6%, #f5f7fa);
+  --line: color-mix(in srgb, var(--bar) 16%, #dfe5eb);
+  --cyan: var(--accent);
+  --uks-soft: color-mix(in srgb, var(--bar) 5%, white);
+  --uks-control: color-mix(in srgb, var(--bar) 14%, #cfd8df);
+  --uks-hover: color-mix(in srgb, var(--bar) 10%, white);
+  --uks-tint: color-mix(in srgb, var(--bar) 14%, white);
+  --uks-tint-line: color-mix(in srgb, var(--accent) 53%, white);
+  --uks-track: var(--uks-tint-line) transparent;
+}
+html[data-color-skin] ::selection { background: var(--uks-tint); color: var(--deep); }
+html[data-color-skin] #bench { --surf: color-mix(in srgb, var(--bar) 3%, white); }
+html[data-color-skin] #bench .topb,
+html[data-color-skin] #classic header,
+html[data-color-skin] #welcomeDialog .welcomeHead {
+  color: var(--on-bar);
+  background: var(--bar);
+  border-color: var(--bar);
+}
+html[data-color-skin] #classic header {
+  /* Extend the background into the existing page gutters without resizing controls. */
+  box-shadow: 0 0 0 100vw var(--bar);
+  clip-path: inset(0 -100vw);
+}
+html[data-color-skin] #bench .topb .vr { background: color-mix(in srgb,var(--on-bar) 35%,transparent); }
+html[data-color-skin] #bench .topb .word small,
+html[data-color-skin] #classic header .uksTag,
+html[data-color-skin] #welcomeDialog :is(.brand,.version,h2) {
+  color: var(--on-bar);
+  background: transparent;
+  border-color: color-mix(in srgb, var(--on-bar) 55%, transparent);
+}
+html[data-color-skin] :is(#bench .topb .word,#classic header .logo,#welcomeDialog .brand) svg { filter: none; }
+html[data-color-skin] :is(#bench .topb .word,#classic header .logo,#welcomeDialog .brand) svg path { fill: var(--on-bar); }
+html[data-color-skin] :is(#bench .topb .word,#classic header .logo,#welcomeDialog .brand) svg path:first-child { opacity: .86; }
+html[data-color-skin] :is(#bench .topb .word,#classic header .logo,#welcomeDialog .brand) svg path:nth-child(3) { opacity: .56; }
+html[data-color-skin] :is(#bench .topb .word,#classic header .logo,#welcomeDialog .brand) svg path:nth-child(4) { opacity: .72; }
+html[data-color-skin] #bench .topb button.ghost,
+html[data-color-skin] #bench .topb #brefOpen,
+html[data-color-skin] #classic header button:not(.primary),
+html[data-color-skin] #bench .topb #bzip {
+  color: var(--on-bar);
+  background: transparent;
+  border-color: transparent;
+}
+html[data-color-skin] #classic header button:not(.primary),
+html[data-color-skin] #bench .topb #bzip { border-color: color-mix(in srgb, var(--on-bar) 45%, transparent); }
+html[data-color-skin] #bench .topb button.ghost:hover:not(:disabled),
+html[data-color-skin] #bench .topb #brefOpen:hover,
+html[data-color-skin] #bench .topb #bzip:hover,
+html[data-color-skin] #classic header button:not(.primary):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--on-bar) 10%, var(--bar));
+  color: var(--on-bar);
+}
+html[data-color-skin] :is(#bench .topb, #classic header) button:focus-visible { outline-color: var(--on-bar); }
+html[data-color-skin] :is(#bench, #classic, #build) button.primary:hover:not(:disabled),
+html[data-color-skin] .uksDialog .go:hover { background: var(--deep); border-color: var(--deep); filter: none; }
+html[data-color-skin] #bench .topb #bcompile,
+html[data-color-skin] #classic header button.primary {
+  background: color-mix(in srgb, var(--on-bar) 93%, var(--bar));
+  color: var(--deep);
+  border-color: var(--on-bar);
+}
+html[data-color-skin="yellow"] #bench .topb #bcompile,
+html[data-color-skin="yellow"] #classic header button.primary { color: var(--bar); }
+html[data-color-skin] #bench .topb #bcompile:hover:not(:disabled),
+html[data-color-skin] #classic header button.primary:hover:not(:disabled) {
+  border-color: var(--on-bar);
+  background: var(--deep);
+  color: white;
+}
+html[data-color-skin] #bench .footb,
+html[data-color-skin] #classic :is(.status,.nav,.ruler,.seg) { background: var(--uks-soft); }
+html[data-color-skin] #bviews { background: var(--uks-control); }
+html[data-color-skin] #bench .ph :is(button,.badge),
+html[data-color-skin] #bench .aibar .promptb { border-color: var(--uks-control); }
+html[data-color-skin] #bench .aibar .promptb:focus-within,
+html[data-color-skin] #bench .trip label:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--uks-tint);
+}
+html[data-color-skin] #bench :is(button.active,button.ghost.active,.ph button.active),
+html[data-color-skin] #classic :is(.on,button.on,.seg button.on,.uksTag,#feedback:not(.error)) {
+  color: var(--deep);
+  border-color: var(--uks-tint-line);
+  background: var(--uks-tint);
+}
+html[data-color-skin] #bench :is(button.active,button.ghost.active,.ph button.active):hover:not(:disabled),
+html[data-color-skin] #classic :is(button.on,.seg button):hover:not(:disabled) {
+  color: var(--deep);
+  border-color: var(--accent);
+  background: var(--uks-hover);
+}
+html[data-color-skin] #bench :is(.subb,.commandBar) button.ghost:not(.active):hover:not(:disabled) {
+  color: var(--deep);
+  background: var(--uks-hover);
+}
+html[data-color-skin] #bench :is(.gRow b,.guideTop a,#bguideScroll a),
+html[data-color-skin] #classic .tile span { color: var(--accent); }
+html[data-color-skin] #classic .tile { border-color: var(--uks-tint-line); background: var(--uks-soft); }
+html[data-color-skin] #classic .tile:hover { border-color: var(--accent); }
+html[data-color-skin] #classic .steps button.ed { box-shadow: inset 0 -2px var(--accent); }
+html[data-color-skin] #bench .box10 { background: color-mix(in srgb,var(--bar) 15%,transparent); }
+html[data-color-skin] .uksDialog {
+  --stroke: var(--line);
+  --soft: var(--uks-soft);
+  --fine: var(--accent);
+  --cta: var(--accent);
+}
+html[data-color-skin] #welcomeDialog .level { color: var(--on-bar); }
+html[data-color-skin] #welcomeDialog .level :is([stroke],g[stroke]) { stroke: currentColor; }
+html[data-color-skin] #welcomeDialog .level :is(path,circle)[fill] { fill: currentColor; fill-opacity: .23; }
+html[data-color-skin] #welcomeDialog .level #uksGrid path { stroke: currentColor; }
+html[data-color-skin] #welcomeDialog .level path[fill="url(#uksGrid)"] { fill: url(#uksGrid); fill-opacity: .7; }
+html[data-color-skin] #welcomeDialog .level path[fill="url(#uksFade)"] { fill: none; }
+html[data-color-skin] #welcomeDialog .level path[fill="#ffdc91"] { fill-opacity: 1; }

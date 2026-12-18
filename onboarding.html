@@ -51,6 +51,14 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
 #settingsDialog .themes label:has(input:checked){border-color:var(--fine);box-shadow:inset 0 0 0 1px var(--fine);color:var(--fine);font-weight:650}
 #settingsDialog .mini{grid-column:1/-1;height:67px;display:block;border-radius:5px;overflow:hidden;border:1px solid #8598a459}
 #settingsDialog .mini svg{width:100%;height:100%;display:block}
+#settingsDialog .flightSettings{border-top:1px solid var(--stroke);padding-top:14px;margin-top:17px}
+#settingsDialog .flightSettings .flightHeading{display:flex;align-items:center;justify-content:space-between;color:var(--heading);margin-bottom:9px}
+#settingsDialog #resetFlight{padding:2px 0;background:none;border:0;font-size:12px;color:var(--fine)}
+#settingsDialog #resetFlight:hover{text-decoration:underline;text-underline-offset:3px}
+#settingsDialog .flightLine{display:grid;grid-template-columns:105px minmax(80px,1fr) 78px;gap:10px;align-items:center;padding:5px 0}
+#settingsDialog .flightLine input{padding:0;margin:0;border:0;accent-color:var(--fine);cursor:pointer;background:none}
+#settingsDialog .flightLine output{color:var(--heading);font-size:13px;font-weight:550;text-align:right;font-variant-numeric:tabular-nums}
+#settingsDialog .flightSettings p{font-size:12px;line-height:1.5;margin:6px 0 0;color:var(--subtle)}
 #settingsDialog #settingsStatus{margin:11px 0 0;font-size:12px;color:var(--subtle)}
 #settingsDialog .actions>button:first-child{padding-left:0;border:none;background:none;color:var(--fine)}
 @media(max-height:610px){#welcomeDialog .welcomeHead{padding:15px 24px}#welcomeDialog h2{font-size:24px;margin-top:6px}#welcomeCopy{padding:16px 24px}.uksDialog .actions{padding:12px 24px}}
@@ -79,10 +87,11 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
     <path d="M242 48V11" stroke="#e1ffe8" stroke-width="1.8" stroke-linecap="round"/><path d="m243 11 23 6-23 7z" fill="#ffdc91"/>
     <ellipse cx="242" cy="48" rx="6" ry="2.7" stroke="#d0ffd9"/>
   </svg>
-  <div class="brand"><!--LOGO-->Unbobo KZ Studio <span class="version">0.9</span></div>
+  <div class="brand"><!--LOGO-->Unbobo KZ Studio <span class="version">1.0</span></div>
   <h2 id="welcomeTitle"><!--TITLE--></h2>
 </div>
 <div id="welcomeCopy"><!--INTRO--></div>
+<div class="apiEntry"><p>可在右上角“设置”接入自己的 API，分别用于建造规划和纹理生成。在线调用可能计费，离线制图无需密钥。</p><button id="welcomeAPI">AI 与 API</button></div>
 <div class="actions">
   <label><input type="checkbox" id="welcomeSkip">下次不再显示</label>
   <button class="go" id="welcomeEnter" autofocus>进入 UKS<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
@@ -90,9 +99,25 @@ html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
 </dialog>
 <dialog class="uksDialog" id="settingsDialog" aria-labelledby="settingsTitle">
  <div class="settingsBody">
-  <h2 id="settingsTitle">设置</h2>
-  <fieldset><legend>界面外观</legend><div class="themes"><!--THEMES--></div></fieldset>
+  <h2 id="settingsTitle">设置 <span style="font-size:12px;letter-spacing:.15px;font-weight:500;color:var(--subtle);margin-left:8px">Unbobo KZ Studio　1.0</span></h2>
+  <fieldset>
+   <legend>界面皮肤</legend>
+   <div class="themes"><!--THEMES--></div>
+   <div class="solidSkins">
+    <label><input type="radio" name="uksTheme" value="red"><span aria-hidden="true"></span>红色</label>
+    <label><input type="radio" name="uksTheme" value="yellow"><span aria-hidden="true"></span>黄色</label>
+    <label><input type="radio" name="uksTheme" value="green"><span aria-hidden="true"></span>绿色</label>
+    <label><input type="radio" name="uksTheme" value="blue"><span aria-hidden="true"></span>蓝色</label>
+   </div>
+  </fieldset>
   <p id="settingsStatus" role="status"></p>
+  <div class="flightSettings" role="group" aria-labelledby="flightSettingsTitle">
+   <div class="flightHeading"><b id="flightSettingsTitle">3D 飞行</b><button id="resetFlight" aria-label="恢复默认飞行设置">恢复默认</button></div>
+   <div class="flightLine"><label for="lookSensitivity">鼠标灵敏度</label><input type="range" min="25" max="300" step="5" value="100" id="lookSensitivity"><output for="lookSensitivity" id="lookSensitivityValue">100%</output></div>
+   <div class="flightLine"><label for="flightSpeed">默认飞行速度</label><input type="range" min="60" max="1920" step="30" value="480" id="flightSpeed"><output for="flightSpeed" id="flightSpeedValue">480 u/s</output></div>
+   <p>三视图和 KZ 路线共用。飞行时滚轮临时调速，按住 Shift 加速。</p>
+  </div>
+  <div class="apiEntry"><p>选择建造和纹理服务商，填写模型与 API Key。<br>本次运行有效，可随时更换或清除。</p><button id="settingsAPI">AI 与 API</button></div>
  </div>
  <div class="actions"><button id="settingsAbout">查看作者介绍</button><button class="go" id="settingsClose">完成</button></div>
 </dialog>

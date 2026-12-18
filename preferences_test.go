@@ -19,9 +19,9 @@ func TestPreferences(t *testing.T) {
 	if bytes.Count(ui, []byte("/*UKS_PREFS*/null")) != 1 {
 		t.Fatal("missing bootstrap slot")
 	}
-	for _, mode := range []string{"light", "dark", "system"} {
+	for _, mode := range []string{"light", "dark", "system", "red", "yellow", "green", "blue"} {
 		for _, skip := range []bool{false, true} {
-			p := preferences{mode, skip}
+			p := preferences{Theme: mode, SkipWelcome: skip, LookSensitivity: 175, FlightSpeed: 840}
 			if err := savePrefs(file, p); err != nil {
 				t.Fatal(err)
 			}
@@ -39,7 +39,7 @@ func TestPreferences(t *testing.T) {
 			}
 		}
 	}
-	for _, bad := range []string{"{}", "[]", "null", "{\"theme\":\"dark\",\"skipWelcome\":12}", "{\"theme\":\"</script>\",\"skipWelcome\":true}", strings.Repeat("x", 1200)} {
+	for _, bad := range []string{"{}", "[]", "null", `{"theme":"#ffee00","skipWelcome":true}`, `{"theme":"pink","skipWelcome":false}`, "{\"theme\":\"dark\",\"skipWelcome\":12}", "{\"theme\":\"</script>\",\"skipWelcome\":true}", strings.Repeat("x", 1200)} {
 		if err := os.WriteFile(file, []byte(bad), 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -68,5 +68,24 @@ func TestPreferencesHTTP(t *testing.T) {
 	defer mu.Unlock()
 	if w := post(origin); w.Code != 200 || !isfile(prefFile) {
 		t.Fatal("saving while busy", w.Body.String())
+	}
+}
+
+func TestFlightSettings(t *testing.T) {
+	prior, ok := parsePrefs([]byte(`{"theme":"light","skipWelcome":true}`))
+	if !ok || prior.Theme != "light" || !prior.SkipWelcome || prior.LookSensitivity != 100 || prior.FlightSpeed != 480 {
+		t.Fatal("legacy preference migration", prior)
+	}
+	for _, test := range []struct {
+		look, speed int
+		ok          bool
+	}{
+		{25, 60, true}, {300, 1920, true}, {100, 480, true}, {24, 480, false}, {0, 480, false}, {301, 60, false}, {125, 30, false}, {125, 1950, false}, {99, 480, false}, {100, 481, false},
+	} {
+		data, _ := json.Marshal(preferences{Theme: "system", LookSensitivity: test.look, FlightSpeed: test.speed})
+		got, ok := parsePrefs(data)
+		if ok != test.ok || ok && (got.LookSensitivity != test.look || got.FlightSpeed != test.speed) {
+			t.Fatalf("unexpected preferences %+v -> %+v", test, got)
+		}
 	}
 }

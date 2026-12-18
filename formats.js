@@ -69,7 +69,8 @@ function bin(b){
  const int=()=>d.getInt32(get(4),true),num=()=>{let f=d.getFloat32(get(4),true);if(!Number.isFinite(f))fail('无效浮点值，字节 '+i);return f},count=(max=100000)=>{let n=int();if(n<0||n>max)fail('异常记录数 '+n+'，字节 '+i);return n};
  const str=n=>{const bytes=b.subarray(get(n),i),end=bytes.indexOf(0);return text(end<0?bytes:bytes.subarray(0,end))},js=()=>{let n=int();return n===-1?'':str(n)},cs=()=>str(d.getUint8(get(1))),v=()=>[num(),num(),num()],skip=n=>{get(n)};
  const many=(fn,max)=>Array.from({length:count(max)},fn),props=(kv,read)=>many(()=>{let k=read(),v=read();prop(kv,k,v)},32768);
- return {int,num,count,str,js,cs,v,skip,many,props,left:()=>b.length-i}
+ const byte=()=>d.getUint8(get(1)),dbl=()=>{let n=d.getFloat64(get(8),true);if(!Number.isFinite(n))fail('无效双精度值。');return n};
+ return {int,num,count,str,js,cs,v,skip,many,props,byte,dbl,offset:()=>i,left:()=>b.length-i}
 }
 function fromPolys(fs){
  let verts=fs.flatMap(f=>f.v);if(!verts.length)verts=fs.flatMap(f=>f.p||[]);if(!verts.length)fail('空多面体。');
@@ -81,52 +82,8 @@ function fromPolys(fs){
   return line(p,(f.t||'UKS_MISSING').split(/[\\/]/).pop(),f.a||axes(p,...f.legacy))
  });geo(rows);return rows
 }
-function readJMF(bytes){
- const r=bin(bytes),{int,num,count,str,js,v,skip,many,props}=r;
- if(str(4)!=='JHMF')fail('无效的 JMF 文件头。');let version=int();if(![121,122].includes(version))fail('JMF '+version+' 暂不支持。');
- many(js);if(version===122)for(let i=0;i<3;i++){js();skip(32)}
- skip(count()*20);many(()=>{js();skip(9)});skip(24);skip(count()*32);
- const paths=count();for(let i=0;i<paths;i++){js();js();skip(12);many(()=>{js();js();skip(32);props({},js)})}
- const all=[];
- while(r.left()){
-  let e=ent(js()),origin=v();skip(16);for(let i=0;i<13;i++)js();let flags=int(),angles=v();skip(64);
-  props(e.kv,js);if(flags&&!e.kv.spawnflags)e.kv.spawnflags=String(flags);
-  skip(count()*4);
-  e.solids=many(()=>{
-   const patches=count();skip(16);skip(count()*4);
-   if(patches)fail('此 JMF 含曲面 Patch，已停止以避免丢失几何。');
-   return fromPolys(many(()=>{
-    skip(4);let n=count(4096),a=Array.from({length:8},num),sx=num(),sy=num(),rot=num();skip(20);
-    const t=str(64);skip(20);const pts=[];for(let j=0;j<n;j++){pts.push(v());skip(12)}return {v:pts,a:a.concat([rot,sx,sy]),t}
-   },128))
-  },24000);
-  if(!e.solids.length&&e.kv.classname!=='worldspawn')e.kv.origin=V(origin);
-  if(angles.some(x=>x)&&!('angles'in e.kv)&&!('angle'in e.kv)&&e.kv.classname!=='worldspawn')e.kv.angles=V(angles);
-  all.push(e)
- }
- return normalize(all,'JMF '+version,['已展开分组，载入隐藏物体。相机、可见组与编辑器视图不回写。',...(paths?['有 '+paths+' 条路径，仅保留普通实体。']:[])])
-}
-function readRMF(bytes){
- const {int,num,count,str,cs,v,skip,many,props}=bin(bytes),ver=Math.round(num()*10);
- if(str(3)!=='RMF'||![16,18,22].includes(ver))fail('支持 RMF 1.6、1.8 和 2.2，请检查文件头。');
- skip(count()*140);const all=[];
- function object(parent,depth=0){
-  if(depth>96)fail('分组嵌套过深。');const type=cs();if(!['CMapWorld','CMapGroup','CMapEntity','CMapSolid'].includes(type))fail('未知 RMF 对象 '+type);
-  const isEnt=type==='CMapEntity'||type==='CMapWorld';const e=isEnt?ent(''):parent;if(!e)fail('RMF 缺少根节点。');if(isEnt)all.push(e);
-  skip(7);many(()=>object(e,depth+1),40000);
-  if(type==='CMapSolid'){
-   e.solids.push(fromPolys(many(()=>{
-    const t=str(ver===16?40:260);let a,legacy;
-    if(ver===22)a=Array.from({length:11},num);else legacy=Array.from({length:5},num);
-    skip(ver===16?4:16);const pts=many(v,4096),p=[v(),v(),v()];return {t,a,legacy,v:pts,p}
-   },128)))
-  }else if(isEnt){
-   e.kv.classname=cs();skip(4);const flags=int();props(e.kv,cs);if(flags&&!e.kv.spawnflags)e.kv.spawnflags=String(flags);skip(12);
-   if(type==='CMapEntity'){skip(2);const origin=v();skip(4);if(!e.solids.length)e.kv.origin=V(origin)}
-  }
- }
- object(null);const paths=count();return normalize(all,'RMF '+(ver/10).toFixed(1),['已展开分组，载入隐藏物体。相机和可见组不回写。',...(paths?['有 '+paths+' 条路径，不会转为普通实体。']:[])])
-}
+function readJMF(bytes){return NativeIO.read('jmf',bytes)}
+function readRMF(bytes){return NativeIO.read('rmf',bytes)}
 function readWAD(b){
  if(b.length<12||text(b.subarray(0,4))!=='WAD3')fail('仅支持 GoldSrc WAD3 纹理包。');
  const d=new DataView(b.buffer,b.byteOffset,b.byteLength),u=i=>d.getUint32(i,true),count=u(4),base=u(8);
@@ -163,5 +120,5 @@ function signed(all){
  return {...result,plate}
 }
 function parseFile(name,bytes){const e=name.split('.').pop().toLowerCase();if(e==='map')return readMAP(text(bytes));if(e==='jmf')return readJMF(bytes);if(e==='rmf')return readRMF(bytes);if(e==='wad')return readWAD(bytes);fail('请选择 .map、.jmf、.rmf 或 .wad 文件。')}
-return {parseFile,geo,readMAP,readRMF,readJMF,readWAD,rawMap,signed,line,axes,ent,material,text,normalize,V}
+return {bin,fromPolys,parseFile,geo,readMAP,readRMF,readJMF,readWAD,rawMap,signed,line,axes,ent,material,text,normalize,V}
 })();

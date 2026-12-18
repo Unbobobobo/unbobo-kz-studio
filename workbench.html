@@ -114,11 +114,11 @@
 </style>
 <div id="bench">
 <div class="topb rowb">
-<div class="word rowb"><svg viewBox="0 0 36 36"><path d="M2 21 12 15 22 21 12 27Z" fill="#56c3a9"/><path d="M14 13 24 7 34 13 24 19Z" fill="#91f5ce"/><path d="M2 23 12 29 12 34 2 28ZM14 29 22 24 22 29 14 34Z" fill="#397970"/><path d="M14 15 24 21 24 26 14 20ZM26 21 34 16 34 21 26 26Z" fill="#68bfa7"/></svg>UKS <small>STUDIO　0.9</small></div>
-<i class="vr"></i><button class="ghost" id="bnew" data-ic="new">新建</button><button class="ghost" id="bopen" data-ic="open">打开</button><button class="ghost" id="bsave" data-ic="save">保存工程</button><input id="bfiles" type="file" accept=".map,.jmf,.rmf,.wad,.json" multiple>
+<div class="word rowb" title="Unbobo KZ Studio 1.0" aria-label="Unbobo KZ Studio 1.0"><svg viewBox="0 0 36 36"><path d="M2 21 12 15 22 21 12 27Z" fill="#56c3a9"/><path d="M14 13 24 7 34 13 24 19Z" fill="#91f5ce"/><path d="M2 23 12 29 12 34 2 28ZM14 29 22 24 22 29 14 34Z" fill="#397970"/><path d="M14 15 24 21 24 26 14 20ZM26 21 34 16 34 21 26 26Z" fill="#68bfa7"/></svg>UKS <small>1.0</small></div>
+<i class="vr"></i><button class="ghost" id="bnew" data-ic="new">新建</button><button class="ghost" id="bopen" data-ic="open" title="打开 UKS、MAP、JMF、RMF、WAD 或地图 ZIP，BSP 和 RES 可只读检查">打开</button><button class="ghost" id="bsave" data-ic="save">保存工程</button><input id="bfiles" type="file" accept=".map,.jmf,.rmf,.wad,.json,.zip,.bsp,.res,.mdl,.spr,.wav,.mp3,.tga,.bmp,.bik,.txt" multiple>
 <i class="vr"></i><span id="bfileName"></span><span class="spc"></span><input type="file" id="bfgdfile" accept=".fgd" multiple><button id="bfgd" class="ghost" title="载入实体定义文件，可多选">载入 FGD</button><button class="ghost" id="bclassic" data-ic="route">KZ 路线</button><button id="brefOpen" class="ghost" title="人物尺寸、板距、跳高、滑坡、切固体、空中加速与转弯">KZ 速查</button><button class="ghost" id="bmaker" data-ic="magic">纹理工坊</button>
 <i class="vr"></i><button class="ghost" id="bcheck">地图检查</button><button id="bzip" data-ic="down">导出 MAP</button><button class="primary" id="bcompile" data-ic="play">生成 BSP</button>
-<button class="ghost" id="bsettings" aria-haspopup="dialog" title="设置 · 切换外观和查看作者介绍"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>设置</button>
+<button class="ghost" id="bsettings" aria-haspopup="dialog" title="设置 · 界面皮肤、3D 飞行、AI 与 API、作者介绍"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>设置</button>
 </div>
 <div class="subb rowb">
 <button class="ghost" id="bundo" data-ic="undo" title="撤销 Ctrl+Z"></button><button class="ghost" id="bredo" data-ic="redo" title="重做 Ctrl+Shift+Z"></button><i class="vr"></i>
@@ -128,7 +128,23 @@
 <select id="bpoint" hidden><option>light</option><option>info_player_start</option><option>info_teleport_destination</option><option>info_target</option><option>ambient_generic</option><option>env_glow</option></select>
 <span class="spc"></span><button id="bisolate" class="ghost" title="只看选区 / 恢复全部　I">隔离</button><button id="bfit" class="ghost" data-ic="fit" title="适配全部视图 · A">全图</button><button id="broom" class="ghost" data-ic="room" title="包围当前场景，缺少时添加出生点和灯光">加外壳</button><button id="bhelp" class="ghost" data-ic="help" title="操作帮助"></button>
 </div>
-<div id="bviews"></div>
+<div class="commandBar rowb" aria-label="编辑工具">
+<button class="ghost" id="bgeometry" title="切割保留侧、任意角旋转、镜像、倾斜、合并与多顶点编辑">几何工具 <span>⌄</span></button>
+<button class="ghost" id="buvPlus" title="锁定、展开、贴合及批量替换">批量贴图</button>
+<i class="vr"></i>
+<button class="ghost" id="bgroups" title="分组、可见组与颜色　G">分组管理</button>
+<button class="ghost" id="bentities">实体管理</button>
+<button class="ghost" id="bpaths">路径</button>
+<button class="ghost" id="bcameras">相机与底图</button>
+<button class="ghost" id="bassets">场景资源</button>
+<i class="vr"></i>
+<button class="ghost" id="bjump" title="先选起跳台，Shift 再选落点">试算跳跃</button>
+<button class="ghost" id="bdebug">编译诊断</button>
+<span class="spc"></span>
+<button class="ghost" id="bbackup" title="自动备份与恢复"><span id="bbackStatus"></span>恢复中心</button>
+<button class="ghost" id="bnative">导出 JMF / RMF</button>
+</div>
+<div id="bviews" role="group" aria-label="三视图和 3D 透视图"></div>
 <div id="binspector">
 <div class="cardb">
 <div class="hd">对象属性<small id="bselnum"></small><button id="bprops" class="smallb ghost" data-ic="edit" title="实体键值与世界属性"></button></div>
@@ -143,7 +159,12 @@
 <div class="rowb even"><button id="bface">贴到当前面</button><button id="ball">贴到所选物体</button></div>
 <button class="banner" id="bmissing" hidden></button><div id="btiles"></div>
 </div></div>
-<div class="aibar"><div class="rowb promptb"><span class="lead rowb" data-ic="magic">智能建造</span><input id="bprompt" maxlength="1600" aria-label="建造指令" placeholder="选中一个跳台，输入「向右生成 6 级台阶，每级升高 16」"><select id="bengine"><option value="local">本地规则</option><option value="online">OpenAI</option></select><button id="bpreview" class="primary">预览建造</button></div><div id="bplaninfo" class="rowb" hidden><span></span><button id="bcancel">放弃</button><button id="baccept" class="primary">应用到地图</button></div></div>
+<div class="aibar"><div class="rowb promptb"><span class="lead rowb" data-ic="magic">智能建造</span><button class="ghost" id="blayout" title="多行生成构件，用 @ X Y Z 设置独立偏移">组合建造</button><input id="bprompt" maxlength="1600" aria-label="建造指令" placeholder="选中一个跳台，输入「向右生成 6 级台阶，每级升高 16」"><select id="bengine"><option value="local">本地规则</option><option value="online">在线规划</option></select><button id="bpreview" class="primary">预览建造</button></div><div id="bplaninfo" class="rowb" hidden>
+ <span role="status" aria-live="polite"><strong id="bplanTitle"></strong><small id="bplanDetail"></small></span>
+ <button id="bcancel">放弃</button>
+ <button id="bplanRoute" class="primary" hidden>带入 KZ 路线</button>
+ <button id="baccept" class="primary" hidden>应用到地图</button>
+</div></div>
 <div class="rowb footb"><span id="bmsg" role="status"></span><span id="bcoord"></span><span id="bcount"></span><span id="bconn"></span></div>
 <!--GUIDE-->
 <dialog id="bmodal"><div class="hd"><span id="btitle"></span><span class="spc"></span><button data-dismiss>×</button></div><p id="bdesc"></p><div id="bfields"></div><div class="rowb" id="bactions" style="flex-wrap:wrap;justify-content:flex-end;margin-top:14px"></div><div id="berror" class="banner"></div></dialog>
@@ -152,7 +173,7 @@
 <div class="rowb even"><button id="btextMode" class="active">文生图</button><button id="bimageMode">图生图</button></div>
 <div class="rowb" id="brefRow" hidden><button id="brefLoad">选参考图</button><button id="brefCurrent">用当前纹理</button><input type="file" id="brefFile" accept="image/png,image/jpeg,image/webp"><canvas width="42" height="42" id="bref"></canvas></div>
 <label>纹理描述<textarea id="btexturePrompt" maxlength="1800" rows="3">青灰色的旧砖墙，石灰勾缝，表面粗糙</textarea></label>
-<div class="rowb"><label>生成方式<select id="btextureEngine"><option value="local">本地程序纹理</option><option value="online">OpenAI 图片模型</option></select></label><label id="bseedLabel">随机种子<input type="number" value="31" id="bseed"></label></div>
+<div class="rowb"><label>生成方式<select id="btextureEngine"><option value="local">本地程序纹理</option><option value="online">在线生成</option></select></label><button id="btextureAPI" hidden>配置 API</button><label id="bseedLabel">随机种子<input type="number" value="31" id="bseed"></label></div>
 <label id="bweightLabel" hidden>重绘强度<input type="range" min="0" max="100" value="48" id="bweight"></label>
 <div class="note" id="bprivacy"></div>
 <div class="rowb"><button class="primary" id="brender" style="flex:1">生成预览</button><button id="bvariation">换一版</button></div>

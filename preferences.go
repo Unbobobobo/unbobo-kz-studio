@@ -1,4 +1,4 @@
-// Per-copy, portable preferences. The local HTTP origin changes on every launch.
+// Per-copy portable preferences. Never persist model keys or project content.
 package main
 
 import (
@@ -12,28 +12,42 @@ import (
 )
 
 type preferences struct {
-	Theme       string `json:"theme"`
-	SkipWelcome bool   `json:"skipWelcome"`
+	Theme           string `json:"theme"`
+	SkipWelcome     bool   `json:"skipWelcome"`
+	LookSensitivity int    `json:"lookSensitivity"`
+	FlightSpeed     int    `json:"flightSpeed"`
 }
 
 var prefMu sync.Mutex
-var prefFile = func() string {
-	exe, err := os.Executable()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(filepath.Dir(exe), "uks-preferences.json")
-}()
+var prefFile = filepath.Join(desktopHome(), "uks-preferences.json")
 
 func parsePrefs(data []byte) (preferences, bool) {
 	var raw struct {
-		Theme string `json:"theme"`
-		Skip  *bool  `json:"skipWelcome"`
+		Theme           string `json:"theme"`
+		Skip            *bool  `json:"skipWelcome"`
+		LookSensitivity *int   `json:"lookSensitivity"`
+		FlightSpeed     *int   `json:"flightSpeed"`
 	}
-	if json.Unmarshal(data, &raw) != nil || raw.Skip == nil || (raw.Theme != "dark" && raw.Theme != "light" && raw.Theme != "system") {
+	if json.Unmarshal(data, &raw) != nil || raw.Skip == nil {
 		return preferences{}, false
 	}
-	return preferences{raw.Theme, *raw.Skip}, true
+	switch raw.Theme {
+	case "dark", "light", "system", "red", "yellow", "green", "blue":
+	default:
+		return preferences{}, false
+	}
+	// Older installations only saved the theme and welcome-screen choice.
+	p := preferences{Theme: raw.Theme, SkipWelcome: *raw.Skip, LookSensitivity: 100, FlightSpeed: 480}
+	if raw.LookSensitivity != nil {
+		p.LookSensitivity = *raw.LookSensitivity
+	}
+	if raw.FlightSpeed != nil {
+		p.FlightSpeed = *raw.FlightSpeed
+	}
+	if p.LookSensitivity < 25 || p.LookSensitivity > 300 || p.LookSensitivity%5 != 0 || p.FlightSpeed < 60 || p.FlightSpeed > 1920 || p.FlightSpeed%30 != 0 {
+		return preferences{}, false
+	}
+	return p, true
 }
 func loadPage(path string) []byte {
 	prefMu.Lock()
@@ -51,7 +65,7 @@ func loadPage(path string) []byte {
 	if !valid {
 		return ui
 	}
-	// Only the fixed enum and boolean are ever interpolated into the page.
+	// Inject only validated enum, boolean and bounded integer settings.
 	data, _ = json.Marshal(p)
 	return bytes.Replace(ui, []byte("/*UKS_PREFS*/null"), data, 1)
 }

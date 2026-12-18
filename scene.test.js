@@ -1,0 +1,13 @@
+'use strict';
+const {SceneTools:ST,Build,IO}=require('./boot'),assert=require('node:assert/strict');
+const original=[IO.ent(),Build.point('trigger_teleport',[0,0,0],{target:'station'}),Build.point('info_teleport_destination',[100,0,0],{targetname:'station',target:'out'}),Build.point('multi_manager',[0,0,0],{'station#1':'5',station:'2'}),Build.point('info_target',[0,0,0],{targetname:'station_copy1'})];
+const cloned=Build.copy(original.slice(1,4)),names=ST.relay(original,cloned);
+assert.equal(names.get('station'),'station_copy2');assert.equal(cloned[0].kv.target,cloned[1].kv.targetname);
+assert.equal(cloned[1].kv.target,'out');assert.equal(original[1].kv.target,'station');
+assert.equal(cloned[2].kv['station_copy2#1'],'5');assert.equal(cloned[2].kv.station_copy2,'2');
+const path=ST.path([[10,20,30],[0,0,0]],'train',true);
+assert.equal(path[0].kv.target,path[1].kv.targetname);assert.equal(path[1].kv.target,path[0].kv.targetname);
+assert.throws(()=>ST.path([[0,0,0]],'test'));assert.throws(()=>ST.path([[0,0,0],[5,NaN,0]],'test'));
+assert.throws(()=>ST.read({groups:[{id:1,members:[1]},{id:1,members:[0]}]},2));
+assert.deepEqual(ST.read({groups:[{id:2,members:[0,2,3,-5,0,1]}]},2).groups[0].members,[0,1]);
+console.log('场景分组、路径、联动复制检查通过');

@@ -169,10 +169,12 @@ function solid(p,base,topTex,sideTex){
 function rect(x,y,z,X,Y,Z,t,top=t){return solid([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],z,top,t)}
 function makePoint(x,y,z,w,d,type,top){return {x,y,z,w,d,h:32,type,top,side:'KB_SIDE',speed:100,wait:1,lip:4}}
 function ideas(str){
+ str=Wish.routeText(str);
  const read=(re,f,a,b)=>{let m=str.match(re);return clamp(m?+m[1]:f,a,b)};
- let kind=/综合|混合/.test(str)?'mix':/滑坡|滑道|slide/i.test(str)?'slide':/连跳|bhop|弹跳/i.test(str)?'bhop':'stand';
- const n=read(/(\d+)\s*(?:跳|个?台|块|个?点|个?平台|个?跳台|连跳)/,10,1,40);
- const width=read(/(?:台宽|边长|宽度?|尺寸)\s*(\d+)/,kind==='bhop'?64:112,32,256);
+ let kind=/综合|混合/.test(str)?'mix':/滑坡|滑道|侧滑|slide/i.test(str)?'slide':/连跳|bhop|弹跳|下沉|移动板|移动台|踩上|踩到/i.test(str)?'bhop':'stand';
+ const withoutTurn=str.replace(/第\s*\d+\s*(?:跳|块|台)?\s*(?:后|处)?\s*(?:向)?[左右]转/g,'');
+ const n=clamp(+(withoutTurn.match(/(\d+)\s*(?:跳(?!距)|个?台|块|个?点|个?平台|个?跳台|连跳|个?跳板|个?板)/)?.[1]??10),1,40);
+ const width=read(/(?:台宽|板宽|边长|宽度?|尺寸)\s*(\d+)/,kind==='bhop'?64:112,32,256);
  const gap=read(/(?:净距|净空|间距|间隔|跳距|距离)\s*(\d+)/,96,16,256);
  const dz=read(/(?:每跳升|升高|抬高|抬升|高差|上升|每台升|升)\s*([+-]?\d+)/,kind==='stand'?16:0,-48,48);
  let shape=/折返|回头|U形|U型|蛇形/i.test(str)?'折返':/右转|左转|拐弯|L形|L型/i.test(str)?'转角':/交错|锯齿|之字|Z字|左右/i.test(str)?'交错':'直线';
@@ -360,10 +362,11 @@ function rebuild(state){
 function initial(){let prompt='10 跳，BHOP，台宽 72，净距 96，交错，岩壁';return {version:1,mode:'original',edits:{},prompt,draft:generate(prompt),rgb:[121,153,162],ridges:null}}
 function zip(files){
  const bits=[],toc=[],enc=new TextEncoder();let offset=0;
+ const table=Uint32Array.from({length:256},(_,n)=>{for(let j=0;j<8;j++)n=(n>>>1)^((n&1)?0xedb88320:0);return n>>>0});
  const u=(d,i,n,size=4)=>size===2?d.setUint16(i,n,true):d.setUint32(i,n,true);
  for(let [name,raw]of Object.entries(files)){
-  const n=enc.encode(name),b=typeof raw==='string'?enc.encode(raw):raw;let crc=-1;for(let x of b){crc^=x;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}crc=(crc^-1)>>>0;
-  let loc=new Uint8Array(30+n.length),a=new DataView(loc.buffer);u(a,0,0x04034b50);u(a,4,20,2);u(a,12,33,2);u(a,14,crc);u(a,18,b.length);u(a,22,b.length);u(a,26,n.length,2);loc.set(n,30);
+  const n=enc.encode(name),b=typeof raw==='string'?enc.encode(raw):raw;let crc=-1;for(let i=0;i<b.length;i++)crc=(crc>>>8)^table[(crc^b[i])&255];crc=(crc^-1)>>>0;
+  let loc=new Uint8Array(30+n.length),a=new DataView(loc.buffer);u(a,0,0x04034b50);u(a,4,20,2);u(a,6,0x800,2);u(a,12,33,2);u(a,14,crc);u(a,18,b.length);u(a,22,b.length);u(a,26,n.length,2);loc.set(n,30);
   let ctr=new Uint8Array(46+n.length),c=new DataView(ctr.buffer);u(c,0,0x02014b50);u(c,4,20,2);ctr.set(loc.subarray(4,30),6);u(c,42,offset);ctr.set(n,46);bits.push(loc,b);toc.push(ctr);offset+=loc.length+b.length
  }
  const a=new Uint8Array(22),v=new DataView(a.buffer);u(v,0,0x06054b50);u(v,8,toc.length,2);u(v,10,toc.length,2);u(v,12,toc.reduce((n,a)=>n+a.length,0));u(v,16,offset);return new Blob([...bits,...toc,a],{type:'application/zip'})

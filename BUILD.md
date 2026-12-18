@@ -1,32 +1,69 @@
-# UKS 0.9 源码
+# Unbobo KZ Studio 1.0 桌面版源码
 
-## 生成 Windows 程序
+## 生成 Windows x64 的 UKS.exe
 
-解压到本地，安装 Node.js 与 Go。在 Windows x64 上双击 build.cmd。构建不需要 npm 依赖或模型密钥。脚本生成 UKS.html 并嵌入 UKS.exe。保留相邻的 tools、licenses、README.txt 和 paths.ini 即可运行。验证时使用 Node.js 24 和 Go 1.24.4。
+使用 Node.js 22.2 或更新版本、Go 1.24 或更新版本。本次构建使用 Node.js 24 和 Go 1.24.4。无需 npm install、API 密钥或游戏。建议留出 1.5 GB 以上的可用空间供工具缓存、编译和运行库解压测试使用。
 
-在 macOS 或 Linux 上交叉编译 Windows 版本可执行下列命令。
+1. 将源码 ZIP 完整解压到可写目录。
+2. Windows 下双击 build.cmd，或在源码根目录运行下面的命令。macOS 和 Linux 也可用同一命令交叉构建 Windows x64 版本。
+
+       node build-desktop.cjs
+
+3. 脚本会拼装编辑器、运行 JS 和 Go 测试、生成图标和版本资源、编译后台程序、校验并封装运行库、试解压、验证二次启动缓存，最后输出根目录的 UKS.exe。构建失败请看首条报错，勿分发上次残留的 EXE。
+4. 发布时把 UKS.exe、README.txt、paths.ini 和 licenses 目录放在一起。桌面组件、编辑器、示例、纹理和编译器都在这一个 EXE 里。请勿分发个人偏好、备份、构建缓存或 API 配置。
+
+首次构建会从 Electron 官方 GitHub Releases 下载固定版本，失败时尝试 npmmirror，两个地址都使用同一份 SHA-256 校验。源码包不重复分发大型 Electron 二进制。离线重建前，请自行将未改动的 [官方 Windows x64 压缩包](https://github.com/electron/electron/releases/download/v45.7.0/electron-v45.7.0-win32-x64.zip) 放在下列位置。已构建好的 Windows 版在启动时无需下载。
+
+    distcache/electron-v45.7.0-win32-x64.zip
+    SHA-256  911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82
+
+## 桌面入口
+
+- build-desktop.cjs 是 Windows 本机与跨平台的统一入口。make.js 生成 UKS.html 中间文件，Go 用 embed 嵌入 uks-core.exe。windowsgui 只用于最外层的启动器。后台程序由桌面进程在隐藏窗口下以匿名管道启动。
+- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源及 Windows VHLT，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。
+- launcher 作为完整 Go 包编译以链接 .syso。首次启动先解压至用户缓存的临时子目录，核验每个文件后才使用。后续运行按清单校验已有副本。缓存异常时会从 EXE 释放干净副本。程序旁的 paths.ini、uks-preferences.json、recovery 和 builds 独立于组件缓存。
+- desktop/main.cjs 创建沙盒窗口并处理 uks://editor/ 私有协议、系统另存为、快捷键和退出提示。preload.cjs 只向编辑器提供受限的保存接口。desktop/bridge.cjs 和 desktop_io.go 用匿名管道交换带编号的请求与响应。Windows 发行版不启动 HTTP 监听器。仅非 Windows 的本机开发程序在无 --pipe 参数时保留旧版回归测试入口。
+- flight_ui.js 和 flight.css 供两个 3D 视口共用，处理右键飞行、Z 切换、鼠标锁定与捕获回退、按键清理和滚轮调速。设置由 onboarding.js 维护，经 preferences.go 校验后保存。
+
+## 代码结构
+
+- boot.js 拼接离线模块并向 Node 测试导出对象，make.js 嵌入 HTML、样式、三维库、模板和全部交互脚本。修改后先重新执行 node make.js，再编译 Go。
+- workbench.html、workbench.js、studio10.css 负责三视图、透视图、文档、历史、选择、属性、FGD、材质工坊与预览。带 _ui.js 后缀的模块由 make.js 放入同一个工作台闭包。tools_ui.js 提供组合建造和原生工程导出。
+- wish.js 解析本地指令并识别路线和修改意图。plan_geometry.js 接收参数和选区，生成预览几何。workbench.js 在预览阶段检查单个选中台面中心的遮挡，tools_ui.js 为组合构件应用偏移。两者都在用户确认后提交一次编辑。
+- model.js、geometry_tools.js、advanced.js 实现几何编辑、截切、凸包、仿射变换和 UV。UKS-KZ.fgd 是内置的常用实体定义。scene.js 和 scene_ui.js 处理组合、可见组、相机、底图、目标连接与路径。组成员以文档索引保存，编辑时按对象继承关系重新映射。
+- formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
+- ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图和配套贴图，package/build 目录含 Three.js 离线构建。
+- reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。UKS 工程沿用 schemaVersion 2，appVersion 为 1.0。
+- studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
+- tools 是独立的 Windows x64 VHLT 编译工具。编译器源码压缩包在 licenses/VHLT-Source.zip。第三方说明和引用地址见 README.txt 与 licenses。
+
+## 验证范围
+
+node testall.js 运行 12 组离线测试。node core.test.js 可追加 MAP、WAD、JMF 或 RMF 文件名。node native.test.js 可选传入 Sledge.Formats.Map.Tests/Resources 路径以扩展原生格式往返测试。未附第三方测试地图。Go 测试中，ai_test.go、providers_test.go 与 providers_plan_test.go 使用模拟传输检查各家接口字段、图片处理、建造校验、鉴权隔离、临时密钥与异常响应，无需真实密钥。preferences_test.go 和 studio10_test.go 检查主题、飞行参数、恢复副本轮换、编译参数及取消。desktop_io_test.go 验证并发管道分帧。launcher/unpack_test.go 验证首次展开、复用、异常缓存和完整运行库。
+
+发行前在 macOS 的 Electron 桌面窗口中检查了打包入口、系统保存接口、鼠标和键盘、未保存提示、编译、BSP 回读及模拟游戏目录中的试跳副本。另用本机 Chrome 检查了界面、重启恢复、组合建造、导入与撤销、编辑、试算、导出、投稿 ZIP 回读。12 组地图在 macOS 使用本地 VHLT 完成 CSG、BSP、VIS 和 RAD，回读了纹理、署名方向、独立可见区和试跳副本。测试覆盖示例、JMF 房间、RMF 小样、手画几何及图生纹理、岩壁、拱门、地形、CSG、天空、路线以及 UKS 工程 JSON、KZ 路线 JSON 重开。JMF 和 RMF 样本搭配测试贴图库，RMF 小样另加外壳。自动化测试不涉及 Windows 真机、CS 1.6、J.A.C.K.、Hammer 或付费模型服务。
+
+## 可选的操作回归
+
+运行 node make.js 后，设置 CHROME_BIN 为本机 Chrome 可执行文件的路径。以下四条命令使用隔离的临时配置，分别检查普通和无法锁定指针的场景。只有这些额外的开发测试需要外部浏览器。使用包和标准构建流程都不依赖它。
+
+    node qa09/flight.mjs
+    node qa09/flight.mjs --no-lock
+    node qa09/routeflight.mjs
+    node qa09/routeflight.mjs --no-lock
+
+qa09/flightprefs.mjs、qa09/skins.mjs 和 qa09/textbuild.mjs 可在 macOS 上验证飞行偏好、界面皮肤和文本建造，需要本机 Chrome 和按本机架构编译的开发后端。先在 macOS 的源码目录执行以下命令。
 
     node make.js
-    node core.test.js
-    node strafe.test.js
-    go test studio.go ai.go delivery.go tools_extra.go preferences.go ai_test.go preferences_test.go
-    CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o UKS.exe studio.go ai.go delivery.go tools_extra.go preferences.go
+    mkdir -p maccheck
+    CGO_ENABLED=0 go build -trimpath -o maccheck/runner studio.go ai.go providers.go providers_plan.go providers_image.go delivery.go tools_extra.go preferences.go backup.go build_options.go desktop_io.go console_dev.go
+    node qa09/flightprefs.mjs maccheck/runner
+    node qa09/skins.mjs maccheck/runner
+    node qa09/textbuild.mjs maccheck/runner
 
-## 目录与数据
+文本测试使用隔离目录检查本地预览、整批撤销、落脚点提示、组合行号和 KZ 路线交接，不调用真实模型。
 
-- workbench.html 和 workbench.js 管理三视图、透视图、文档、历史、属性表、材质工坊和预览。
-- reference.html 和 reference.js 管理中文 KZ 速查、搜索、坡角换算和文本导出。airguide.js 提供空中转弯试算界面，strafe.js 提供无依赖的数学函数。node strafe.test.js 覆盖边界输入及 210 组逐角扫描。
-- start.js 在首次绘制前应用主题，theme.css、onboarding.html、onboarding.js 和 welcome.json 提供外观设置与欢迎页。发行包中的 README.txt 末尾与 welcome.json 使用同一份文案。
-- preferences.go 读写程序旁的 uks-preferences.json。preferences_test.go 验证 6 组偏好、损坏文件、来源检查和编译忙碌时保存。
-- model.js 和 geometry_tools.js 实现几何编辑、程序材质、凸包重建、CSG 与 FGD 解析。UKS-KZ.fgd 是内置的基础中文定义。
-- formats.js 读取 MAP、JMF、RMF 和 WAD3。sample.js 提供八种程序纹理和可选的 KZ 模板。
-- ui.html、app.js 和 engine.js 保留路线生成器、签名与打包功能。geometry.js、kit.js、rock.js、plate.js 分别提供构件、贴图、岩石纹理和署名资源。
-- boot.js 和 make.js 生成单文件页面。orig 内为作者提供的示例底图和配套 WAD。package/build 内为 Three.js 的离线构建文件。
-- studio.go 管理本机服务、编译与签名检查。delivery.go 处理成品与游戏目录。tools_extra.go 处理本机缺图匹配及编译报错。ai.go 实现可选的图片和建造规划调用。
-- tools 内是随包原样提供的 Windows x64 VHLT 编译工具，编译器源码在 licenses/VHLT-Source.zip，未混入 UKS 源码。第三方说明和引用地址见 README.txt。
+皮肤测试在隔离目录运行，检查七个预设、跟随系统、键盘选择、对比度、重启和旧配置兼容性，并核对切换前后的工程、MAP 与 WAD 内容。
 
-## 验证
-
-node core.test.js 可追加多个 MAP、WAD、JMF、RMF 文件名，验证导入与几何数量回读。ai_test.go 使用模拟传输验证图片生成、图片编辑与结构化建造请求，不发送外网请求。
-
-本次还通过 Chrome 进行三视图、拖动、缩放、切割、顶点、挖孔、FGD、材质、导入和存档测试。10 组测试在 macOS 本机用 VHLT 完成 CSG、BSP、VIS 和 RAD，回读贴图、署名朝向、独立可见区及试跳副本。包含作者示例、JMF 房间、RMF 小样、手画几何与图生纹理、岩壁、拱门、地形、CSG、天空和路线。JMF、RMF 样本使用测试贴图库，RMF 小样另加外壳。Windows 包内为 VHLT v34 的原始 x64 程序，尚未在 Windows 下运行。没有使用真实付费模型或 CS 客户端。
+桌面实现参考 [Electron 应用分发](https://www.electronjs.org/docs/latest/tutorial/application-distribution) 和 [自定义协议](https://www.electronjs.org/docs/latest/api/protocol)。

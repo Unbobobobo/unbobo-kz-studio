@@ -29,6 +29,7 @@ var ui []byte
 var base, tools, game, key, origin string
 var exeNames []string
 var mu sync.Mutex
+var onlineJob sync.Mutex
 var lastName string
 
 func isfile(s string) bool { a, e := os.Stat(s); return e == nil && a.Mode().IsRegular() }
@@ -41,8 +42,7 @@ func token(n int) string {
 	return hex.EncodeToString(b)
 }
 func load() {
-	ex, _ := os.Executable()
-	base = filepath.Dir(ex)
+	base = desktopHome()
 	game = ""
 	tools = ""
 	data, _ := os.ReadFile(filepath.Join(base, "paths.ini"))
@@ -69,7 +69,7 @@ func load() {
 		game = autoGame()
 	}
 	exeNames = nil
-	for _, dir := range []string{tools, filepath.Join(base, "tools")} {
+	for _, dir := range []string{tools, filepath.Join(base, "tools"), internalTools()} {
 		if dir == "" {
 			continue
 		}
@@ -106,11 +106,13 @@ func reply(w http.ResponseWriter, v any) {
 }
 
 type request struct {
-	MapName string
-	Map     string
-	Wad     []byte
-	Full    bool
-	Install bool
+	MapName   string
+	Map       string
+	Wad       []byte
+	Full      bool
+	Install   bool
+	Options   *compileSettings
+	KeepHulls bool
 }
 type result struct {
 	File      string
@@ -215,7 +217,7 @@ func signedBSP(b []byte) bool {
 
 func run(in request) (res result) {
 	if len(exeNames) != 4 {
-		res.Detail = "未找到完整的四个编译器，请核对 paths.ini 或把编译器放到 tools 目录。"
+		res.Detail = "未找到完整的四个编译器，请重新启动 UKS，或在 paths.ini 指定 VHLT 工具目录。"
 		return
 	}
 	if len(in.Map) < 300 || len(in.Map) > 8<<20 || len(in.Wad) < 12 || len(in.Wad) > 32<<20 || string(in.Wad[:4]) != "WAD3" || strings.Count(in.Map, "\"wad\"") != 1 || !strings.Contains(in.Map, "\"wad\" \"studio.wad;\"") || strings.ContainsAny(in.Map, "\x00\\") || strings.Contains(in.Map, "../") {
@@ -227,6 +229,8 @@ func run(in request) (res result) {
 		return
 	}
 	start := time.Now()
+	jobCtx, done := beginJob()
+	defer done()
 	root := filepath.Join(base, "builds")
 	if e := os.MkdirAll(root, 0755); e != nil {
 		res.Detail = e.Error()
@@ -246,20 +250,36 @@ func run(in request) (res result) {
 			return
 		}
 	}
-	args := [][]string{{"-nowadtextures", "-threads", "4", name}, {"-threads", "4", name}, {"-threads", "4", "-fast", name}, {"-threads", "4", "-bounce", "1", "-chart", name}}
-	if in.Full {
-		args[2] = []string{"-threads", "4", name}
-		args[3] = []string{"-threads", "4", "-extra", "-bounce", "3", "-chart", name}
+	args, errOpts := compilerArgs(name, in.Full, in.Options)
+	if errOpts != nil {
+		res.Detail = errOpts.Error()
+		return
 	}
+	job.Lock()
+	job.dir = dir
+	job.name = name
+	job.Unlock()
 	var out bytes.Buffer
 	for i, exe := range exeNames {
-		ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+		job.Lock()
+		job.stage = []string{"CSG · 处理几何", "BSP · 空间分割", "VIS · 可见性", "RAD · 光照"}[i]
+		job.Unlock()
+		ctx, cancel := context.WithTimeout(jobCtx, 8*time.Minute)
 		cmd := exec.CommandContext(ctx, exe, args[i]...)
+		hideCompiler(cmd)
+		cmd.Env = childEnvironment()
 		cmd.Dir = dir
 		cmd.Stdout = &out
 		cmd.Stderr = &out
 		err := cmd.Run()
 		cancel()
+		if jobCtx.Err() != nil {
+			res.Detail = "编译已停止，未复制到游戏。"
+			return
+		}
+		if i == 0 && err == nil && (in.KeepHulls || in.Options != nil && in.Options.KeepHulls) {
+			preserveHulls(dir, name)
+		}
 		logfile, _ := os.ReadFile(filepath.Join(dir, name+".log"))
 		ll := strings.ToLower(string(logfile))
 		if err != nil || isfile(filepath.Join(dir, name+".err")) || strings.Contains(ll, "leak in hull") || strings.Contains(ll, "**** leaked") || i == 1 && !isfile(filepath.Join(dir, name+".prt")) {
@@ -298,6 +318,10 @@ func run(in request) (res result) {
 		res.Detail = "没有在 BSP 中读回 UKS 签名面和原始纹理。请核对编译器日志，未复制到游戏。"
 		return
 	}
+	if jobCtx.Err() != nil {
+		res.Detail = "编译已停止，未复制到游戏。"
+		return
+	}
 	res.File, e = saveBSP(dir, in.MapName, b)
 	if e != nil {
 		res.Detail = "成品 BSP 保存失败。" + e.Error()
@@ -306,6 +330,10 @@ func run(in request) (res result) {
 	res.OK = true
 	res.Ms = time.Since(start).Milliseconds()
 	res.Detail = "已生成 BSP，贴图已内嵌，隐藏署名与 −Z 朝向已核验。"
+	if jobCtx.Err() != nil {
+		res.Detail = "BSP 已生成，已取消复制。"
+		return
+	}
 	if !in.Install {
 		return
 	}
@@ -359,17 +387,37 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		handlePrefs(w, r)
 		return
 	}
+	switch path {
+	case "image", "plan":
+		if !onlineJob.TryLock() {
+			reply(w, result{Detail: "另一项在线请求正在处理，请等它完成后重试。"})
+			return
+		}
+		defer onlineJob.Unlock()
+		handleAI(w, r, path)
+		return
+	case "providers":
+		serveProviders(w, r)
+		return
+	case "backup":
+		serveBackup(w, r, filepath.Join(filepath.Dir(prefFile), "recovery"))
+		return
+	case "job", "stop":
+		jobInfo(w, path == "stop")
+		return
+	case "debug":
+		displayFile(w, r)
+		return
+	}
 	if !mu.TryLock() {
 		reply(w, result{Detail: "已有编译任务在运行。"})
 		return
 	}
 	defer mu.Unlock()
 	switch path {
-	case "image", "plan":
-		handleAI(w, r, path)
 	case "status":
 		load()
-		reply(w, map[string]any{"ai": strings.TrimSpace(os.Getenv("OPENAI_API_KEY")) != "", "tools": tools, "maps": mapdir(), "ready": len(exeNames) == 4, "game": isdir(mapdir()), "launch": isfile(filepath.Join(game, "hl.exe")) && runtime.GOOS == "windows"})
+		reply(w, map[string]any{"ai": hasAI(), "tools": tools, "maps": mapdir(), "ready": len(exeNames) == 4, "game": isdir(mapdir()), "launch": isfile(filepath.Join(game, "hl.exe")) && runtime.GOOS == "windows"})
 	case "build":
 		var req request
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 58<<20))
@@ -390,6 +438,7 @@ func serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		cmd := exec.Command(filepath.Join(game, "hl.exe"), "-steam", "-game", "cstrike", "-console", "+map", lastName)
+		cmd.Env = childEnvironment()
 		cmd.Dir = game
 		if e := cmd.Start(); e != nil {
 			reply(w, result{Detail: e.Error()})
@@ -401,7 +450,7 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 	}
 }
-func main() {
+func developmentServer() {
 	load()
 	key = token(20)
 	ln, e := net.Listen("tcp4", "127.0.0.1:0")
@@ -411,15 +460,8 @@ func main() {
 	}
 	origin = "http://" + ln.Addr().String()
 	url := origin + "/" + key + "/"
-	fmt.Println("Unbobo KZ Studio 0.9 (UKS) | 编辑器已启动，使用时请保留此窗口。关闭窗口即可停止服务。")
+	fmt.Println("Unbobo KZ Studio 1.0 (UKS) | 编辑器已启动，使用时请保留此窗口。关闭窗口即可停止服务。")
 	fmt.Println(url)
-	if runtime.GOOS == "windows" {
-		sys := os.Getenv("SystemRoot")
-		cmd := exec.Command(filepath.Join(sys, "System32", "rundll32.exe"), "url.dll,FileProtocolHandler", url)
-		if e := cmd.Start(); e != nil {
-			fmt.Println("浏览器未自动打开时，请将上方网址复制到 Chrome 或 Edge。")
-		}
-	}
 	srv := http.Server{Handler: http.HandlerFunc(serve), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 100 * time.Second, IdleTimeout: 60 * time.Second}
 	fmt.Println(srv.Serve(ln))
 }

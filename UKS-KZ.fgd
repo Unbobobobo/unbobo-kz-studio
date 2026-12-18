@@ -1,4 +1,4 @@
-// Unbobo KZ Studio 0.9 · 常用 GoldSrc 制图属性
+// Unbobo KZ Studio 1.0 · 常用 GoldSrc 制图属性
 @BaseClass = NameAndTarget
 [
  targetname(target_source) : "名称"
@@ -100,4 +100,40 @@
 [
  _light(color255) : "红 绿 蓝 亮度" : "255 244 210 200"
  pitch(integer) : "俯仰角" : -60
+]
+
+@PointClass base(NameAndTarget) = path_corner : "平台路径节点"
+[
+ wait(string) : "停留时间" : "0"
+ speed(integer) : "新速度" : 0
+ message(target_destination) : "经过时触发"
+]
+@PointClass base(NameAndTarget) = path_track : "轨道节点"
+[
+ altpath(target_destination) : "备用路径"
+ speed(integer) : "速度" : 0
+]
+@PointClass base(NameAndTarget,Display,Direction) = cycler : "静态模型预览"
+[
+ model(studio) : "模型路径"
+ body(integer) : "子模型" : 0
+ skin(integer) : "皮肤" : 0
+]
+@PointClass base(NameAndTarget,Display) = env_sprite : "精灵"
+[
+ model(sprite) : "精灵路径"
+ scale(string) : "缩放" : "1"
+ framerate(integer) : "帧率" : 10
+]
+@PointClass = infodecal : "贴花"
+[
+ texture(decal) : "贴花名"
+]
+@SolidClass base(NameAndTarget,Display,Direction) = func_conveyor : "传送带"
+[
+ speed(integer) : "速度" : 100
+]
+@SolidClass base(NameAndTarget,Display) = func_train : "移动平台"
+[
+ speed(integer) : "运行速度" : 100
 ]
