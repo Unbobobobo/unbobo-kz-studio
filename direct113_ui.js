@@ -16,7 +16,8 @@ directTool=(()=>{
   vertex:['顶点','拖动顶点或边中点，按住 Shift 开始拖动可调高度',createVertex113],
   cut:['切割','在一个面上画线，沿面法线贯穿切割',createCut113],
   paint:['材质','左键刷面，Alt 单击取材，按住 Shift 起笔刷整块',createPaint114],
-  path:['折线','依次放点，沿折线生成平台、立柱或连续墙',createPath114]};
+  path:['折线','依次放点，沿折线生成平台、立柱或连续墙',createPath114],
+  kzpick:['取点','单击表面取点，Esc 返回基础实体设置',KZPick115.create]};
  const ids=Object.keys(kinds),buttons={},instances={};
  function expand(on){
   strip.classList.toggle('expanded',on);
@@ -103,14 +104,14 @@ directTool=(()=>{
   if(isMax!==-1&&isMax!==3)maximize(3);
   name=id;tool=instances[id];showActive();v3.style.cursor='crosshair';v3.focus({preventScroll:true});
   refresh();if(!items.length)world3();else highlight();dragPaint();
-  msg('3D '+kinds[id][0]+' · '+kinds[id][1]+'。Esc 取消或退出。')
+  msg('3D '+kinds[id][0]+' · '+kinds[id][1]+(id==='kzpick'?'。':'。Esc 取消或退出。'))
  }
  function toggle(id){if(id!==name)open(id);else{stop();msg('已退出 3D 编辑。左键拖动可环绕查看。')}}
  for(const [i,id] of ids.entries()){
   const [label,note,factory]=kinds[id];
   const btn=wbtn(label,()=>toggle(id),'smallb');btn.id='b'+id+'3';btn.title='3D '+label+'（'+(i+1)+'）· '+note;
   btn.dataset.shortcut=i+1;btn.setAttribute('aria-keyshortcuts',String(i+1));
-  buttons[id]=btn;tools.append(btn);
+  buttons[id]=btn;if(id!=='kzpick')tools.append(btn);
   instances[id]=factory({hit,pixel,ray:e=>caster(e).ray,onPlane,select,controls,status,repaint,active:()=>name===id})
  }
  showActive();

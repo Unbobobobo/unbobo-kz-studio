@@ -189,13 +189,12 @@ function audit(){
  let n=count('info_player_start');if(!n)add('没有 CT 出生点','按 '+toolLabel('e')+' 选择 info_player_start，放在地面上方约 40 u。');else if(kzMode()&&n<16)add('CT 出生点只有 '+n+' 个','可以继续试编译。按社区规则，投稿前请补到至少 16 个。');
  if(!kzMode()&&!count('info_player_deathmatch'))add('没有 T 出生点','按 '+toolLabel('e')+' 选择 info_player_deathmatch，放在地面上方约 40 u。');
  if(!doc.some(e=>/^light($|_spot|_environment)/.test(e.kv.classname)))add('没有常用光源','用实体工具放置灯光，或检查是否使用自发光纹理。');
- if(kzMode()&&!doc.some(e=>e.kv.classname==='func_button'&&/start/i.test(e.kv.target||'')))add('未发现常用起点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_start。');
- if(kzMode()&&!doc.some(e=>e.kv.classname==='func_button'&&/stop|end|off/i.test(e.kv.target||'')))add('未发现常用终点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_off。');
- let names=new Set(doc.map(e=>e.kv.targetname).filter(Boolean));
- issues.push(...Diagnostics.geometry(items,80-issues.length));
+ if(kzMode()&&!doc.some(e=>KZ115.timer(e)==='start'))add('未发现常用起点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_start。');
+ if(kzMode()&&!doc.some(e=>KZ115.timer(e)==='finish'))add('未发现常用终点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_off。');
+ for(const {title,detail,id} of KZCheck115.scan(doc,items,{kz:kzMode(),limit:80-issues.length}))add(title,detail,id);
+ if(issues.length<80)issues.push(...Diagnostics.geometry(items,80-issues.length));
  for(let i of items){if(issues.length>=80)break;let k=i.e.kv,g=i.g;
-  if(i.cls==='trigger_teleport'&&!names.has(k.target))add('传送区找不到目标','检查 target 和落点的 targetname 是否相同。',i.id);
-  if(i.cls==='func_door'&&k.lip!==undefined&&+k.lip===0)add('移动块的 lip 为零','检查复位后是否有贴图闪烁，可先尝试 4。',i.id);
+  if(kzMode()&&i.bi===0&&KZCheck115.down(k)&&k.lip!==undefined&&+k.lip===0)add('移动块的 lip 为零','检查复位后是否有贴图闪烁，可先尝试 4。',i.id);
   if(i.point&&(i.cls==='info_player_start'||!kzMode()&&i.cls==='info_player_deathmatch')&&items.some(t=>!t.ei&&t.g.fs.every(f=>vec.dot(g.center,f.n)<f.d-.01)))add('出生点位于世界物体内部','移到可站立的地面上方，检查头顶空间。',i.id);
   if(!i.point&&g.fs.some(f=>f.tex==='SKY')&&g.fs.some(f=>f.tex!=='SKY'))add('天空与普通贴图混用','整块改为 SKY，避免编译时出现混合内容。',i.id);
   if(!i.point&&g.fs.some(f=>Math.abs(vec.dot(f.n,vec.cross(f.axes.slice(0,3),f.axes.slice(4,7))))<.00001))add('贴图轴与表面方向冲突','检查该面的 UV 或重新切割。',i.id);
@@ -536,6 +535,7 @@ function applyMapMode(changed){
  for(const id of ['classic','refOpen','jump'])b(id).hidden=b(id).disabled=!on;
  b('planRoute').disabled=!on;
  b('modeLabel').hidden=on;
+ b('basicEntity').title=(on?'独立 Bhop 跳台、计时按钮、':'')+'回传区、落点和点光源 · Ctrl+Shift+T';
  b('prompt').placeholder=on?'选中一个跳台，输入「向右生成 6 级台阶，每级升高 16」':'输入「石拱门，宽 384，高 368」';
  b('spatial').title=on?'用选区定位岩壁、地形或拱门，检查跳台净空和周围固体':'用选区定位岩壁、地形或拱门，避开已有固体和出生点';
  b('vision').title=on?'从俯视草图、红点或高度图生成固体，也可使用自己的视觉 API':'从俯视草图或高度图生成固体，也可使用自己的视觉 API';
@@ -747,13 +747,14 @@ listen('render',genTex);listen('variation',()=>{b('seed').value=Math.floor(Math.
 listen('twad',()=>{try{let t=textureResult();saveBlob(t.name+'.wad',S.wad([t]))}catch(e){b('tinfo').textContent=e.message}});
 listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm('同名纹理将会更新整张地图。是否继续？'))return;
  edit(()=>{custom.set(t.name,t);mat=t.name;b('search').value=''},'已加入 '+t.name+'，可贴到当前面或所选物体。');b('tiles').scrollTop=0;b('tex').close()}catch(e){b('tinfo').textContent=e.message}});
-listen('help',()=>popup('建造与视口快捷操作',Object.keys(UKSPrefs.toolNames).map(k=>toolLabel(k)+' '+UKSPrefs.toolNames[k]).join('　')+'\n\n3D 表面建造　按 '+toolLabel('r')+' 后在可见面拖出矩形，松开预览。再向上或向下拖动调整厚度，松开建造。也可滚轮微调或输入宽、深、厚，按 Enter 确认。Alt 从水平起面画，Shift 单击复用上次尺寸。Esc 取消或退出。设置中可调整建模快捷键。\n\n3D 直接编辑　按 1 画轮廓，左键放点，Backspace 回退，点首点或按 Enter 闭合，调好厚度后再按 Enter 建造。按 2 编辑顶点与边，拖紫色圆点移顶点、橙色方块移整边，按住 Shift 开始拖动可只调高度。按 3 在面上拖线切割，按 '+toolLabel('c')+' 切换保留侧，Enter 确认。Esc 取消预览或退出工具。放大 3D 为单视图时，工具栏的方块、轮廓、顶点和切割也会在 3D 中操作。\n\n3D 材质刷　按 4 在视口中点涂或拖刷，松开后可整笔撤销。Alt 单击取材，按住 Shift 起笔刷整块。可保留 UV、单面贴合，或取样后沿共面和相邻面续贴。\n\n3D 折线建造　按 5 点出路线，首点取可见表面高度，Alt 从水平起面画。拖动节点平移，Shift 拖动升降。右侧可改坐标、类型和尺寸。Backspace 退一点，Enter 整批建造，Esc 取消。\n\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。'+toolLabel('c')+' 拖线预览切割，拖端点微调，'+toolLabel('c')+' 切换保留侧，Enter 确认，Esc 取消。'+toolLabel('x')+' 拖圆点移动顶点、拖方块移动整边。多选联动共用顶点，Alt 取高层，Shift 取低层。Ctrl+Alt+W 焊接单块顶点。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Shift+D 重复上一次平移、复制或旋转，Ctrl+Z 撤销。\n\n选中固体点“岩石化”，或在底栏输入“把选中的方块变成不规则岩石，保留顶部平面”。快速建模可等分、倒角、挤出、内缩与阵列。按 '+toolLabel('t')+' 切换面推拉，3D 拖面改变形状，Shift 拖面挤出。点“吸附”可对齐顶点、边、中点、面中心及平行面。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n纹理工坊　单张制作可送入批量处理。多图支持框选取材、融合拼缝、分类命名和整包 WAD 导出。成套生成共用同一风格，可选本机或图像 API。\n智能建造示例　向右 6 级台阶，每级升 16。\n参考图建造　底栏打开，可离线识别俯视轮廓'+(kzMode()?'、红点跳台或':'或')+'灰度高度图。复杂场景可选用自己的视觉 API。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n'+(kzMode()?'空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。':'普通 CS 1.6 地图　'+toolLabel('e')+' 放置两队出生点和任务点。选中区域后按 Ctrl+T 绑定任务区域。用“地图检查”核对出生点与几何。')));
+listen('help',()=>popup('建造与视口快捷操作',Object.keys(UKSPrefs.toolNames).map(k=>toolLabel(k)+' '+UKSPrefs.toolNames[k]).join('　')+'\n\n3D 表面建造　按 '+toolLabel('r')+' 后在可见面拖出矩形，松开预览。再向上或向下拖动调整厚度，松开建造。也可滚轮微调或输入宽、深、厚，按 Enter 确认。Alt 从水平起面画，Shift 单击复用上次尺寸。Esc 取消或退出。设置中可调整建模快捷键。\n\n3D 直接编辑　按 1 画轮廓，左键放点，Backspace 回退，点首点或按 Enter 闭合，调好厚度后再按 Enter 建造。按 2 编辑顶点与边，拖紫色圆点移顶点、橙色方块移整边，按住 Shift 开始拖动可只调高度。按 3 在面上拖线切割，按 '+toolLabel('c')+' 切换保留侧，Enter 确认。Esc 取消预览或退出工具。放大 3D 为单视图时，工具栏的方块、轮廓、顶点和切割也会在 3D 中操作。\n\n3D 材质刷　按 4 在视口中点涂或拖刷，松开后可整笔撤销。Alt 单击取材，按住 Shift 起笔刷整块。可保留 UV、单面贴合，或取样后沿共面和相邻面续贴。\n\n3D 折线建造　按 5 点出路线，首点取可见表面高度，Alt 从水平起面画。拖动节点平移，Shift 拖动升降。右侧可改坐标、类型和尺寸。Backspace 退一点，Enter 整批建造，Esc 取消。\n\n基础实体　按 Ctrl+Shift+T 打开。'+(kzMode()?'多选平台可逐块绑定独立 Bhop 跳台，单选一块可设置起点或终点。':'')+'回传区可连接已有落点，或一起新建落点。点“3D 取点”放置落点或光源，核对坐标后应用。Ctrl+T 仍将选区合为一个实体。\n\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。'+toolLabel('c')+' 拖线预览切割，拖端点微调，'+toolLabel('c')+' 切换保留侧，Enter 确认，Esc 取消。'+toolLabel('x')+' 拖圆点移动顶点、拖方块移动整边。多选联动共用顶点，Alt 取高层，Shift 取低层。Ctrl+Alt+W 焊接单块顶点。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Shift+D 重复上一次平移、复制或旋转，Ctrl+Z 撤销。\n\n选中固体点“岩石化”，或在底栏输入“把选中的方块变成不规则岩石，保留顶部平面”。快速建模可等分、倒角、挤出、内缩与阵列。按 '+toolLabel('t')+' 切换面推拉，3D 拖面改变形状，Shift 拖面挤出。点“吸附”可对齐顶点、边、中点、面中心及平行面。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n纹理工坊　单张制作可送入批量处理。多图支持框选取材、融合拼缝、分类命名和整包 WAD 导出。成套生成共用同一风格，可选本机或图像 API。\n智能建造示例　向右 6 级台阶，每级升 16。\n参考图建造　底栏打开，可离线识别俯视轮廓'+(kzMode()?'、红点跳台或':'或')+'灰度高度图。复杂场景可选用自己的视觉 API。\n地形工坊示例　山脊，宽 896，深 512，高 256，网格 64。点“调整地形”可手绘，应用后选中一块可重新塑形。\n'+(kzMode()?'空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。':'普通 CS 1.6 地图　'+toolLabel('e')+' 放置两队出生点和任务点。选中区域后按 Ctrl+T 绑定任务区域。用“地图检查”核对出生点与几何。')));
 document.addEventListener('keydown',e=>{
  if($('bench').hidden||uksModalKey(e))return;
  let k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
  if(drag||orbitPointer!=null){if(k==='escape')cancelGesture();if(mod||k==='escape')e.preventDefault();return}
  if(mod&&k==='s'){e.preventDefault();b('save').click();return}
  if(e.isComposing||e.target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(mod&&e.shiftKey&&!e.altKey&&k==='t'){e.preventDefault();if(!e.repeat)b('basicEntity').click();return}
  if(directTool?.key(e)||surfaceTool?.key(e)||FaceDrag.key(e)||Cut107.key(e))return;
  if(mod&&e.shiftKey&&!e.altKey&&k==='d'){e.preventDefault();if(!e.repeat)guard(Repeat112.run);return}
  if(mod&&k==='g'){e.preventDefault();guard(()=>e.shiftKey?ungroup():newGroup('group'));return}if(!mod&&k==='g'){openGroups();return}if(k==='escape'&&boxMode){toggleBox();return}

@@ -1,0 +1,31 @@
+#bench .commandBar #bbasicEntity{color:var(--mint);font-weight:630}
+#bench #bmodal:has(.kz115){width:min(674px,94vw);padding:20px 23px}
+#bench #bmodal:has(.kz115) #bdesc{display:none}
+#bench .kz115{display:grid;min-width:0;gap:10px;line-height:1.55}
+#bench .kz115 .keTabs{display:flex;gap:5px;margin:4px 0 8px;padding:4px;border-radius:10px;border:1px solid var(--border);background:color-mix(in srgb,var(--light) 6%,var(--surf))}
+#bench .kz115 .keTabs button{white-space:nowrap;flex:1 0 auto;padding:8px 9px;justify-content:center;border-color:transparent;background:transparent;gap:5px}
+#bench .kz115 .keTabs svg{width:17px;height:17px}
+#bench .kz115 .keTabs button.active,#bench .kz115 .keTabs button:hover{background:color-mix(in srgb,var(--mint) 11%,var(--surf));border-color:color-mix(in srgb,var(--mint) 55%,var(--surf));color:var(--mint);font-weight:620}
+#bench .kz115 .keHeading{display:flex;gap:10px;align-items:center;font-size:15px}
+#bench .kz115 code{font:12px/1.5 Consolas,monospace;color:var(--light);letter-spacing:.1px}
+#bench .kz115 .keNote{color:var(--light);font-size:12.5px}
+#bench .kz115 .keHeading+.keNote{margin-top:-5px}
+#bench .kz115 .keControls{display:grid;gap:12px;margin:5px 0}
+#bench .kz115 .keControls.keInline{grid-template-columns:1fr 1fr}
+#bench .kz115 .keControls.keInline .kePosition{grid-column:1/-1}
+#bench .kz115 :is(.keCols,.keLight,.kePosition){display:grid;align-items:end;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#bench .kz115 .keLight{grid-template-columns:82px repeat(3,minmax(0,1fr)) minmax(0,1.55fr)}
+#bench .kz115 .kePosition{grid-template-columns:repeat(4,minmax(0,1fr)) auto}
+#bench .kz115 .kePosition.keNoYaw{grid-template-columns:repeat(3,minmax(0,1fr)) auto}
+#bench .kz115 label{display:grid;gap:5px}
+#bench .kz115 :is(label,input,select,.keName,.keChoice){min-width:0;width:100%}
+#bench .kz115 :is(input,select,.kePosition button){height:34px;font-size:13px}
+#bench .kz115 input[type=color]{padding:3px;cursor:pointer}
+#bench .kz115 input[readonly]{opacity:.72}
+#bench .kz115 .keTimer{display:flex;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--light) 7%,var(--surf));padding:12px;border-radius:7px;min-height:54px}
+#bench .kz115 .keTimer code{font-size:14px;color:var(--mint)}
+#bench .kz115 .keSummary{margin-top:6px;padding:12px 0 0;border-top:1px solid var(--border);color:var(--mint);font-size:13px;font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#bench .kz115 .keSummary.incomplete{color:var(--light);font-weight:500}
+#bench #bkz115Apply:disabled{opacity:.5}
+#bench #bmodal:has(.kz115) #berror:not(:empty){margin-top:10px}
+@media(max-width:1020px){#bench .commandBar button{padding-inline:2px;font-size:11px}}
