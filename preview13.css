@@ -41,3 +41,8 @@
 #bench .pv13Hud .pv13Note{position:absolute;top:16%;font-size:13px;font-weight:600;color:#96f7d7}
 #build.pv13Compiling #buildPrefs{display:none}
 @container(max-width:490px){#bench .pv13Host:not(.uksFlying)>.viewhint{display:none}}
+
+#bench .pv13Strip #bretry14{color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,var(--surf));border-right-color:var(--border)}
+#bench .pv13Strip #bretry14:hover{background:color-mix(in srgb,var(--mint) 24%,var(--surf))}
+#bench .pv13Host:has(#bretry14:not([hidden])):not(.uksFlying)>.viewhint{max-width:calc(100% - 250px)}
+@container(max-width:270px){#bench .pv13Strip:has(#bretry14:not([hidden])) button{padding-inline:4px}}

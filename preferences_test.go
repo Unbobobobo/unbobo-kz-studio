@@ -134,3 +134,45 @@ func TestToolKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestActionLibrary14(t *testing.T) {
+	old := prefFile
+	defer func() { prefFile = old }()
+	prefFile = filepath.Join(t.TempDir(), "uks-preferences.json")
+	prefs := preferences{Theme: "green", SkipWelcome: true, KZEnhanced: false, LookSensitivity: 150, FlightSpeed: 600}
+	if err := savePrefs(prefFile, prefs); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := os.ReadFile(prefFile)
+	post := func(s string) string {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodPost, "/preferences", strings.NewReader(s))
+		handlePrefs(w, r)
+		return w.Body.String()
+	}
+	read := func() string { return post(`{"actions14":"read"}`) }
+	if !strings.Contains(read(), `"entries":[]`) {
+		t.Fatal("fresh library")
+	}
+	entry := `{"name":"工业平台","steps":[{"kind":"move","delta":[32,0,16],"lock":false},{"kind":"bevel","mode":"top","mat":"UKS_AMBER","amount":4},{"kind":"paint","scope":"walls","mat":"KB_TILE"},{"kind":"split","axis":0,"count":2,"mat":"KB_SIDE"}]}`
+	ok := `{"actions14":"write","entries":[` + entry + `]}`
+	if !strings.Contains(post(ok), `"OK":true`) {
+		t.Fatal("library write")
+	}
+	saved := read()
+	if !strings.Contains(saved, "工业平台") || !strings.Contains(saved, `"axis":0`) || !strings.Contains(saved, `"lock":false`) {
+		t.Fatal(saved)
+	}
+	for _, bad := range []string{strings.Replace(ok, "move", "tool", 1), strings.Replace(ok, "delta", "unknown", 1), strings.Replace(ok, "32,0", "9999,0", 1), `{"actions14":"write"}`, `{"actions14":"write","entries":[` + entry + "," + entry + "]}"} {
+		if strings.Contains(post(bad), `"OK":true`) || saved != read() {
+			t.Fatal("invalid data changed library")
+		}
+	}
+	after, _ := os.ReadFile(prefFile)
+	if !bytes.Equal(before, after) {
+		t.Fatal("library write changed settings")
+	}
+	if !strings.Contains(post(`{"theme":"light","skipWelcome":false}`), `"OK":true`) || read() != saved {
+		t.Fatal("settings and action library must be independent")
+	}
+}

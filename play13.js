@@ -100,13 +100,17 @@ const Play13=(()=>{
    }
    return null
   }
-  function start(eye,dir,fromSpawn=false){
+  function fresh(dir){
    if(!world.length)throw Error('请先建造一块可站立的固体，再开始试跳。');
    checkpoint=null;initial=null;active.clear();for(const id of offsets.keys())offsets.set(id,0);
    half=36;vel=[0,0,0];jumps=elapsed=nextTele=0;timer=null;running=false;
-   const direction=vec(dir)?dir:[1,0,0],camera=vec(eye)?lift(eye,-28):null;
+   const direction=vec(dir)?dir:[1,0,0];
    yaw=Math.atan2(direction[1],direction[0]);
    pitch=Math.atan2(direction[2],horizontal(direction));
+   return direction
+  }
+  function start(eye,dir,fromSpawn=false){
+   const direction=fresh(dir),camera=vec(eye)?lift(eye,-28):null;
    let f=null,reason='从当前视角试跳';
    if(!fromSpawn&&camera)f=findFloor(camera,768);
    // A free editor camera outside a sealed level may face the roof, while
@@ -142,6 +146,99 @@ const Play13=(()=>{
    if(!f)throw Error('找不到足够的站立空间。请移动到开阔地面上方，或添加有效出生点。');
    pos=f.p;floor=f.it;
    initial=snapshot();return restore(initial,reason)
+  }
+  // Find a usable spot on this brush specifically, never the roof above
+  // it or the lower floor below it. Sweep the selected convex hull first,
+  // then test the full map at the resulting standing position.
+  function startOn(id,dir){
+   const it=world.find(obj=>obj.id===id);
+   if(!it)throw Error('请选择有碰撞的固体作为试跳起点。');
+   fresh(dir);pitch=0;
+   for(const face of it.g.fs){
+    if(!groundPlane(face.n)||face.poly.length<3)continue;
+    const center=SolidKit.avg(face.poly);
+    const probes=[center,...face.poly.map(v=>stepTo(center,sub(v,center),.62))];
+    for(const [x,y]of probes){
+     const a=[x,y,it.g.hi[2]+37],b=[x,y,it.g.lo[2]-37];
+     const hit=JumpLab.sweep(it.g,a,b,36);
+     if(!hit||hit.inside||!groundPlane(hit.normal))continue;
+     const p=stepTo(a,sub(b,a),hit.t);
+     if(cast(p,p,36))continue;
+     pos=p;floor=it;initial=snapshot();
+     return restore(initial,'从所选固体试跳')
+    }
+   }
+   throw Error('所选固体没有足够的站立空间，请检查坡度、顶面和头顶净空。')
+  }
+  // Nothing in this return-point record holds a brush, an entity or its
+  // mutable index. An unrelated edit can renumber every item in the MAP.
+  const doorKey=d=>JSON.stringify([d.it.g.fs.map(f=>[...f.n,f.d]),d.depth,d.speed,d.wait]);
+  function bookmark(){
+   if(!initial)throw Error('请先开始即时试跳。');
+   const copy=s=>({...s,pos:s.pos.slice(),vel:s.vel.slice(),floor:!!s.floor,
+    active:s.active.map(([id,d])=>[doorKey(doors.get(id)),{...d}])});
+   return {start:copy(initial),saved:checkpoint?copy(checkpoint):null}
+  }
+  function resume(token){
+   const aim=token?.saved||token?.start;
+   if(!aim||!vec(aim.pos)||!world.length)throw Error('重试位置已失效，请选一块可站立的固体重新试跳。');
+   const dir=[Math.cos(aim.yaw),Math.sin(aim.yaw),0];
+   fresh(dir);
+   const byShape=new Map();
+   if(aim.active.length)for(const [id,d]of doors){
+    const k=doorKey(d);byShape.set(k,byShape.has(k)?null:id)
+   }
+   function resolve(s){
+    if(!s||!vec(s.pos)||!vec(s.vel)||![18,36].includes(s.half))return null;
+    const states=[];
+    for(const [key,d]of s.active){
+     const id=byShape.get(key);
+     if(id==null)continue;
+     offsets.set(id,d.z);states.push([id,{...d}])
+    }
+    try{
+     if(cast(s.pos,s.pos,s.half)||s.pos[2]<bottom)return null;
+     const support=s.floor&&contact(s.pos,s.half);
+     if(s.floor&&!support)return null;
+     return {...s,pos:support?support.p:s.pos.slice(),vel:s.vel.slice(),floor:support?.it||null,active:states}
+    }finally{for(const [id]of states)offsets.set(id,0)}
+   }
+   initial=resolve(token.start);
+   checkpoint=resolve(token.saved);
+   const restored=token.saved?checkpoint:initial;
+   if(restored){
+    if(!initial)initial=restored;
+    return restore(restored,checkpoint?'已回到存点':'已回到本次试跳的出发处')
+   }
+   // Edits may have removed the support or filled the old player hull.
+   // Search only around the old spot. Do not carry velocity or a running
+   // timer into a relocated attempt, or fall back to an arbitrary rooftop.
+   const q=lift(aim.pos,36-aim.half);
+   let near=null;
+   for(const r of [0,24,48,72,112,160]){
+    for(let i=0;i<(r?12:1);i++){
+     const theta=i*Math.PI/6;
+     const f=findFloor([q[0]+r*Math.cos(theta),q[1]+r*Math.sin(theta),q[2]],72,[0,18,36,64]);
+     if(!f)continue;
+     const distance=Math.hypot(...sub(q,f.p));
+     if(!near||distance<near.distance)near={...f,distance}
+    }
+    if(near&&near.distance<=r)break
+   }
+   if(near){
+    pos=near.p;floor=near.it;yaw=aim.yaw;pitch=aim.pitch;
+    const safe=snapshot();
+    if(!initial)initial=safe;
+    if(token.saved)checkpoint=safe;
+    return restore(safe,'原位置已失效，已移到附近安全地面并重置速度和计时')
+   }
+   if(initial){
+    if(token.saved)checkpoint=initial;
+    return restore(initial,'原存点已失效，已回到出发处')
+   }
+   try{start(null,dir,true)}catch{throw Error('原位置已失效，附近没有安全地面或可用出生点。请移动视角后按 F5 重新试跳。')}
+   if(token.saved)checkpoint=initial;
+   return restore(initial,'原位置已失效，已回到出生点')
   }
   function doorsTick(){
    if(floor&&doors.has(floor.id)&&!active.has(floor.id))active.set(floor.id,{z:0,up:false,wait:0});
@@ -296,7 +393,7 @@ const Play13=(()=>{
    if(!checkpoint){tell('请先存点');return state()}
    return restore(checkpoint,'已读点')
   }
-  return {start,step,save,load,reset:()=>restore(initial,'已重新开始试跳'),get state(){return state()}}
+  return {start,startOn,bookmark,resume,step,save,load,reset:()=>restore(initial,'已重新开始试跳'),get state(){return state()}}
  }
  return {create,moving}
 })();

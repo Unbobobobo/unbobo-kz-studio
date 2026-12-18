@@ -176,8 +176,31 @@ app.whenReady().then(async()=>{
   await tap('Escape');await until("!preview13.playing&&same13()","Final exit");
   await check("$('bundo').click();same13()===false&&!UKS.items.length","Previews added no undo entries");
   await check("$('bredo').click();same13()","Redo restores exactly the draft");
+  // Aim directly at the timer brush, modify it once, then retry without
+  // rebuilding the map. All of the following runs in the compact layout.
+  await run("UKS.choose(null);view13.focus();true");
+  await tap('F5',['shift']);await until("preview13.playing&&ps13().ground","V1.4 spawn");
+  await tap('C');await tap('F');await until("!preview13.playing&&preview13.canRetry","F returns to brush edit");
+  await check("UKS.selected().length===1&&UKS.selected()[0].cls==='func_button'&&$('bface').title==='UKS_AMBER'&&fits13('bretry14')&&same13()","Visible face selected, retry button available, no map change");
+  await snap('edit-hit');
+  await check(`$('bn00').value='-40';$('bn00').dispatchEvent(new Event('change'));view13.focus();
+   UKS.selected()[0].g.lo[0]===-40&&!same13()&&preview13.canRetry`,"Move target by 8u");
+  await tap('F5',['alt']);await until("preview13.playing&&ps13().hasSave&&Math.abs(ps13().eye[0]+96)<.01","Retry saved point");
+  await tap('F');await until("preview13.canRetry&&!preview13.playing","Second edit");
+  await check("$('bundo').click();same13()&&preview13.canRetry","Undo edit in same project preserves retry");
+  await run("$('bretry14').click();true");await until("preview13.playing&&ps13().hasSave","Retry button");
+  await tap('Escape');await until("!preview13.playing&&!preview13.canRetry&&same13()","Escape leaves no persistent point");
+  await run("preview13.startOn(1);true");
+  await until("preview13.playing&&ps13().ground&&Math.abs(ps13().eye[2]-144)<.01","Start on a specific platform");
+  await tap('F');await check("preview13.playing&&$('bplayHud13').innerText.includes('请将准星')","A miss stays in play mode");
+  await tap('Escape');
+  await tap('F5',['shift']);await tap('F');await until("preview13.canRetry&&!preview13.playing","Return without C");
+  await run("$('bretry14').click();true");await until("preview13.playing&&!ps13().hasSave&&Math.abs(ps13().eye[0]+96)<.01","Return to original start");
+  await tap('F');await until("preview13.canRetry&&!preview13.playing","Prepare cross-project safety test");
+  await check("make13()&&!preview13.canRetry&&!visible13('bretry14')","Reopening same filename clears retry");
+  await tap('F5',['alt']);await check("!preview13.playing&&same13()","No cross-project return");
   assert.deepEqual(errors,[]);
-  console.log('PASS native F5/F6, spawn, timer, movement, checkpoints, focus safety, rendered lighting, undo, compact layout and offline operation');
+  console.log('PASS native F5/F6, spawn, timer, movement, checkpoints, F edit, retry, same-name project safety, focus safety, rendered lighting, undo, compact layout and offline operation');
   app.exit(0)
  }catch(e){
   console.error(e,errors,await run("typeof read13==='function'?read13():$('bmsg')?.textContent").catch(()=>null));

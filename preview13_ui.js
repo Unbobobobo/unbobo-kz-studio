@@ -1,4 +1,4 @@
-// UKS V1.3. Editor lighting, a temporary player simulation and a read-only
+// UKS V1.4. Editor lighting, a temporary player simulation and a read-only
 // compiled scene share the existing 3D canvas. No preview writes into the MAP.
 Preview13=(()=>{
  'use strict';
@@ -9,13 +9,15 @@ Preview13=(()=>{
  const strip=el('div',null,'pv13Strip');
  const play=tab('play13','试跳 F5','即时试跳 · Shift+F5 从出生点出发',()=>begin(false));
  const spawn=tab('spawn13','↗','从出生点试跳 · Shift+F5',()=>begin(true));
+ const retryButton=tab('retry14','重试','回到试跳存点 · Alt+F5',()=>retry());
+ retryButton.hidden=true;retryButton.setAttribute('aria-keyshortcuts','Alt+F5');
  const lp=tab('lp13','光照','光照预览 · F6 切换，F7 查看编译光照',()=>showMenu(menu.hidden));
  play.setAttribute('aria-keyshortcuts','F5');spawn.setAttribute('aria-keyshortcuts','Shift+F5');
  play.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.9v12.2L14 8z"/></svg>');
  lp.setAttribute('aria-expanded','false');lp.setAttribute('aria-controls','blpMenu13');
  const lpLabel=el('span','光照');lp.replaceChildren(lpLabel);
  lp.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="10" cy="10" r="4"/><path d="M10 0v3m0 14v3M0 10h3m14 0h3M3 3l2 2m10 10 2 2M3 17l2-2M15 5l2-2"/></svg>');
- strip.append(play,spawn,lp);pane.classList.add('pv13Host');pane.append(strip);
+ strip.append(retryButton,play,spawn,lp);pane.classList.add('pv13Host');pane.append(strip);
  const menu=el('section',null,'pv13Menu'),head=el('div',null,'pv13Line'),modes=el('div',null,'pv13Modes');
  const title=el('strong','光照预览'),close=tab('lpClose','×','收起光照预览',()=>showMenu(false));
  menu.id='blpMenu13';menu.hidden=true;menu.setAttribute('aria-label','光照预览');head.append(title,el('span','F6 切换','pv13Muted'),close);
@@ -42,12 +44,24 @@ Preview13=(()=>{
  const stopEvent=e=>{e.preventDefault();e.stopImmediatePropagation()};
  let sim=null,player=null,stage=null,kind='edit',gain=1,live=null,lamp=null,baking=false;
  let yaw=0,pitch=0,lookX=0,lookY=0,last=0,frame=0,locked=false,oldMax=-1,oldDist=0,jump=false,use=false,mouse=null,held=new Set(),movingMeshes=[],compare=false;
+ let back=null,feedback='',feedbackUntil=0;
+ const releasedInEditor=new Set();
  const immersive=()=>!!(sim||stage);
+ const canRetry=()=>!!back&&back.project===projectKey14;
+ function syncRetry(){
+  if(!canRetry())back=null;
+  retryButton.hidden=!back;
+  if(back){
+   const label=(back.mark.saved?'回到试跳存点':'回到本次试跳出发处')+' · Alt+F5';
+   retryButton.title=label;retryButton.setAttribute('aria-label',label)
+  }
+ }
  function lampForSelection(){
   if(selIds.length!==1||!live)return null;
   return live.lights.find(l=>l.id===selIds[0])||null
  }
  function sync(){
+  syncRetry();
   const current=labels[kind];
   lpLabel.textContent=kind==='edit'?'光照':current;
   lp.classList.toggle('active',kind!=='edit');
@@ -139,6 +153,8 @@ Preview13=(()=>{
   if(!immersive())return;
   const wasPlay=!!sim;
   if(frame)cancelAnimationFrame(frame);frame=0;
+  // Auto-repeated movement keys must never become edit shortcuts on exit.
+  for(const k of held)releasedInEditor.add(k);
   held.clear();mouse=null;locked=false;player=sim=null;
   if(document.pointerLockElement===hud)document.exitPointerLock?.();
   window.uksDesktop?.previewMovement?.(false);Flight.stop();
@@ -165,11 +181,20 @@ Preview13=(()=>{
  }
  function updateHelp(){
   if(!sim)return;
-  help.textContent=(locked?'鼠标转向':'按住左键转向')+'　WASD 移动　空格 / 滚轮向下 跳跃　Ctrl 蹲　Shift 慢走　C 存点　V 读点　R 重置　E 计时按钮　F6 光照　Esc 退出'
+  help.textContent=(locked?'鼠标转向':'按住左键转向')+'　WASD 移动　空格 / 滚轮向下 跳跃　Ctrl 蹲　Shift 慢走　C 存点　V 读点　R 重置　E 计时　F 瞄准改图　F6 光照　Esc 退出'
  }
- function begin(fromSpawn=false){
+ function begin(fromSpawn=false){launch(t=>t.start(Flight.eye,Flight.direction,fromSpawn))}
+ function startOn(id){launch(t=>t.startOn(id,Flight.direction))}
+ function retry(){
+  syncRetry();
+  if(!back)bad('试跳时按 F 选中准星下的固体，改完再按 Alt+F5 重试。');
+  launch(t=>t.resume(back.mark))
+ }
+ function launch(start){
   if(immersive()||baking)return;
-  canEnter();const temp=Play13.create(items),initial=temp.start(Flight.eye,Flight.direction,fromSpawn);
+  canEnter();
+  const temp=Play13.create(items),initial=start(temp);
+  back=null;feedbackUntil=0;
   Flight.stop();directTool?.stop();surfaceTool?.stop();FaceDrag.stop();
   sim=temp;player=initial;held.clear();last=0;jump=use=false;lookX=lookY=0;
   try{
@@ -177,6 +202,32 @@ Preview13=(()=>{
    hud.focus({preventScroll:true});window.uksDesktop?.previewMovement?.(true);
    updatePlayer(initial);requestLock();frame=requestAnimationFrame(tick)
   }catch(err){exit();throw err}
+ }
+ function editTarget(){
+  // Use the exact rendered triangle, including the current height of a
+  // moving platform. Never select a brush behind a visible model.
+  const ray=new T.Raycaster();
+  ray.setFromCamera({x:0,y:0},cam2);
+  const hit=ray.intersectObjects(model.children.filter(m=>m.userData.ids||m.userData.assetId!=null))[0];
+  const ids=hit?.object.userData.ids?.[hit.faceIndex],it=ids&&items[ids[0]];
+  if(!it||!it.g.fs[ids[1]]||hiddenItems.has(it.id)){
+   feedback=it?'该固体在隐藏组中。先显示分组再编辑。':'请将准星对准要修改的实体块，再按 F。';
+   feedbackUntil=performance.now()+2100;note.textContent=feedback;return
+  }
+  const mark=sim.bookmark(),dz=player.offsets.get(it.id)||0;
+  back={project:projectKey14,mark};releasedInEditor.add('KeyF');
+  if(isolated&&!isolated.includes(it.id))isolated=null;
+  if(hiddenShell&&shell(it)){hiddenShell=false;b('shell').classList.remove('active')}
+  exit();
+  if(isMax!==-1&&isMax!==3)maximize(3);
+  if(mode!=='select')setMode2('select');
+  if(boxMode)toggleBox();
+  // Keep the camera where the author was standing. Orbit around the hit
+  // rather than the old viewport pivot. Doors return to their edit position.
+  pose.dist=ct(hit.distance,1,22000);pose.center=hit.point.toArray();pose.center[2]-=dz;
+  choose(it.id,false,ids[1]);
+  fit2(it.g,true);v3.focus({preventScroll:true});
+  msg('已选中 #'+(it.id+1)+' 的第 '+(ids[1]+1)+' 面。修改后点“重试”或按 Alt+F5 回到'+(mark.saved?'存点':'出发处')+'。')
  }
  function placeCamera(p){
   yaw=p.yaw;pitch=ct(p.pitch,-1.55,1.55);
@@ -200,7 +251,7 @@ Preview13=(()=>{
   const set=(n,t)=>{if(n.textContent!==t)n.textContent=t};
   set(speed,String(Math.round(p.speed)));set(motion,(p.duck?'蹲姿':'站姿')+' · '+(p.ground?'地面':'空中')+'　'+p.jumpCount+' 跳');
   set(timer,p.timer==null?'':(p.running?'计时 ':'完成 ')+p.timer.toFixed(2)+' s');
-  set(note,p.message||'');render()
+  set(note,performance.now()<feedbackUntil?feedback:p.message||'');render()
  }
  function tick(t){
   frame=0;if(!sim)return;
@@ -237,13 +288,17 @@ Preview13=(()=>{
  const blockedTarget=t=>t?.isContentEditable||/^(INPUT|SELECT|TEXTAREA)$/.test(t?.tagName);
  window.addEventListener('keydown',e=>{
   const k=keyCode(e);
+  if(!e.repeat)releasedInEditor.delete(k);
+  else if(releasedInEditor.has(k)){stopEvent(e);return}
   if(k==='F5')e.preventDefault();
+  if(Quick14?.opened)return;
   if(sim){
    stopEvent(e);if(e.repeat||e.isComposing)return;
    if(k==='Escape'||k==='F5'){exit();return}
    if(k==='F6'){cycle();return}
+   if(k==='KeyF'&&!e.metaKey&&!e.altKey){editTarget();return}
    if(k==='KeyC'||k==='KeyV'||k==='KeyR'){
-    lookX=lookY=0;
+    feedbackUntil=0;lookX=lookY=0;
     updatePlayer(k==='KeyC'?sim.save():k==='KeyV'?sim.load():sim.reset());return
    }
    if(k==='KeyE')use=true;
@@ -259,11 +314,12 @@ Preview13=(()=>{
    return
   }
   if(!menu.hidden&&k==='Escape'){stopEvent(e);showMenu(false);v3.focus();return}
-  if(!['F5','F6','F7'].includes(k)||$('bench').hidden||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||blockedTarget(e.target)||document.querySelector('dialog[open]'))return;
+  if(!['F5','F6','F7'].includes(k)||$('bench').hidden||e.metaKey||e.ctrlKey||(e.altKey&&(k!=='F5'||e.shiftKey))||e.isComposing||blockedTarget(e.target)||document.querySelector('dialog[open]'))return;
   stopEvent(e);if(e.repeat)return;
-  guard(()=>k==='F5'?begin(e.shiftKey):k==='F6'?cycle():bake())
+  guard(()=>k==='F5'?(e.altKey?retry():begin(e.shiftKey)):k==='F6'?cycle():bake())
  },true);
  window.addEventListener('keyup',e=>{
+  releasedInEditor.delete(keyCode(e));
   if(sim){held.delete(keyCode(e));stopEvent(e)}
   if(stage&&keyCode(e)==='Tab'){stopEvent(e);contrast(false)}
  },true);
@@ -331,7 +387,7 @@ Preview13=(()=>{
    }catch(e){exit();throw e}
   }finally{baking=false;sync()}
  }
- return {begin,exit,bake,lighting,prepareWorld,prepareCamera,surface,moving:id=>!!player?.offsets.has(id),
+ return {begin,startOn,retry,get canRetry(){return canRetry()},exit,bake,lighting,prepareWorld,prepareCamera,surface,moving:id=>!!player?.offsets.has(id),
   get mode(){return stage?'baked':kind},get state(){return player},get playing(){return !!sim},get immersive(){return immersive()},
   get lightCount(){return live?.count||0},get comparing(){return compare},get busy(){return baking}}
 })();

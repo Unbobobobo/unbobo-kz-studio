@@ -29,7 +29,8 @@ const ModelUI=(()=>{
     groups.push(...fresh)
    }
    sceneMeta=SceneTools.read({...sceneMeta,groups},items.length);sceneIndex(items)
-  })
+  });
+  if(opts.kind)MacroUI14.model(jobs,opts)
  }
  function rock(opts={}){
   if(!selIds.length)bad('先在视图选中要改成岩石的固体。可按 Shift 多选。');

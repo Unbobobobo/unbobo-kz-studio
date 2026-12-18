@@ -146,7 +146,7 @@ function createPaint114(D){
    D.status(note,!!err);msg(note,!!err);D.repaint();return
   }
   const note='已将 '+mat+' 刷到 '+plan.count+' 个面'+(plan.skipped?'，保留 '+plan.skipped+' 个工具面':'')+'。可一次撤销整笔。';
-  edit(()=>P.apply(plan),note);
+  edit(()=>P.apply(plan),note);MacroUI14.stroke(plan,s);
   D.status('已刷 '+plan.count+' 面 · '+mat+' · 可整笔撤销')
  }
  function draw3(group){

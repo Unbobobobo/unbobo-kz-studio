@@ -85,7 +85,7 @@ const FaceDrag=(()=>{
    if(task.problem)bad('地图未改动 · '+task.problem);
    if(!task.plan){msg('已选中表面。可拖动它，或点“快速建模”精确输入数值。');return}
    if(revision!==task.rev||selected()[0]!==task.it||fi!==task.index)bad('选区已改变，已取消这次修改。');
-   ModelUI.commit(task.plan.jobs,'已'+(task.kind==='push'?'推拉':'挤出')+' '+round(task.amount)+' u。Ctrl+Z 撤销。')
+   ModelUI.commit(task.plan.jobs,'已'+(task.kind==='push'?'推拉':'挤出')+' '+round(task.amount)+' u。Ctrl+Z 撤销。',{kind:task.kind,amount:task.amount,lock:task.lock,mat:task.texture,face:task.index})
   });return true
  }
  function draw2(v,ctx){

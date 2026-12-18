@@ -79,11 +79,16 @@ const KZ115=(()=>{
   const a=clean(k.angles).split(/\s+/).map(Number);
   return k.angles?a.length===3&&a.every(Number.isFinite)&&a[0]===90:+k.angle===-2
  }
+ function independentDoor(it){
+  if(it.cls!=='func_door'||it.e.solids.length!==1)return false;
+  const k=it.e.kv;
+  return down(k)&&[k.spawnflags,k.health,k.dmg].every(v=>Number(v||0)===0)&&
+    ![k.targetname,k.target,k.killtarget,k.master,k.netname,k.zhlt_usemodel].some(v=>clean(v))
+ }
  function door(it,speed,wait,lip){
   const k=it.e.kv;
   if(it.ei){
-   if(it.cls!=='func_door'||it.e.solids.length!==1||!down(k)||Number(k.spawnflags||0)!==0||Number(k.health||0)!==0||Number(k.dmg||0)!==0||
-      [k.targetname,k.target,k.killtarget,k.master,k.netname,k.zhlt_usemodel].some(v=>clean(v)))
+   if(!independentDoor(it))
     fail('对象 #'+(it.id+1)+' 不是独立下沉跳台。横移、联动及多固体机关请在实体属性里编辑。')
   }else world(it);
   if(it.g.size[2]-lip<1-1e-6)
@@ -171,5 +176,5 @@ const KZ115=(()=>{
    fail('所选实体已经是这些参数，无需重复应用。');
   return {entities,remove:remove.slice(),notice}
  }
- return {plan,uniqueName,timer,down}
+ return {plan,uniqueName,timer,down,independentDoor}
 })();

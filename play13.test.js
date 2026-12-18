@@ -125,4 +125,64 @@ assert.throws(()=>begin(make()),/可站立/);
  s.reset();assert.deepEqual(s.state.eye,p.eye);assert.equal(I.rawMap(d),old);
  assert.ok(items.every(it=>!it.point||!J.solid(it)));
 }
-console.log('即时试跳通过 · 固定步长、站蹲跳跃、空中加速、台阶斜坡、斜滑、触发回传、动态跳台、存读点与计时按钮');
+// V1.4. Rebuild the simulation from edited content, never from old objects.
+{
+ const d=make(floor,[96,-64,0,80,128,48]),s=begin(d);
+ const start=s.startOn(1,[0,1,-.2]);
+ assert.deepEqual(start.eye,[136,0,112]);near(start.yaw,Math.PI/2);near(start.pitch,0);
+ const origin=s.bookmark();assert.equal(origin.saved,null);
+ drive(s,{forward:1},20);assert.notDeepEqual(s.state.eye,start.eye);
+ const resumed=P.create(B.flatten(d)).resume(origin);
+ assert.deepEqual(resumed.eye,start.eye);assert.ok(!resumed.hasSave&&resumed.ground);
+ assert.throws(()=>s.startOn(900,dir),/固体/);
+ const covered=make(floor,[96,-64,0,80,128,48],[96,-64,72,80,128,48]);
+ assert.throws(()=>P.create(B.flatten(covered)).startOn(1,dir),/站立空间/);
+ const slope=make([0,-48,-16,128,96,16]);A.affine([B.flatten(slope)[0]],[[1,0,0],[0,1,0],[.25,0,1]],[0,0,0]);
+ const onSlope=P.create(B.flatten(slope)).startOn(0,dir);assert.ok(onSlope.ground&&onSlope.foot[2]>16);
+}
+{
+ const d=make(floor),s=begin(d);
+ drive(s,{forward:1,yaw:.3,pitch:.5},48);
+ const saved=s.save(),mark=s.bookmark();
+ assert.equal(mark.saved.floor,true);
+ assert(!JSON.stringify(mark).includes('KB_TILE'),'a return point must not store the original brush or entity');
+ B.fill(d,[240,-40,0,80,80,32]);const before=I.rawMap(d),t=P.create(B.flatten(d)),resume=t.resume(mark);
+ assert.deepEqual(resume.eye,saved.eye);assert.deepEqual(resume.vel,saved.vel);
+ near(resume.yaw,saved.yaw);near(resume.pitch,saved.pitch);assert.ok(resume.ground&&resume.hasSave);
+ assert.deepEqual(t.reset().eye,xyz);assert.deepEqual(t.load().eye,saved.eye);
+ assert.equal(I.rawMap(d),before);
+ t.step({jump:true},.14);const air=t.save();
+ const mid=P.create(B.flatten(d)).resume(t.bookmark());
+ assert.ok(!mid.ground);assert.deepEqual(mid.eye,air.eye);assert.deepEqual(mid.vel,air.vel);
+ const u=begin(make(floor));drive(u,{duck:true},10);u.save();
+ const duck=P.create(B.flatten(make(floor,[-60,-60,42,120,120,32]))).resume(u.bookmark());
+ assert.ok(duck.ground&&duck.duck);near(duck.eye[2],30);
+}
+{
+ const d=make(floor),s=begin(d);s.save();const token=s.bookmark();
+ B.fill(d,[-48,-48,0,96,96,32]);
+ const t=P.create(B.flatten(d)),m=t.resume(token);
+ assert.ok(m.ground&&m.hasSave);assert.match(m.message,/失效/);
+ near(m.foot[2],32);near(m.speed,0);assert.deepEqual(t.load().eye,m.eye);
+ const blocked=P.create(B.flatten(make(floor,[-22,-22,0,44,44,180]))).resume(token);
+ assert.ok(blocked.ground&&Math.hypot(...blocked.foot)>=38);
+ const remote=make([800,800,-24,160,160,24]);
+ assert.throws(()=>P.create(B.flatten(remote)).resume(token),/安全地面/);
+ remote.push(B.point('info_player_start',[864,864,36],{angles:'0 90 0'}));
+ const atSpawn=P.create(B.flatten(remote)).resume(token);
+ assert.deepEqual(atSpawn.eye,[864,864,64]);assert.match(atSpawn.message,/出生点/);
+ assert.throws(()=>P.create([]).resume(token),/失效/);
+}
+{
+ const d=make([-256,-256,-96,512,512,16]);
+ solid(d,'func_door',[-40,-40,-32],[40,40,0],{angles:'90 0 0',lip:'16',wait:'.25',speed:'100'});
+ const s=begin(d);drive(s,{},12);s.save();const token=s.bookmark();
+ B.fill(d,[200,80,0,32,32,32]); // old door ID 1 is now a static world brush.
+ const t=P.create(B.flatten(d)),at=t.resume(token);
+ near(at.eye[2],52);near(at.offsets.get(2),-12);assert.ok(!at.offsets.has(1));
+ near(t.step({},.01).eye[2],51);near(t.reset().eye[2],64);near(t.load().eye[2],52);
+ d[1].kv.lip='24';
+ const changed=P.create(B.flatten(d)).resume(token);near(changed.offsets.get(2),0);
+ assert.ok(changed.ground);assert.match(changed.message,/失效/);
+}
+console.log('即时试跳通过 · 固定步长、站蹲跳跃、空中加速、台阶斜坡、斜滑、触发回传、动态跳台、存读点、计时按钮、所选固体起跳、改图后重试、移动台重新匹配和安全回退');

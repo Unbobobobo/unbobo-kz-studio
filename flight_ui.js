@@ -1,9 +1,18 @@
 // +Z is up. Both editors expose an orbit pose, so keep the eye fixed while
 // turning and move the pivot with it while travelling. No edit is committed.
-window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose,render,cancelDrag,canWalk=()=>false}){
+window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose,render,cancelDrag,canMenu=()=>false,onMenu,canWalk=()=>false}){
  const movement=['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'];
  const held=new Set(),swallowRepeat=new Set();
  let mode='',pointer=null,locked=false,speed=UKSPrefs.prefs.flightSpeed,frame=0,last=0,oldHint='',lastXY=null,yaw=0,tilt=0;
+ let tap=null;
+ function forgetTap(){
+  if(!tap)return;
+  clearTimeout(tap.timer);tap=null
+ }
+ function startHold(){
+  const e=tap?.event;forgetTap();
+  if(e&&usable())begin('hold',e)
+ }
  const usable=()=>available()&&!document.hidden&&canvas.clientWidth>0&&canvas.clientHeight>0&&!document.querySelector('dialog[open]');
  const typing=n=>n?.isContentEditable||/^(?:INPUT|TEXTAREA|SELECT)$/.test(n?.tagName);
  const forward=p=>{const c=Math.cos(p.pitch);return [-c*Math.cos(p.angle),-c*Math.sin(p.angle),-Math.sin(p.pitch)]};
@@ -24,6 +33,7 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
   if(frame)cancelAnimationFrame(frame);frame=0
  }
  function stop(){
+  forgetTap();
   const wasActive=!!mode,oldPointer=pointer;
   mode='';pointer=null;locked=false;clearKeys();
   if(document.pointerLockElement===canvas)document.exitPointerLock?.();
@@ -79,7 +89,12 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
  });
  canvas.addEventListener('pointerdown',e=>{
   if(!mode&&(e.button!==2||!usable()))return;
-  halt(e);if(!mode)begin('hold',e);
+  halt(e);
+  if(!mode&&onMenu&&canMenu()){
+   forgetTap();canvas.focus({preventScroll:true});grab(e.pointerId);
+   tap={event:e,timer:setTimeout(startHold,210)};return
+  }
+  if(!mode)begin('hold',e);
   else if(!locked){lastXY=[e.clientX,e.clientY];pointer=e.pointerId;grab(pointer)}
  },true);
  function rotate(dx,dy){
@@ -93,6 +108,12 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
   if(mode&&document.pointerLockElement===canvas)rotate(e.movementX,e.movementY)
  },true);
  window.addEventListener('pointermove',e=>{
+  if(tap&&tap.event.pointerId===e.pointerId){
+   if(e.isTrusted&&!(e.buttons&2)){forgetTap();return}
+   const a=tap.event;
+   if(Math.hypot(e.clientX-a.clientX,e.clientY-a.clientY)<=4){halt(e);return}
+   startHold()
+  }
   if(!mode||e.target!==canvas&&(e.pointerId!==pointer||pointer==null))return;
   halt(e);
   if(locked||document.pointerLockElement===canvas)return;
@@ -102,6 +123,11 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
  },true);
  canvas.addEventListener('pointerleave',()=>{if(!locked&&mode==='toggle'&&pointer==null)lastXY=null});
  function release(e){
+  if(tap&&e.button===2&&(e.pointerId==null||tap.event.pointerId===e.pointerId)){
+   const a=tap.event;forgetTap();halt(e);
+   if(usable()&&canMenu()&&Math.hypot(e.clientX-a.clientX,e.clientY-a.clientY)<=4)onMenu(a);
+   return
+  }
   if(!mode)return;
   if(mode==='hold'&&(e.button===2||e.type==='pointerup'&&!(e.buttons&2))){
    halt(e);if(yaw||tilt)integrate(performance.now());stop();return
@@ -111,13 +137,19 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
  window.addEventListener('pointerup',release,true);
  window.addEventListener('mouseup',release,true);
  canvas.addEventListener('pointercancel',()=>{if(!document.pointerLockElement)stop()},true);
+ canvas.addEventListener('lostpointercapture',e=>{if(tap?.event.pointerId===e.pointerId)forgetTap()});
  canvas.addEventListener('dblclick',e=>{if(mode)halt(e)},true);
  canvas.addEventListener('wheel',e=>{
+  if(tap)startHold();
   if(!mode)return;halt(e);
   if(e.deltaY){speed=ct(speed*(e.deltaY<0?1.25:.8),30,7680);describe()}
  },{capture:true,passive:false});
  window.addEventListener('keydown',e=>{
   const k=code(e);
+  if(tap){
+   if(movement.includes(k)||k.startsWith('Shift'))startHold();
+   else{forgetTap();if(k==='Escape'){halt(e);return}}
+  }
   if(!e.repeat)swallowRepeat.delete(k);
   if(typing(e.target)||e.isComposing||!usable()){
    if(mode||held.size)stop();
@@ -154,14 +186,15 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
  window.addEventListener('blur',stop);window.addEventListener('pagehide',stop);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  document.addEventListener('focusin',e=>{if((mode||held.size)&&(typing(e.target)||e.target.closest?.('dialog')))stop()});
- document.addEventListener('pointerdown',e=>{if(mode&&e.target!==canvas&&e.target!==button)stop()},true);
+ document.addEventListener('pointerdown',e=>{if((tap||mode)&&e.target!==canvas&&e.target!==button)stop()},true);
  new MutationObserver(()=>{if((mode||held.size)&&!usable())stop()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','hidden']});
  return Object.freeze({stop,get active(){return !!mode},get locked(){return locked},get speed(){return speed},
   get eye(){return eyeOf(getPose())},get direction(){return forward(getPose())}})
 };
 const Flight=window.uksBindFlight({
  canvas:v3,pane:panes[3],button:b('fly'),hint:panes[3].querySelector('.viewhint'),
- available:()=>!$('bench').hidden&&!Preview13?.playing&&!!ren&&!inspection&&!drag&&!boxDrag&&!orbit2&&!FaceDrag.dragging&&!surfaceTool?.dragging&&!directTool?.dragging,
+ canMenu:()=>Quick14?.available(),onMenu:e=>guard(()=>Quick14.view(e)),
+ available:()=>!Quick14?.opened&&!$('bench').hidden&&!Preview13?.playing&&!!ren&&!inspection&&!drag&&!boxDrag&&!orbit2&&!FaceDrag.dragging&&!surfaceTool?.dragging&&!directTool?.dragging,
  getPose:()=>pose,setPose:p=>{pose=p},render,
  cancelDrag:()=>{directTool?.navigate();surfaceTool?.navigate();cancelBox();orbit2=null}
 });

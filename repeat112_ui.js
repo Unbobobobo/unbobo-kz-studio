@@ -65,6 +65,7 @@ const Repeat112=(()=>{
     edit(()=>Advanced.affine(list,matrix,op.origin||box.center,op.lock),notice)
    }
   }finally{Advanced.uvLock=oldLock}
+  MacroUI14.transform(list,op);
   last={revision,op:saved,ids:saved.kind==='copy'?new Set(selIds):null};
   inspect();
   if(saved.kind==='copy'&&op.kind==='move')msg(unavailable()||notice+' '+shortcut+' 继续'+describe(saved)+'。')
