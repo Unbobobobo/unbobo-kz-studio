@@ -32,7 +32,7 @@ const Vertex107UI=(()=>{
   const v=d.v,isEdge=d.hit.kind==='edge',moved=Math.hypot(...S.sub(p,d.p))>2;
   // Snap the translation, not the midpoint itself. Endpoints stay on their
   // original grid even when the midpoint lies halfway between two cells.
-  const step=!moved?[0,0]:isEdge?[snap((p[0]-d.p[0])/v.z),snap((d.p[1]-p[1])/v.z)]:S.sub(a,d.hit.pos);
+  const step=!moved?[0,0]:isEdge&&!d.snapHit?[snap((p[0]-d.p[0])/v.z),snap((d.p[1]-p[1])/v.z)]:S.sub(a,d.hit.pos);
   const delta=place(v,step,0);
   if(d.step?.every((x,i)=>x===delta[i]))return;
   d.step=delta;d.jobs=[];d.problem='';

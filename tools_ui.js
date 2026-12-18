@@ -1,5 +1,8 @@
 listen('geometry',()=>{
  popup('几何工具','对当前选区操作，所有几何修改可通过 Ctrl+Z 撤销。',[['关闭']],[wrap10(
+  cmd10('智能岩石化','保留落脚面，切出碎岩、层岩或峭壁',()=>ModelUI.rock()),
+  cmd10('快速建模','等分、推拉、挤出、倒角、内缩与三种阵列',()=>ModelUI.open({kind:fi>=0?'push':'split'})),
+  cmd10('3D 面推拉','在透视图拖面，按住 Shift 拖出独立固体',()=>FaceDrag.toggle(true),'T'),
   cmd10('变换选区','任意角旋转、镜像、倾斜、缩放及自定中心',SolidUI.transform),
   cmd10('切割设置','拖线预览并微调，切换保留侧，按 Enter 应用',SolidUI.cutOptions,'C'),
   cmd10('批量 CSG 挖孔','用一块凸固体给其他选中固体挖孔，预览后确认',CarveUI.open),
@@ -7,7 +10,7 @@ listen('geometry',()=>{
   cmd10('多顶点编辑','精确移动、旋转与缩放，自动重建非共面表面',SolidUI.vertices,'X'),
   cmd10('凸包合并','合并同一实体内的凸体，先检查填补的空间',SolidUI.merge),
   cmd10('组合建造','用多行描述一次生成岩壁、拱门、台阶和跳台',layoutEditor)
- )])
+ )]);wide10();b('fields').firstElementChild.classList.add('geometryMenu110')
 });
 listen('groups',openGroups);listen('uvPlus',SolidUI.uv);listen('entities',entityList);listen('paths',pathEditor);
 listen('cameras',cameraMenu);listen('assets',AssetView.open);listen('jump',JumpView.open);

@@ -24,7 +24,7 @@ const RefineUI=(()=>{
  }
  function example(p){
   if(p.scope?.target&&p.scope.target!=='all')return p.scope.target==='indices'?'再抬高 8，或写“全部抬高 8”':'再高一点，或写“全部加高 16”';
-  if(p.refineSelection)return p.slots.length>1?'顶面统一对齐，或输入“全部加厚 16”':'沿 X 轴复制 3 个，净距 96';
+  if(p.refineSelection)return p.slots.length>1?'顶面统一对齐，或输入“全部加厚 16”':'岩石化，或沿 X 轴复制 3 个，净距 96';
   if(R.sequence(p.spec))return p.blocks.length>1?'把第 '+Math.min(3,p.blocks.length)+' 个抬高 16':'向右移 32，再抬高 8';
   if(p.spatial?.placements.length===2)return '只把'+P.labels[p.spatial.placements[0].side]+P.kinds[p.spatial.request.spec.kind]+'加高 64';
   if(p.landscape||['wall','terrain'].includes(p.spec?.kind||p.spatial?.request.spec.kind))return '起伏改成 96，再换一个种子';
@@ -135,6 +135,10 @@ const RefineUI=(()=>{
    verify();
    const text=input.value.trim();
    if(!text)bad('请输入修改要求，例如“'+example(pending)+'”。');
+   if(ModelText.parse(text)){
+    if(!pending.refineSelection||at>0)bad('请先应用或放弃当前预览，再在底栏对选区执行建模指令。');
+    ModelUI.fromPrompt(text);return
+   }
    const cmd=Refine.read(text);
    const {plan,ctx,box}=R.next(pending,cmd,{items,selection:selected(),mat,level:b('level').value});
    const check=SpaceUI.check(plan,ctx);

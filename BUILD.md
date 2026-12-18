@@ -1,6 +1,6 @@
-# Unbobo KZ Studio V1.0.7 evo 桌面版源码
+# Unbobo KZ Studio V1.1.0 evo 桌面版源码
 
-## V1.0.7 evo 本机开发与试跳
+## V1.1.0 evo 本机开发与试跳
 
 本次开发版使用 `node build-desktop.cjs --personal`。准备下文“本地开发版”列出的 VHLT 原始缓存，再执行这条命令。开发版位于 `personal/`，解压后可直接启动。源码包保留两种构建方式，第三方二进制缓存单独存放。直接运行 `build.cmd` 会使用不内置 VHLT 的默认配置。
 
@@ -40,9 +40,9 @@ VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实
 ## 桌面入口
 
 - build-desktop.cjs 是 Windows 本机与跨平台的统一入口。make.js 生成 UKS.html 中间文件，Go 用 embed 嵌入 uks-core.exe。windowsgui 只用于最外层的启动器。后台程序由桌面进程在隐藏窗口下以匿名管道启动。
-- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本和应用清单将 desktop/package.json 中的 1.0.7 补零为 1.0.7.0。产品版本文本带有后缀，显示为 1.0.7.0 evo。
+- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本和应用清单将 desktop/package.json 中的 1.1.0 补零为 1.1.0.0。产品版本文本带有后缀，显示为 1.1.0.0 evo。
 - launcher 作为完整 Go 包编译以链接 .syso。首次启动先解压至用户缓存的临时子目录，核验每个文件后才使用。后续运行按清单校验已有副本。缓存异常时会从 EXE 释放干净副本。程序旁的 paths.ini、uks-preferences.json、recovery 和 builds 独立于组件缓存。
-- desktop/package.json 中的 `version` 为 `1.0.7`，`edition` 为 `evo`。desktop/main.cjs 与 make.js 将两者组合为显示版本，窗口标题为“Unbobo KZ Studio V1.0.7 evo”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 只写 `1.0.7`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
+- desktop/package.json 中的 `version` 为 `1.1.0`，`edition` 为 `evo`。desktop/main.cjs 与 make.js 将两者组合为显示版本，窗口标题为“Unbobo KZ Studio V1.1.0 evo”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 只写 `1.1.0`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
 - desktop/main.cjs 创建沙盒窗口并处理 uks://editor/ 私有协议、系统另存为、快捷键和退出提示。preload.cjs 通过受限接口向编辑器提供保存文件和选择编译器目录等操作。desktop/bridge.cjs 和 desktop_io.go 用匿名管道交换带编号的请求与响应。Windows 发行版不启动 HTTP 监听器。仅非 Windows 的本机开发程序在无 --pipe 参数时保留旧版回归测试入口。
 - flight_ui.js 和 flight.css 供两个 3D 视口共用，处理右键飞行、Z 切换、鼠标锁定与捕获回退、按键清理和滚轮调速。设置由 onboarding.js 维护，经 preferences.go 校验后保存。
 
@@ -64,16 +64,31 @@ VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实
 - landscape.js 根据地貌、尺寸、起伏和种子生成整数高度场。山地以 Z 为高程，岩壁以外凸厚度为采样值。笔刷点位用稀疏索引记录。导出时先合并完全共面的相邻网格，再将非平面单元拆成三角形，构造可编辑的凸 Brush。表面沿统一的纹理轴投影，侧面和背面可另选材质。
 - landscape_text.js 将单行地貌指令转为参数，复用 wish.js 和 spatial.js 的数值及位置解析，维护地形和参考固体的索引，检查成员、记录与几何指纹。.uks.json 中的附加记录用于重新塑形，MAP、JMF 和 RMF 只导出实体和几何。
 - landscape_view.js 用 Canvas 和深度缓冲绘制三维示意图。绘制笔触时按实际整数网格定位，左键拖动时补齐中间点。预览和导出复用 Landscape.cells 的面划分。landscape_ui.js 和 landscape.css 负责地形工坊、笔触历史、预览、应用与整组替换。网格行列变化或在山地和岩壁之间切换前需清空笔触。地形工坊完全在本机运行。
+- rockify.js 在选定凸体内部划分并削切，按输出 MAP 平面校验落脚面及机关范围。rockify_ui.js 和 rockify.css 负责参数、材质、原状对比、WebGL 预览和软件回退。预览器与快速建模共用。
+- modeltext110.js 在连续修改和在线规划之前识别本机几何指令。solid110.js 负责多段切割、倒角、推拉、挤出、内缩和三类阵列。model110_ui.js 与 model110.css 负责参数预览及单次提交，阵列按副本重建选择组，保留原有可见组关系。
+- push110_ui.js 根据透视投影下的法线计算拖面距离。snap110.js 和 snap110_ui.js 复用空间索引，在三视图查询投影特征，在透视视图查询有投影重叠的平行面。吸附开关只影响当前编辑会话。
 - cut107_ui.js 负责可调整的切割预览，沿用 Advanced 的平面分割。vertex107.js 和 vertex107_ui.js 处理共用顶点与边、拖动校验和单固体顶点焊接。carve.js 和 carve_ui.js 处理凸切刀的批量 CSG、切刀归属、纹理与预览。
 - model.js、geometry_tools.js、advanced.js 实现几何编辑、截切、凸包、仿射变换和 UV。UKS-KZ.fgd 是内置的常用实体定义。scene.js 和 scene_ui.js 处理组合、可见组、相机、底图、目标连接与路径。组成员以文档索引保存，编辑时按对象继承关系重新映射。
 - formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
 - ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图和配套贴图，package/build 目录含 Three.js 离线构建。
 - reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
-- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.0.7。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.1.0。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
 - studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
 - compiler_ui.js 显示四项编译程序的状态、简短免责声明和许可链接。studio.go 按版本和本机设置检查工具，仅在生成 BSP 时调用编译器。自用版用编译时标记选择已校验的运行库目录，恢复内置时只清空 VHLT 的路径。
 
 ## 验证范围
+
+V1.1.0 evo 可以单独运行以下四项，也可用 node testall.js 一并执行。附加的 BSP 检查需要本机可运行的 VHLT。把下方的 <编译器所在目录> 换成实际路径，含空格的路径请加引号。
+
+    node rockify.test.js
+    node modeltext110.test.js
+    node solid110.test.js
+    node snap110.test.js
+    node rockify.test.js --vhlt <编译器所在目录>
+    node solid110.test.js --vhlt <编译器所在目录>
+
+岩石测试覆盖随机种子复现、顶面保护、材质、斜面和机关。建模测试覆盖分段、倒角、面操作、阵列、几何有效性，以及 MAP、JMF、RMF 回读。文字测试将示例指令送入几何预览，同时检查歧义输入和旧指令分流。吸附测试覆盖投影特征、隐藏物体过滤、平行面和 4096 块固体的空间查询。附加编译检查会回读 BSP v30、光照、纹理、几何和署名。
+
 
 `diagnostics.js` 保留原有线框解析，新增对凸面结果的只读扫描。按实体归属和标准化平面集合检查完全重复的几何，同时标记异常平面、近零面积、超界与短于 0.1 u 的边。后者是编辑提示。常规地图检查按原有上限最多返回 80 项。
 
@@ -94,6 +109,8 @@ V1.0.1 在 macOS 的 Electron 开发窗口中用本地 VHLT 编译了内置示�
 此前版本在 macOS 的 Electron 桌面窗口中检查了打包入口、系统保存接口、鼠标和键盘、未保存提示、编译、BSP 回读及模拟游戏目录中的试跳副本。另用本机 Chrome 检查了界面、重启恢复、组合建造、导入与撤销、编辑、试算、导出、投稿 ZIP 回读。12 组地图在 macOS 使用本地 VHLT 完成 CSG、BSP、VIS 和 RAD，回读了纹理、署名方向、独立可见区和试跳副本。测试覆盖示例、JMF 房间、RMF 小样、手画几何及图生纹理、岩壁、拱门、地形、CSG、天空、路线以及 UKS 工程 JSON、KZ 路线 JSON 重开。JMF 和 RMF 样本搭配测试贴图库，RMF 小样另加外壳。自动化测试不涉及 Windows 真机、CS 1.6、J.A.C.K.、Hammer 或付费模型服务。
 
 ## 可选的操作回归
+
+V1.1.0 evo 在运行 node make.js 后，用本机 Electron 可执行文件分别启动 qa09/rock110.cjs、qa09/model110.cjs 和 qa09/snap110.cjs。三项测试在独立的临时目录中运行，覆盖默认示例、贴图预览、指令、对比与取消、直接拖面、吸附、组关系和工程撤销。测试会拦截外部 HTTP 请求。
 
 在源码根目录运行 `node make.js` 后，可以使用 Electron 的可执行文件直接启动 `qa09/geometry107.cjs`。此测试在 1024 × 640 的隔离窗口里校验顶点和整边联动、焊接、切割选择、批量 CSG、四句中文、重合固体定位和撤销。测试会拦截外部网络请求并检查异常。
 
