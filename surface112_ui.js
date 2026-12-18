@@ -82,7 +82,7 @@ surfaceTool=(()=>{
  }
  function stop(){
   if(!enabled)return;
-  enabled=false;forget();layer=null;source=index=null;panel.hidden=true;pane.classList.remove('surfaceOn');
+  enabled=false;directTool?.syncBar();forget();layer=null;source=index=null;panel.hidden=true;pane.classList.remove('surfaceOn');
   button.classList.remove('active');button.setAttribute('aria-pressed','false');v3.style.cursor='';hint.textContent=normalHint;
   if(!items.length)world3();else highlight();dragPaint()
  }
@@ -91,7 +91,7 @@ surfaceTool=(()=>{
   if(!ren||inspection)bad('请先返回可编辑的 3D 视图。');
   if(orbitPointer!=null||drag)bad('请先松开鼠标，结束当前操作。');
   if(boxMode)toggleBox();
-  invalidatePlan();setMode2('select');enabled=true;
+  invalidatePlan();setMode2('select');enabled=true;directTool?.syncBar();
   if(isMax!==-1&&isMax!==3)maximize(3);
   pane.classList.add('surfaceOn');button.classList.add('active');button.setAttribute('aria-pressed','true');
   v3.style.cursor='crosshair';v3.focus({preventScroll:true});display();
@@ -262,11 +262,9 @@ surfaceTool=(()=>{
   const [base,top]=corners(t);
   return base.flatMap((p,i)=>[[p,base[(i+1)%4]],[p,top[i]],[top[i],top[(i+1)%4]]])
  }
- function draw3(group){
-  if(!enabled)return;
-  const g=layer=new T.Group();group.add(g);
-  const t=draft||hover,light=uksLightCanvas(),good=light?0x0864bd:0x6bd6ff;
-  const tone=t?.problem?0xff655c:good;
+ // Both rectangle and polygon draws share the same clipped local grid.
+ function guides(g,t){
+  const light=uksLightCanvas(),good=light?0x0864bd:0x6bd6ff;
   function lines(vertices,color,opacity=1,depthTest=false){
    if(!vertices.length)return;
    const m=new T.LineSegments(geom3(vertices),new T.LineBasicMaterial({color,depthTest,depthWrite:false,transparent:true,opacity}));
@@ -288,8 +286,7 @@ surfaceTool=(()=>{
     lines(vs,light?0x4b7f9d:0x7296ae,.4,true)
    }
   }
-  if(!t?.f)return;
-  if(t.f.poly){
+  if(t?.f?.poly){
    const poly=t.f.poly;fill(poly,good,.095);
    // Clip the local construction grid to the actual convex face. At distance
    // show major lines only, while snapping still uses the selected grid step.
@@ -314,6 +311,17 @@ surfaceTool=(()=>{
    lines(vs,good,.27);
    lines(poly.flatMap((p,i)=>[...p,...poly[(i+1)%poly.length]]),good,.78)
   }
+  return {lines,fill,good}
+ }
+ function project(e,f){
+  const p=loc(e,v3),t={f},uv=pickUV(rayAt(p),t,p);return {uv,feature:t.snap}
+ }
+ function draw3(group){
+  if(!enabled)return;
+  const g=layer=new T.Group();group.add(g);
+  const t=draft||hover,{lines,fill,good}=guides(g,t);
+  if(!t?.f)return;
+  const tone=t.problem?0xff655c:good;
   const marker=Geo.point(t.f,t.a);
   const dot=new T.Points(geom3(marker),new T.PointsMaterial({color:t.snap?0xffc166:tone,size:7,sizeAttenuation:false,depthTest:false,depthWrite:false,transparent:true}));
   dot.renderOrder=80;g.add(dot);
@@ -323,6 +331,6 @@ surfaceTool=(()=>{
   for(let i=0;i<4;i++){const k=(i+1)%4;fill([base[i],base[k],top[k],top[i]],tone,.115)}
   lines(segments(t).flat(2),tone)
  }
- return {start,move,finish,wheel,draw2,draw3,key,cancel,stop,toggle,reset:()=>{stop();last=null},navigate:()=>{if(!draft)cancel()},
+ return {guides,project,start,move,finish,wheel,draw2,draw3,key,cancel,stop,toggle,reset:()=>{stop();last=null},navigate:()=>{if(!draft)cancel()},
   materialChanged:()=>{if(draft)validate()},get enabled(){return enabled},get dragging(){return !!stroke},get pending(){return !!draft}}
 })();

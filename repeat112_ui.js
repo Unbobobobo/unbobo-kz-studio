@@ -71,7 +71,7 @@ const Repeat112=(()=>{
  }
  function run(){
   if(inspection)bad('请先退出署名预览。');
-  if(drag||orbitPointer!=null||FaceDrag.dragging||surfaceTool?.pending||poly||pending||!b('cutBar').hidden)bad('请先完成或取消当前操作。');
+  if(drag||orbitPointer!=null||FaceDrag.dragging||directTool?.pending||surfaceTool?.pending||poly||pending||!b('cutBar').hidden)bad('请先完成或取消当前操作。');
   const reason=unavailable();if(reason)bad(reason);
   execute(last.op)
  }

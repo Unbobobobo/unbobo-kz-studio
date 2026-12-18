@@ -1,0 +1,47 @@
+#bench .directStrip,#bench .directTools{position:relative;display:flex;align-items:center;gap:3px}
+#bench .directStrip{pointer-events:auto;flex:none}
+#bench .directTools{background:var(--surf);border:1px solid var(--border);border-radius:7px;padding:2px;box-shadow:0 1px 4px #0002}
+#bench .directStrip .directTools button{border:1px solid transparent;font-size:12px;line-height:16px;padding:3px 7px;background:none;border-radius:5px;gap:6px}
+#bench .directStrip .directTools button.active,#bench .directStrip .directTools button:hover{color:var(--mint);background:color-mix(in srgb,var(--mint) 13%,var(--surf));border-color:color-mix(in srgb,var(--mint) 42%,var(--surf))}
+#bench .directStrip .directTools button::before{content:attr(data-shortcut);font:600 10.5px/16px Consolas,monospace;color:var(--light)}
+#bench .directStrip .directTools button.active::before{color:inherit}
+#bench #bdirectMenu{display:none}
+#bench .pane.directOn:not(.uksFlying) .viewhint{display:none}
+#bench .directPanel{z-index:1;max-width:calc(100% - 10px);padding:7px 10px}
+#bench .directRow{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:6px;pointer-events:auto}
+#bench .directRow button{padding:3px 9px;white-space:nowrap;flex:none}
+#bench .directRow label{flex-direction:row;align-items:center;display:flex;gap:5px;color:var(--light)}
+#bench .directRow input[type=number]{width:70px;padding:3px 4px;text-align:center}
+#bench .directRow input::-webkit-inner-spin-button{display:none}
+#bench .directRow button:disabled{opacity:.45}
+#bench .pane:has(.directStrip.expanded) .ph{z-index:3}
+@container(max-width:690px){
+ #bench #bdirectMenu{display:inline-flex;white-space:nowrap}
+ #bench .directStrip .directTools{display:none;position:absolute;right:0;top:calc(100% + 4px);box-shadow:0 4px 14px #08131f4d;z-index:3}
+ #bench .directStrip.expanded .directTools{display:flex}
+ #bench .directStrip .directTools button{padding:5px 8px}
+ #bench .ph:has(.directStrip){left:6px;right:6px;gap:3px}
+ #bench .ph:has(.directStrip)>button,#bench #bdirectMenu{padding:4px;font-size:11px}
+}
+@container(max-width:530px){
+ #bench .ph:has(.directStrip) .badge{display:none}
+ #bench .directPanel{padding:5px 7px;bottom:6px;font-size:11px}
+ #bench .directRow{gap:4px;margin-top:4px}
+ #bench .directRow button{font-size:11px;padding:3px 6px}
+ #bench .directRow input[type=number]{width:50px}
+}
+@container(max-width:363px){
+ #bench .ph:has(.directStrip)>button,#bench #bdirectMenu{padding-inline:3px}
+ #bench .ph:has(.directStrip){left:3px;right:3px;gap:2px}
+ #bench .ph:has(.directStrip) .spc{min-width:0}
+}
+#bench .directPanel:has(#bvertexXY){left:8px;transform:none}
+@container(min-width:570px){
+ #bench .directPanel:has(.directRow:not([hidden])){display:flex;align-items:center;gap:12px;padding:5px 9px}
+ #bench .directPanel:has(.directRow:not([hidden])) .directRow{margin-top:0}
+}
+@container(max-width:569px){
+ #bench .directPanel:has(#bvertexXY){display:flex;align-items:center;gap:6px;padding:4px 6px;max-width:calc(100% - 16px)}
+ #bench .directPanel:has(#bvertexXY) .directRow{margin-top:0;flex:none}
+ #bench .directPanel:has(#bvertexXY) .surfaceStatus{font-size:10.5px;text-align:left}
+}
