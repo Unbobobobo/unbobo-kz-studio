@@ -68,7 +68,7 @@ function openGroups(){
   for(let g of sceneMeta.groups){
    const t=el('input');t.value=g.name;t.maxLength=54;t.setAttribute('aria-label','组名');t.onchange=()=>apply(g,{name:t.value.trim()||g.name},'已重命名。');
    let c=el('input');c.type='color';c.value=g.color;c.title='修改线框颜色';c.onchange=()=>apply(g,{color:c.value},'已更改颜色。');
-   const pick=wbtn('选择',()=>{isolated=null;selIds=g.members.filter(i=>!hiddenItems.has(i));fi=-1;b('modal').close();refreshAll();msg('选中 '+selIds.length+' 项，隐藏成员不参与选择。')});
+   const pick=wbtn('选择',()=>{cleanPlan();isolated=null;selIds=g.members.filter(i=>!hiddenItems.has(i));fi=-1;b('modal').close();refreshAll();msg('选中 '+selIds.length+' 项，隐藏成员不参与选择。')});
    const add=wbtn('加入',()=>{if(!selIds.length)bad('当前未选中物体。');apply(g,{members:[...new Set([...g.members,...selIds])]},'已加入可见组。')});
    const remove=wbtn('移出',()=>apply(g,{members:g.members.filter(n=>!selIds.includes(n))},'已移出可见组。'));
    const del=wbtn(g.kind==='group'?'解组':'删除组',()=>{sceneSet({groups:sceneMeta.groups.filter(t=>t!==g).map(t=>t.parent===g.id?{...t,parent:0}:t)},'已移除组，地图几何保留。');renderGroups()},'ghost');
@@ -129,7 +129,7 @@ function entityList(){
     const matches=items.filter(i=>kind===1?k.target&&i.e.kv.targetname===k.target:kind===2?k.targetname&&i.e.kv.target===k.targetname:i.e===e);
     if(!matches.length){summary.textContent='没有找到匹配目标，可能由插件处理。';return}
     const chosen=matches.filter(i=>!hiddenItems.has(i.id));if(!chosen.length){summary.textContent='目标在隐藏组里，请先显示该组。';return}
-    b('modal').close();isolated=null;selIds=chosen.map(i=>i.id);fi=-1;inspect();b('focus').click();if(kind===3)b('props').click()
+    b('modal').close();cleanPlan();isolated=null;selIds=chosen.map(i=>i.id);fi=-1;inspect();b('focus').click();if(kind===3)b('props').click()
    };
    const txt=el('div',null,'grow10');txt.append(el('strong','#'+ei+'　'+labelType(k.classname)),el('small',(k.targetname||'未命名')+(k.target?'　→　'+k.target:'')));
    list.append(row10(txt,...(k.targetname?[wbtn('来源',()=>find(2),'ghost')]:[]),...(k.target?[wbtn('目标',()=>find(1),'ghost')]:[]),wbtn('定位',()=>find(0)),wbtn('属性',()=>find(3))))

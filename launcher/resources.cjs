@@ -8,7 +8,10 @@ const u16=x=>{const b=zero(2);b.writeUInt16LE(x);return b};
 const u32=x=>{const b=zero(4);b.writeUInt32LE(x);return b};
 const be=x=>{const b=zero(4);b.writeUInt32BE(x);return b};
 const pad=b=>cat([b,zero((-b.length)&3)]);
-const brand='Unbobo KZ Studio',version='1.0.0.0';
+const brand='Unbobo KZ Studio',version=require('../desktop/package.json').version+'.0';
+const parts=version.split('.').map(Number);
+if(parts.length!==4||parts.some(n=>!Number.isInteger(n)||n<0||n>65535))throw Error('Invalid UKS release version');
+const [ms,ls]=[parts[0]*65536+parts[1],parts[2]*65536+parts[3]];
 const workbench=fs.readFileSync(path.join(base,'workbench.html'),'utf8');
 const logo=workbench.match(/class="word rowb"[^>]*><svg viewBox="0 0 36 36">(.+?)<\/svg>/)?.[1];
 if(!logo)throw Error('UKS logo not found');
@@ -77,7 +80,7 @@ function versionInfo(){
  const fields={CompanyName:'Unbobo',FileDescription:brand,FileVersion:version,InternalName:'UKS',OriginalFilename:'UKS.exe',ProductName:brand,ProductVersion:version};
  const info=block('080404B0',zero(0),Object.entries(fields).map(([k,v])=>block(k,wide(v))));
  const translation=block('Translation',cat([u16(0x804),u16(1200)]),[],false);
- const fixed=cat([0xfeef04bd,0x10000,0x10000,0,0x10000,0,0x3f,0,0x40004,1,0,0,0].map(u32));
+ const fixed=cat([0xfeef04bd,0x10000,ms,ls,ms,ls,0x3f,0,0x40004,1,0,0,0].map(u32));
  return block('VS_VERSION_INFO',fixed,[block('StringFileInfo',zero(0),[info]),block('VarFileInfo',zero(0),[translation])],false)
 }
 const manifest=Buffer.from([

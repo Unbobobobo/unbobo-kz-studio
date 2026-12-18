@@ -19,7 +19,7 @@ var fileManifest string
 
 func alert(s string) {
 	p, _ := syscall.UTF16PtrFromString(s)
-	title, _ := syscall.UTF16PtrFromString("Unbobo KZ Studio 1.0")
+	title, _ := syscall.UTF16PtrFromString("Unbobo KZ Studio V1.0.1")
 	syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(p)), uintptr(unsafe.Pointer(title)), 0x10)
 }
 func start() error {

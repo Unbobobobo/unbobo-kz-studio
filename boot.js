@@ -1,5 +1,5 @@
 const fs=require('fs'),read=p=>fs.readFileSync(p,'utf8');
-const files=['wish.js','geometry.js','kit.js','rock.js','plate.js','lidu_materials.js','engine.js','formats.js','model.js','sample.js','geometry_tools.js','strafe.js','advanced.js','native.js','assets.js','scene.js','jump.js','diagnostics.js','archive.js','publish.js','plan_geometry.js'];
+const files=['wish.js','geometry.js','kit.js','rock.js','plate.js','lidu_materials.js','engine.js','formats.js','model.js','sample.js','geometry_tools.js','strafe.js','advanced.js','native.js','assets.js','scene.js','jump.js','diagnostics.js','archive.js','publish.js','plan_geometry.js','spatial_index.js','spatial.js'];
 const D={fgd:read('UKS-KZ.fgd'),map:read('orig/ubo_hb_lidu.map')};
 const code='const DATA='+JSON.stringify(D)+';\n'+files.map(read).join('\n');
-module.exports={code,read,...new Function('module',code+'\nreturn {K:Studio,Wish,PlanGeometry,IO,SolidKit,Build,Starter,EditTools,StrafeMath,Advanced,NativeIO,Assets,SceneTools,JumpLab,Diagnostics,KZRead,Publish};')(undefined)};
+module.exports={code,read,...new Function('module',code+'\nreturn {K:Studio,Wish,PlanGeometry,SpatialIndex,Spatial,IO,SolidKit,Build,Starter,EditTools,StrafeMath,Advanced,NativeIO,Assets,SceneTools,JumpLab,Diagnostics,KZRead,Publish};')(undefined)};

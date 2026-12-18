@@ -21,7 +21,7 @@ const texNames=()=>Array.from(new Set([...custom.keys(),...baseLib.keys()])),use
 function snapState(){return {meta:sceneMeta,doc:doc.map(e=>({kv:{...e.kv},solids:e.solids.slice()})),file,ids:selIds.slice(),fi,mat,custom:new Map(custom)}}
 function loadState(x){doc=x.doc;file=x.file;selIds=x.ids;fi=x.fi;mat=x.mat;custom=x.custom;items=B.flatten(doc);sceneBounds=B.bounds(items);setSceneMeta(x.meta);}
 let planRevision=0;
-function cleanPlan(){planRevision++;pending=null;b('planinfo').hidden=true;b('accept').hidden=true;b('planRoute').hidden=true}
+function cleanPlan(){planRevision++;pending=null;SpaceUI.clear();b('spaceAdjust').hidden=true;b('planinfo').hidden=true;b('accept').hidden=true;b('planRoute').hidden=true}
 function edit(fn,notice,fit=false){
  let prev=snapState(),track=startSceneEdit(),iso=isolated?.map(id=>items[id]?.e);try{fn();items=B.flatten(doc);sceneBounds=B.bounds(items);
  if(items.length>45000)bad('对象过多，已还原。');
@@ -42,7 +42,7 @@ function choose(id,add=false,face=-1){
  if(id!=null&&sceneGroup(id).length>1&&face<0&&!ignoreGroups){const set=sceneGroup(id);selIds=!add?set:set.every(n=>selIds.includes(n))?selIds.filter(n=>!set.includes(n)):[...new Set([...selIds,...set])]}else if(id==null){if(!add)selIds=[]}else if(add){selIds=selIds.includes(id)?selIds.filter(x=>x!==id):selIds.concat(id)}else selIds=[id];
  fi=selIds.length===1?face:-1;
  if(fi>=0){const name=items[id]?.g.fs[fi]?.tex;if(material(name))mat=name}
- if(pending){cleanPlan();world3()}else planRevision++;inspect();draw();highlight()
+ if(pending){cleanPlan();world3()}else if(!b('planinfo').hidden)cleanPlan();else planRevision++;inspect();draw();highlight()
 }
 function append(blocks){doc[0].solids.push(...blocks);selIds=pickFrom(blocks);fi=-1}
 function removeItems(list){
@@ -284,7 +284,7 @@ function plan2(v){
  if(j===0&&selIds.length===2&&selected().every(i=>!i.point)){let [a,b]=selected(),m=measure(a.g,b.g);if(m.from&&m.to){ctx.save();path([m.from,m.to],false);ctx.lineWidth=2;ctx.strokeStyle=pal.measure;ctx.stroke();ctx.fillStyle=pal.measureTip;for(let p of [m.from,m.to]){let [x,y]=xy(v,p);ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}ctx.restore()}}
  if(mode==='select'&&selIds.length===1&&!selected()[0].point){for(let h0 of handles(v)){let [x,y]=h0.xy;ctx.fillStyle=pal.handle;ctx.strokeStyle=pal.handleEdge;ctx.lineWidth=1.4;ctx.fillRect(x-3.5,y-3.5,7,7);ctx.strokeRect(x-3.5,y-3.5,7,7)}}
  if(drag?.type==='stretch'&&drag.box){let {lo,hi}=drag.box;path([[lo[u],lo[y]],[hi[u],lo[y]],[hi[u],hi[y]],[lo[u],hi[y]]]);ctx.strokeStyle=pal.resize;ctx.lineWidth=2;ctx.stroke()}
- if(pending)for(let it of pending.items)display(it,false,true);
+ if(pending){for(let it of pending.items)display(it,false,true);SpaceUI.draw(v,ctx,pending)}
  if(drag?.type==='move'&&drag.delta)for(let it of selected())display(it,false,true,[drag.delta[u],drag.delta[y]]);
  vertexDraw(v,ctx);let line,closed=false;
  if(drag?.v===v){let [x,y]=drag.a,[X,Y]=drag.b;if(['block','hole'].includes(drag.type)){line=[[x,y],[X,y],[X,Y],[x,Y]];closed=true}else if(drag.type==='cut')line=[[x,y],[X,Y]]}
@@ -389,7 +389,7 @@ function highlight(){
  let poly=f.poly;poly.forEach((p,k)=>vs.push(...p,...poly[(k+1)%poly.length]));if(ghost||j===fi&&list.length===1)for(let k=1;k<poly.length-1;k++)face.push(...poly[0],...poly[k],...poly[k+1])}}
  if(vs.length)over.add(new T.LineSegments(geom3(vs),new T.LineBasicMaterial({color,depthTest:false,transparent:true,opacity:.94})));
  if(face.length)over.add(new T.Mesh(geom3(face),new T.MeshBasicMaterial({color,transparent:true,opacity:ghost?.24:.4,polygonOffset:true,polygonOffsetUnits:-3,polygonOffsetFactor:-1,depthWrite:false,side:T.DoubleSide})))}
- BuildView.lines(over);outline(selected(),0x53ffcd,false);if(pending)outline(pending.items,0xba91ff,true)}
+ BuildView.lines(over);outline(selected(),0x53ffcd,false);if(pending){outline(pending.items,0xba91ff,true);SpaceUI.lines(over,pending)}}
  render()
 }
 function render(){
@@ -455,7 +455,7 @@ function importContent(files,quiet=false){
 async function readFiles(list){try{list=Array.from(list);if(list.some(f=>/\.res$/i.test(f.name)))return await ArchiveView.checkFiles(list);if(list.some(f=>/\.(zip|bsp)$/i.test(f.name))){if(list.length!==1)bad('每次请选择一份 ZIP 或 BSP。普通源文件可与 WAD 一起导入。');return await ArchiveView.load(list[0])}let a=[];for(let f of list){if(f.size>128*1024*1024)bad('单个文件上限 128 MB。');a.push({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})}importContent(a)}catch(e){popup('未导入',e.message)}}
 for(let [button,input]of [['open','files'],['wad','wfile']]){listen(button,()=>b(input).click());b(input).onchange=e=>{let a=[...e.target.files];e.target.value='';readFiles(a)}}
 b('views').ondragover=e=>e.preventDefault();b('views').ondrop=e=>{e.preventDefault();readFiles([...e.dataTransfer.files])};
-function project2(){return JSON.stringify({editor:'UKS',appVersion:'1.0',schemaVersion:2,name:file,meta:sceneMeta,source:I.rawMap(doc),library:custom.size?S.bytesTo64(S.wad([...custom.values()])):''})}
+function project2(){return JSON.stringify({editor:'UKS',appVersion:'1.0.1',schemaVersion:2,name:file,meta:sceneMeta,source:I.rawMap(doc),library:custom.size?S.bytesTo64(S.wad([...custom.values()])):''})}
 function pack(){
  const m=missing();if(m.length)bad('请先补齐贴图。缺少 '+m.slice(0,6).join('、')+(m.length>6?' 等':''));
  const set=used();set.add('KB_SIDE');if(set.has(S.MARK))bad('署名纹理为保留名称。');
@@ -523,7 +523,8 @@ function planNote(kind,title,detail=''){
  b('accept').hidden=!pending;
  b('planRoute').hidden=kind!=='route';
  b('cancel').textContent=pending?'放弃':'收起';
- b('accept').textContent=kind==='warn'?'检查落点':'应用到地图'
+ b('accept').textContent=kind==='warn'?'查看冲突':'应用到地图';
+ b('spaceAdjust').hidden=true
 }
 function invalidatePlan(){
  const hadPlan=!!pending;
@@ -543,26 +544,22 @@ function describeOperation(p){
  const label={arch:'拱门外框',terrain:'地形',wall:'岩壁'}[p.kind];
  return label+' · '+dir+(p.kind==='arch'?' · 宽 '+p.width+' · 高 '+p.height:' · 起伏 '+p.amplitude+' · 种子 '+p.seed)
 }
-// This is a local obstruction warning at the selected top centre, not a playability test.
-function landingWarning(list){
- const a=selected();
- if(a.length!==1||a[0].point)return false;
- let pad;try{pad=JumpLab.platform(a[0])}catch{return false}
- const standing=[...pad.center,pad.z+36];
- return list.some(it=>JumpLab.solid(it)&&JumpLab.sweep(it.g,standing,standing,36)?.inside)
-}
-function stagePlan(plan,title,detail,box){
- const blocked=landingWarning(plan.items);
- pending={...plan,blocked,texture:mat,level:b('level').value,indices:selIds.join(','),revision};
- if(blocked)planNote('warn','新固体会挡住所选台面中心的站立空间。',title+'　'+detail);
+// Every preview is checked against the complete scene, including hidden solids.
+function stagePlan(plan,title,detail,box,ctx=Spatial.context(items,selected())){
+ const check=SpaceUI.check(plan,ctx);
+ if(plan.spatial&&check.blocked)bad('空间检查未通过。'+check.warning+'，请重新选位。');
+ cleanPlan();
+ pending={...plan,...check,texture:mat,level:b('level').value,indices:selIds.join(','),revision};
+ if(check.blocked)planNote('warn','发现空间冲突　·　'+title,check.warning);
  else planNote('preview',title,detail);
+ if(!plan.spatial)SpaceUI.adjust(plan);
  fit2(box,true);fit3(box,true);
- msg(blocked?'所选台面中心有遮挡，请先调整位置。':'紫色为预览。应用后可按 Ctrl+Z 整批撤销。',blocked)
+ msg(check.blocked?'橙色标记冲突区域。请核对位置后再应用。':plan.spatial?'紫色为新构件，青色为选区净空。应用后可按 Ctrl+Z 整批撤销。':'紫色为预览。应用后可按 Ctrl+Z 整批撤销。',check.blocked)
 }
 function preview(p){
  const plan=makePlan(p),bounds=B.bounds(plan.items);
  const detail=bounds.size.map(round).join(' × ')+' u　·　'+plan.blocks.length+' 个 Brush　·　'+mat;
- stagePlan(plan,describeOperation(p),detail,B.bounds([...plan.items,...selected()]))
+ stagePlan({...plan,spec:p},describeOperation(p),detail,B.bounds([...plan.items,...selected()]))
 }
 function onlineReady(role='plan'){
  if(!AISettings.ready(role))bad('请从 UKS.exe 启动，在“设置 → AI 与 API”配置'+(role==='image'?'纹理生成':'建造规划')+'。');
@@ -578,6 +575,7 @@ async function propose(){
  invalidatePlan();
  const prompt=b('prompt').value.trim(),request=planRevision;
  try{
+  if(Spatial.requested(prompt)){SpaceUI.runText(prompt);return}
   if(Wish.intent(prompt)==='route'){routeOffer(prompt);return}
   if(b('engine').value==='local'){preview(localPlan(prompt));return}
   onlineReady();
@@ -593,7 +591,7 @@ async function propose(){
   preview(r.plan)
  }catch(e){
   if(request!==planRevision)return;
-  invalidatePlan();planNote('error','未生成预览',e.message);msg(e.message,true)
+  planNote('error','未生成预览',e.message);b('spaceAdjust').hidden=!SpaceUI.canRetry();msg(e.message,true)
  }finally{b('preview').disabled=false}
 }
 listen('preview',propose);
@@ -606,7 +604,7 @@ b('engine').onchange=()=>{
  invalidatePlan();
  if(b('engine').value!=='online')return;
  if(!AISettings.ready('plan'))return AISettings.open();
- popup('在线建造规划','预览单个构件时，输入的文字将发往 '+AISettings.name('plan')+'，可能产生费用。识别为 KZ 路线的指令只在本地处理。',[['配置 API',()=>{AISettings.open()}],['知道了']])
+ popup('在线建造规划','预览单个构件时，输入的文字将发往 '+AISettings.name('plan')+'，可能产生费用。识别为 KZ 路线或空间建造的指令只在本地处理。',[['配置 API',()=>{AISettings.open()}],['知道了']])
 };
 listen('planRoute',()=>{
  const prompt=b('prompt').value.trim();
@@ -628,7 +626,7 @@ listen('accept',()=>{
   }
   edit(()=>append(plan.blocks),'已加入 '+plan.blocks.length+' 个 Brush，可逐个编辑或按 Ctrl+Z 整批撤销。')
  }
- if(plan.blocked)popup('所选台面中心有遮挡','预览中的固体占用了台面中心的站立空间。这个检查只考虑当前所选的水平顶面，不代表整条路线都能通过。建议先放弃，再用组合建造调整偏移。',[['返回预览'],['仍然应用',apply]]);
+ if(plan.blocked)popup('发现空间冲突',plan.warning+'。橙色框标出了已有物体或预留区域。若确实需要嵌入几何，可继续应用。静态检查无法判断路线是否可跳。',[['返回预览'],['仍然应用',apply]]);
  else apply()
 });
 listen('cancel',()=>{invalidatePlan();msg('已关闭建造预览，地图未变动。')});
@@ -676,7 +674,7 @@ listen('render',genTex);listen('variation',()=>{b('seed').value=Math.floor(Math.
 listen('twad',()=>{try{let t=textureResult();saveBlob(t.name+'.wad',S.wad([t]))}catch(e){b('tinfo').textContent=e.message}});
 listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm('同名纹理将会更新整张地图。是否继续？'))return;
  edit(()=>{custom.set(t.name,t);mat=t.name;b('search').value=''},'已加入 '+t.name+'，可贴到当前面或所选物体。');b('tiles').scrollTop=0;b('tex').close()}catch(e){b('tinfo').textContent=e.message}});
-listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。C 可批量切割，Shift 留左，Alt 留右。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n智能建造示例　岩壁，宽 640，高 320，起伏 96；向右 6 级台阶，每级升 16；石拱门，宽 320。'));
+listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n三视图左拖建造或移动，右键或中键拖动平移，滚轮缩放。Esc 可取消拖拽。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。C 可批量切割，Shift 留左，Alt 留右。G 管理分组，Ctrl+G 快速组合，Ctrl+Shift+G 解组。3D 按 Shift 拖框追加选择。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n3D 单击选面，左拖环绕，中拖平移，双击材质贴图。按住右键临时飞行，松开回到编辑。按 Z 或点“飞行”持续飞行。移动鼠标转向，WASD 移动，Q 降 E 升，Shift 加速，滚轮调速。Z 或 Esc 退出。\n\n用“打开”选择 MAP、JMF 或 RMF 及配套 WAD，也可拖入 ZIP。BSP 可只读检查。打开或拖入 RES 可自查清单，可与同名 BSP 一起选择，再核对资源目录。工程存为 JSON。可导出 MAP、JMF 或 RMF，随附 WAD。\n\n智能建造示例　向右 6 级台阶，每级升 16。\n空间建造示例　按 Shift 依次选中跳台，输入“沿选中路线两侧生成岩壁，高 256，预留 80”。紫色表示新构件，青色表示保护区，橙色表示冲突。'));
 document.addEventListener('keydown',e=>{
  if($('bench').hidden||uksModalKey(e))return;
  let k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
@@ -704,5 +702,5 @@ init3d();resizeAll();refreshAll(true);pose.center=[-1275,865,-1380];pose.dist=62
 new ResizeObserver(()=>{if(!$('bench').hidden)resizeAll()}).observe(b('views'));
 msg('三视图右拖平移 · 3D 按住右键配合 WASD 飞行 · F 聚焦选区。');
 status().then(()=>b('conn').textContent=features?(features.ai?'本机 · AI 已配置':'本机已连接'):'离线编辑');
-window.UKS={Flight,QuickRef,PublishView,ArchiveView,AssetView,SolidUI,Backup,BuildView,JumpView,get meta(){return sceneMeta},visibleItem,version:'1.0',resolveLocal,loadFGD,audit,payload,pack,project:project2,importContent,localPlan,makePlan,preview,selected,views,choose,get doc(){return doc},get items(){return items},get webgl(){return !!ren},get texture(){return prepared},get mat(){return mat},get plan(){return pending}};
+window.UKS={Flight,QuickRef,PublishView,ArchiveView,AssetView,SolidUI,Backup,BuildView,JumpView,get meta(){return sceneMeta},visibleItem,version:'1.0.1',resolveLocal,loadFGD,audit,payload,pack,project:project2,importContent,localPlan,makePlan,preview,selected,views,choose,get doc(){return doc},get items(){return items},get webgl(){return !!ren},get texture(){return prepared},get mat(){return mat},get plan(){return pending}};
 })();

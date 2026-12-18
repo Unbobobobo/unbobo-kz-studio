@@ -21,7 +21,7 @@ function preview(type,label){
 const intro=read('onboarding.html').replace('<!--LOGO-->',()=>logo).replace('<!--TITLE-->',()=>escapeText(bio.title))
  .replace('<!--INTRO-->',()=>bioBody).replace('<!--THEMES-->',()=>preview('dark','深色模式')+preview('light','浅色模式')+preview('system','跟随系统'));
 const guide=read('reference.js').replace('/*AIRGUIDE*/',()=>read('airguide.js'));
-const plugins=['providers_ui.js','advanced_ui.js','assets_ui.js','scene_ui.js','jump_ui.js','backup_ui.js','build_ui.js','tools_ui.js','archive_ui.js','publish_ui.js','flight_ui.js'];
+const plugins=['providers_ui.js','advanced_ui.js','assets_ui.js','scene_ui.js','jump_ui.js','backup_ui.js','build_ui.js','tools_ui.js','spatial_ui.js','archive_ui.js','publish_ui.js','flight_ui.js'];
 const template=read('ui.html')
  .replace('</head>',()=>'<script>'+read('start.js')+'</script></head>')
  .replace('<body><main>',()=>'<body>'+header+'<style>'+read('theme.css')+read('studio10.css')+read('flight.css')+'</style>'+intro+read('providers.html')+'<style>'+read('skins.css')+'</style><main id="classic" hidden>')

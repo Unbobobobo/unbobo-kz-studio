@@ -1,4 +1,4 @@
-/* UKS 1.0. Keep map actions in one compact command strip even on laptops. */
+/* UKS V1.0.1. Keep map actions in one compact command strip even on laptops. */
 #bench{grid-template-rows:52px 42px 36px minmax(320px,1fr) auto 27px}
 #binspector{grid-row:4/6}
 #bench .topb .word{flex:none;white-space:nowrap;gap:5px}
@@ -50,3 +50,28 @@ html[data-theme="light"] #bench .commandBar{background:#fff}
 #bench #bplaninfo[data-kind="warn"] #bplanTitle, #bench #bplaninfo[data-kind="error"] #bplanTitle { color: var(--gold); }
 #bench #bplaninfo[data-kind="route"] #bplanTitle { color: var(--mint); }
 #bench #bplaninfo[data-kind="error"] #bplanDetail { max-height: 55px; overflow: auto; }
+
+/* Local placement. The small plan is a world-axis guide, independent of the camera. */
+#bench .spaceCard{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:9px;padding:8px 14px;gap:12px;background:var(--surf)}
+#bench .spaceSummary{display:grid;gap:7px;font-variant-numeric:tabular-nums}
+#bench .spaceSummary strong{font-size:14px}
+#bench .spaceCard canvas{width:224px;height:106px;flex:none}
+#bench .spacePanel .ukrow label{flex:1}
+#bench .spacePanel .ukrow button{padding:4px 12px}
+#bench .spacePanel small{line-height:1.55}
+#bench .promptb button{flex:none}
+#bench #bplaninfo[data-kind="warn"] #bplanDetail{max-height:54px;overflow:auto}
+@media(max-width:1210px){
+ #bench .aibar .promptb{padding:5px 6px;gap:4px}
+ #bench .aibar .promptb button{padding:5px 7px}
+ #bench .aibar #bprompt{min-width:0}
+}
+@media(max-height:690px){
+ #bench .spacePanel{gap:9px}
+ #bench .spaceCard{padding:4px 11px}
+ #bench #bplaninfo{gap:6px;margin-top:4px}
+ #bench #bplaninfo button{padding:5px 8px}
+}
+
+/* Icon-only controls must remain visible when narrow screens hide text-button artwork. */
+#bench .subb :is(#bundo,#bredo,#bhelp) svg{display:block}

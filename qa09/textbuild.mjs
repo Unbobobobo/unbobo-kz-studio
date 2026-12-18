@@ -135,7 +135,10 @@ async function run(){
  assert.deepEqual(await heights(),[-16,-32,-48,-64]);
  ok(await stable()&&await visible('#baccept'),'Chinese count and descending platforms correctly previewed');
  await snapshot('02-descent');
- await click('#baccept');
+ ok(await evaluate("UKS.plan.blocked && UKS.plan.warning.includes('#34')")&&await stable(),'the new geometry intersects LIDU solid #34');
+ await click('#baccept');await waitOpen('#bmodal');
+ ok(await stable()&&await evaluate("$('bactions').lastElementChild.textContent==='仍然应用'"),'explicit review is required before applying through a wall');
+ await click('#bactions button:last-child');await waitOpen('#bmodal',false);
  ok(await evaluate('!UKS.plan && UKS.items.length===window.__count+4 && UKS.selected().length===4 && UKS.project()!==window.__baseline'),'explicit apply adds and selects exactly four brushes');
  await click('#bundo');
  ok(await stable()&&await evaluate('UKS.items.length===window.__count'),'one undo restores original project byte for byte');
@@ -184,7 +187,10 @@ async function run(){
  ok(await stable()&&await visible('#baccept'),'two-row combination uses the same parser');
  ok(await evaluate('Math.abs(UKS.plan.items[6].g.center[1]-UKS.plan.items[0].g.center[1]-224)<=1'),'second row uses an explicit offset from the original selection');
  await snapshot('06-combination');
- await click('#baccept');
+ ok(await evaluate("UKS.plan.blocked && UKS.plan.warning.includes('#34')")&&await stable(),'the new geometry intersects LIDU solid #34');
+ await click('#baccept');await waitOpen('#bmodal');
+ ok(await stable()&&await evaluate("$('bactions').lastElementChild.textContent==='仍然应用'"),'explicit review is required before applying through a wall');
+ await click('#bactions button:last-child');await waitOpen('#bmodal',false);
  ok(await evaluate('UKS.items.length===window.__count+10 && !UKS.plan'),'combination adds all ten objects together');
  await click('#bundo');
  ok(await stable(),'combination is undone as one change');
