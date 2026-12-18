@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import {setTimeout as delay} from 'node:timers/promises';
 import {once} from 'node:events';
 const root=path.dirname(fileURLToPath(import.meta.url));
-const {productName,version}=JSON.parse(fs.readFileSync(path.join(root,'../desktop/package.json'),'utf8'));
+const {productName,version,edition}=JSON.parse(fs.readFileSync(path.join(root,'../desktop/package.json'),'utf8'));
 const stage=fs.mkdtempSync(path.join(root,'vision-'));
 const toolDir=process.argv.find(s=>s.startsWith('--tools-dir='))?.slice('--tools-dir='.length);
 if(toolDir){
@@ -414,11 +414,11 @@ async function run(){
  await startChrome();await viewport(1280,720);
  await uiReady(await startServer());await waitOpen('#welcomeDialog');
  const welcome=await evaluate("$('welcomeDialog').innerText");
- ok(await evaluate("document.querySelector('#welcomeDialog .version')?.innerText.trim()")==='V'+version,'welcome identifies V'+version);
+ ok(await evaluate("document.querySelector('#welcomeDialog .version')?.innerText.trim()")==='V'+[version,edition].filter(Boolean).join(' '),'welcome identifies V'+version);
  ok(/API/.test(welcome)&&/参考图|图片|识别/.test(welcome)&&/费用|花费/.test(welcome),'welcome explains the image feature and personal API costs');
  await snapshot('00-welcome');
  await click('#welcomeEnter');await waitOpen('#welcomeDialog',false);
- ok(await evaluate('document.title')===productName+' V'+version,'editor matches the current desktop release');
+ ok(await evaluate('document.title')===productName+' V'+[version,edition].filter(Boolean).join(' '),'editor matches the current desktop release');
  await testLocal();await testOnline();
  ok(!failures.length,'no uncaught exceptions or unexpected remote requests');
 }

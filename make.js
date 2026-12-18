@@ -1,6 +1,8 @@
 const fs=require('fs'),{code,read}=require('./boot');
-const {productName,version}=require('./desktop/package.json');
+const {productName,version,edition=''}=require('./desktop/package.json');
 if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('UKS 版本号应为 X.X.X');
+if(!/^[a-z0-9-]{0,12}$/.test(edition))throw Error('请检查版本后缀。');
+const displayVersion=[version,edition].filter(Boolean).join(' ');
 const bio=JSON.parse(read('welcome.json'));
 const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 // Embed only the original artwork approved by the author. A checksum
@@ -15,14 +17,14 @@ function renderSupport({currency,amountFen,provider,jpegBase64}){
   throw Error('收款码与作者提供的 5 元原图不符，请重新核对。');
  return '<img alt="支付宝收款码，固定 5 元" draggable="false" src="data:image/jpeg;base64,'+jpegBase64+'">请使用支付宝扫码并核对收款人。若金额可改或与 5 元不符，请取消付款。'
 }
-const title=escapeText(productName+' V'+version);
+const title=escapeText(productName+' V'+version+(edition?' '+edition:''));
 const vhltRelease='https://github.com/twhl-community/VHLT-V34/releases/tag/V34';
 const compilerNotice='<p class="compilerNotice"><b>免责声明</b>VHLT 是第三方工具，请遵守其<a href="https://github.com/twhl-community/VHLT-V34/blob/master/src/Terms%20of%20Use.txt" target="_blank" rel="noopener noreferrer">许可条款</a>。UKS 不保证编译结果。</p>';
-const render=name=>read(name).replaceAll('<!--COMPILER_NOTICE-->',()=>compilerNotice).replaceAll('{{VHLT_RELEASE}}',vhltRelease).replaceAll('{{UKS_VERSION}}',version).replaceAll('{{UKS_TITLE}}',()=>title);
+const render=name=>read(name).replaceAll('<!--COMPILER_NOTICE-->',()=>compilerNotice).replaceAll('{{VHLT_RELEASE}}',vhltRelease).replaceAll('{{UKS_VERSION}}',displayVersion).replaceAll('{{UKS_NUMBER}}',version).replaceAll('{{UKS_TITLE}}',()=>title);
 const bioBody=bio.paragraphs.map(p=>'<p>'+escapeText(p)+'</p>').join('')+
  '<p class="contact">联系邮箱<a href="mailto:'+escapeText(bio.email)+'">'+escapeText(bio.email)+'</a></p>'+
  '<p class="thanks">'+escapeText(bio.thanks)+'</p>';
-const header=render('workbench.html').replace('<!--VISION-->',()=>read('vision.html')).replace('<!--GUIDE-->',()=>read('reference.html'));
+const header=render('workbench.html').replace('<!--TEXLAB-->',()=>read('texlab.html')).replace('<!--VISION-->',()=>read('vision.html')).replace('<!--GUIDE-->',()=>read('reference.html'));
 const logo=header.match(/class="word rowb"[^>]*>(<svg.*?<\/svg>)/)[1];
 function preview(type,label){
  function swatch(dark,w){
@@ -39,10 +41,10 @@ function preview(type,label){
 const intro=render('onboarding.html').replace('<!--SUPPORT-->',()=>renderSupport(JSON.parse(read('support.json')))).replace('<!--LOGO-->',()=>logo).replace('<!--TITLE-->',()=>escapeText(bio.title))
  .replace('<!--INTRO-->',()=>bioBody).replace('<!--THEMES-->',()=>preview('dark','深色模式')+preview('light','浅色模式')+preview('system','跟随系统'));
 const guide=render('reference.js').replace('/*AIRGUIDE*/',()=>read('airguide.js'));
-const plugins=['providers_ui.js','advanced_ui.js','assets_ui.js','scene_ui.js','jump_ui.js','backup_ui.js','build_ui.js','tools_ui.js','spatial_ui.js','landscape_view.js','landscape_ui.js','refine_ui.js','vision_ui.js','archive_ui.js','publish_ui.js','flight_ui.js'];
+const plugins=['providers_ui.js','advanced_ui.js','assets_ui.js','scene_ui.js','jump_ui.js','backup_ui.js','build_ui.js','tools_ui.js','spatial_ui.js','landscape_view.js','landscape_ui.js','refine_ui.js','vision_ui.js','texlab_ui.js','archive_ui.js','publish_ui.js','flight_ui.js'];
 const template=render('ui.html')
  .replace('</head>',()=>'<script>'+read('start.js')+'</script></head>')
- .replace('<body><main>',()=>'<body>'+header+'<style>'+read('theme.css')+read('studio10.css')+read('landscape.css')+read('refine.css')+read('vision.css')+read('flight.css')+'</style>'+intro+read('providers.html')+'<style>'+read('skins.css')+'</style><main id="classic" hidden>')
+ .replace('<body><main>',()=>'<body>'+header+'<style>'+read('theme.css')+read('studio10.css')+read('landscape.css')+read('refine.css')+read('vision.css')+read('texlab.css')+read('flight.css')+'</style>'+intro+read('providers.html')+'<style>'+read('skins.css')+'</style><main id="classic" hidden>')
  .replace('<button id="undo"', '<button id="breturn">返回三视图</button><button class="primary" id="bsend">送入三视图</button><button id="undo"');
 const out=template.replace('/*LIB*/',()=>read('package/build/three.min.js'))
  .replace('/*ENGINE*/',()=>code.replace(/<\/script/gi,'<\\/script'))

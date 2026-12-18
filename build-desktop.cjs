@@ -2,8 +2,8 @@
 // Shared by build.cmd and cross builds on other platforms. No npm packages.
 const {spawnSync}=require('node:child_process');
 const path=require('node:path'),fs=require('node:fs');
-const {productName,version}=require('./desktop/package.json');
-const releaseTitle=productName+' V'+version;
+const {productName,version,edition=''}=require('./desktop/package.json');
+const releaseTitle=productName+' V'+version+(edition?' '+edition:'');
 const root=__dirname;
 process.chdir(root);
 const personal=process.argv[2]==='--personal';
@@ -41,9 +41,9 @@ if(personal){
   fs.copyFileSync(path.join(root,'launcher',file),path.join(launcher,file))
 }
 console.log('[2/5] Local backend and tests');
-const edition=personal?' -X main.compilerEdition=personal':'';
+const compilerLdflags=personal?' -X main.compilerEdition=personal':'';
 go('test','-count=1',...(personal?['-ldflags=-X main.compilerEdition=personal']:[]),...core,process.platform==='win32'?'console_windows.go':'console_dev.go',...tests);
-run('go',[...flags,'-ldflags=-s -w -buildid='+edition,'-o',path.join(buildRoot,'uks-core.exe'),...core,'console_windows.go'],win);
+run('go',[...flags,'-ldflags=-s -w -buildid='+compilerLdflags,'-o',path.join(buildRoot,'uks-core.exe'),...core,'console_windows.go'],win);
 console.log('[3/5] Verify and pack Electron for Windows x64');
 go('run','packager/main.go',...(personal?['--personal']:[]));
 console.log('[4/5] Verify first launch and cache reuse');

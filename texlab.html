@@ -1,0 +1,92 @@
+<dialog id="btxDialog" aria-labelledby="btxTitle">
+ <div class="txBar txHeader">
+  <strong class="rowb" id="btxTitle" data-ic="magic">纹理工坊</strong>
+  <div class="txTabs" role="group" aria-label="制作方式">
+   <button id="btxSingle">单张制作</button><button id="btxBatch" class="active">批量处理</button><button id="btxSet">成套生成</button>
+  </div>
+  <span class="spc"></span><small>WAD3　·　256 色　·　4 级 mipmap</small>
+  <button class="ghost txClose" id="btxClose" title="关闭 (Esc)" aria-label="关闭纹理工坊">×</button>
+ </div>
+ <div class="txBody">
+  <div class="txQueue">
+   <input id="btxFile" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+   <div class="txBar">
+    <button id="btxPick" class="txAccent" data-ic="open">添加图片</button>
+    <button id="btxCurrent" title="将地图中当前选用的纹理加入处理列表">当前材质</button>
+   </div>
+   <div class="txBar txQueueTitle">
+    <label class="txInline"><input type="checkbox" id="btxSelect" aria-label="全选或取消全选"><span id="btxCount">已选 0 / 0</span></label>
+    <span class="spc"></span><button class="ghost" id="btxClear">清空</button>
+   </div>
+   <div id="btxList" aria-label="待处理纹理"></div>
+   <div class="txBar txQueueFoot"><button id="btxClone" title="复制当前原图，以便从另一处框选纹理">再取一块</button><button id="btxRemove">移除当前</button></div>
+  </div>
+  <div class="txCenter">
+   <div class="txBar txTools">
+    <span id="btxCaption">图片取材</span><span class="spc"></span>
+    <button id="btxCrop" title="在原图上拖出矩形，截取纹理">框选取材</button>
+    <button id="btxReset" class="ghost" hidden>还原整图</button>
+    <label class="txInline"><input type="checkbox" id="btxRepeat" checked>2 × 2 平铺</label>
+   </div>
+   <div id="btxDrop">
+    <button id="btxEmpty">
+     <svg aria-hidden="true" viewBox="0 0 100 92" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+      <path d="M9 32 50 10 91 32 50 54Z" fill="currentColor" fill-opacity=".08"/>
+      <path d="M9 46 50 68 91 46M9 60 50 82 91 60" opacity=".65"/>
+      <path d="m29 21 41 22M29 43l41-22" stroke-dasharray="3 3"/>
+     </svg>
+     <strong>拖入图片，批量制作纹理</strong><span>点击选图，或按 Ctrl + V 粘贴</span>
+     <small>PNG、JPG、WebP · 每张最多 24 MB</small>
+    </button>
+    <div id="btxDemo" hidden><div id="btxSamples"></div><span>离线风格示意 · 选择用途后生成整套纹理</span></div>
+    <canvas id="btxPreview" width="1" height="1" hidden aria-label="转换后的 WAD3 贴图预览"></canvas>
+    <canvas id="btxSource" width="1" height="1" hidden aria-label="拖动鼠标，框选原图区域"></canvas>
+   </div>
+   <div class="txBar txMeta"><span id="btxInfo" class="note"></span><span class="spc"></span><button id="btxEdit" hidden>调整这张纹理</button></div>
+  </div>
+  <div id="btxSide">
+   <div class="txStack" id="btxOptions">
+    <div class="txSection">处理当前纹理</div>
+    <div class="txGrid">
+     <label>宽度 (px)<select id="btxWidth"><option>64</option><option>128</option><option selected>256</option><option>512</option></select></label>
+     <label>高度 (px)<select id="btxHeight"><option>64</option><option>128</option><option selected>256</option><option>512</option></select></label>
+     <label>图片适配<select id="btxFit"><option value="cover">等比裁切</option><option value="stretch">拉伸铺满</option></select></label>
+     <label>拼缝处理<select id="btxSeam"><option value="blend">边缘融合</option><option value="mirror">镜像拼接</option><option value="none">保留原样</option></select></label>
+    </div>
+    <label id="btxPower"><span class="txBar">融合强度<span class="spc"></span><output id="btxPercent" for="btxStrength">100%</output></span><input type="range" id="btxStrength" min="0" max="100" value="100"></label>
+    <button id="btxAllApply" title="只同步尺寸、图片适配和拼缝设置，保留各自的框选区域、分类和名称">同步处理参数到全部</button>
+    <div class="txDivider"></div>
+    <div class="txGrid">
+     <label>分类<select id="btxCategory"></select></label><label>命名前缀<input id="btxPrefix" value="UKS" maxlength="10" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <label>纹理名 · 最多 15 位<input id="btxName" maxlength="15" autocomplete="off" spellcheck="false" placeholder="载入后自动命名"></label>
+    <button id="btxAuto" title="按分类重命名勾选项，自动跳过库中已有的名字">为勾选项自动命名</button>
+    <div class="txHint">可用字母、数字和下划线。分类由文件名和画面特征推测，可手动更改。</div>
+   </div>
+   <div class="txStack" id="btxFamily" hidden>
+    <div class="txBar"><div class="txSection">统一风格</div><span class="spc"></span><span id="btxPalette"></span></div>
+    <textarea id="btxPrompt" maxlength="1200" rows="3" aria-label="风格描述" placeholder="描述场景、配色和表面质感">废弃矿井，青灰冷调，边角旧化，黄铜点缀</textarea>
+    <div class="txBar" id="btxReference">
+     <input id="btxRefFile" type="file" accept="image/png,image/jpeg,image/webp">
+     <canvas id="btxRefThumb" width="64" height="64" hidden></canvas>
+     <button id="btxRefPick">选择参考图</button><button id="btxRefUse">用当前项</button><button id="btxRefClear" class="ghost" hidden>清除</button>
+    </div>
+    <div class="txBar"><strong>材质用途</strong><span class="spc"></span><button id="btxAllRoles" class="ghost">全部选择</button></div>
+    <div id="btxRoles"></div>
+    <div class="txBar"><label class="txFlex">生成方式<select id="btxEngine"><option value="local">离线生成</option><option value="online">图像 API</option></select></label>
+     <label id="btxSeedLabel">随机种子<input type="number" min="0" max="999999" value="31" id="btxSeed"></label>
+     <button id="btxAPI" hidden>配置 API</button>
+    </div>
+    <div class="txHint" id="btxPrivacy"></div>
+    <button class="txAccent" id="btxGenerate">生成 3 张纹理</button>
+    <button id="btxRetry" hidden>重试失败项</button>
+   </div>
+  </div>
+ </div>
+ <div class="txBar txFooter">
+  <div class="txFeedback"><div id="btxStatus" role="status"></div><div id="btxError" role="alert" hidden></div></div>
+  <span class="spc"></span><button id="btxDismiss" hidden>停止</button>
+  <button id="btxGrouped" title="每类一个 WAD，并附上纹理名称和尺寸索引">分类存为 ZIP</button>
+  <button id="btxExport">导出 WAD</button><button id="btxAdd" class="primary">加入材质库</button>
+ </div>
+</dialog>

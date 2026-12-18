@@ -156,7 +156,7 @@
 <div class="rowb even" style="margin-top:11px"><button id="bconvert" title="将多个 Brush 绑定为一个实体，或转回世界 · Ctrl+T">转实体</button><button id="bdup">复制</button><button id="brot">旋转 90°</button><button id="bdelete">删除</button></div>
 </div>
 <div class="rowb even" style="padding:8px 12px;border-bottom:1px solid var(--border)"><button id="bhollow">挖空</button><button id="bcsg">CSG 相减</button><button id="bsky">天空墙</button></div><div class="cardb matb">
-<div class="hd" style="margin:0">材质库<small id="btexnum"></small><button class="smallb" id="bwad">导入 WAD</button></div>
+<div class="hd" style="margin:0"><button id="btxExpand" class="ghost" title="展开材质库，暂时收起对象属性" aria-pressed="false">材质库 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg></button><small id="btexnum"></small><button class="smallb" id="btxQuick" title="从图片制作纹理，可多选或拖入">图片制纹理</button><button class="smallb" id="bwad">导入 WAD</button></div>
 <input type="file" id="bwfile" accept=".wad" multiple><input id="bsearch" type="search" placeholder="搜索纹理名称">
 <div class="rowb"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mint)" id="bmaterial"></span><span class="spc"></span><button id="buv" class="smallb">面 UV</button><button id="bextract" class="smallb" title="导出选中的纹理" data-ic="down">WAD</button></div>
 <div class="rowb even"><button id="bface">贴到当前面</button><button id="ball">贴到所选物体</button></div>
@@ -188,7 +188,11 @@
 <!--GUIDE-->
 <!--VISION-->
 <dialog id="bmodal"><div class="hd"><span id="btitle"></span><span class="spc"></span><button data-dismiss>×</button></div><p id="bdesc"></p><div id="bfields"></div><div class="rowb" id="bactions" style="flex-wrap:wrap;justify-content:flex-end;margin-top:14px"></div><div id="berror" class="banner"></div></dialog>
-<dialog id="btex"><div class="hd"><span data-ic="magic" class="rowb" style="color:var(--mint)">纹理工坊</span><small>WAD3　/　256 × 256　/　索引色</small><button data-dismiss>×</button></div>
+<!--TEXLAB-->
+<dialog id="btex" aria-label="纹理工坊 · 单张制作"><div class="txBar txHeader">
+ <strong class="rowb" data-ic="magic">纹理工坊</strong>
+ <div class="txTabs"><button aria-pressed="true" class="active">单张制作</button><button id="bopenBatch">批量处理</button><button id="bopenSet">成套生成</button></div>
+ <span class="spc"></span><small>WAD3　·　256 × 256</small><button class="ghost txClose" aria-label="关闭纹理工坊" data-dismiss>×</button></div>
 <div class="tcols"><div class="tfields">
 <div class="rowb even"><button id="btextMode" class="active">文生图</button><button id="bimageMode">图生图</button></div>
 <div class="rowb" id="brefRow" hidden><button id="brefLoad">选参考图</button><button id="brefCurrent">用当前纹理</button><input type="file" id="brefFile" accept="image/png,image/jpeg,image/webp"><canvas width="42" height="42" id="bref"></canvas></div>
@@ -202,7 +206,7 @@
 <canvas id="bout" width="512" height="512"></canvas>
 <div class="rowb"><label class="inline"><input type="checkbox" id="bmirror">镜像拼接</label><label class="inline"><input type="checkbox" id="brepeat" checked>检查 2 × 2 拼缝</label></div>
 <label>纹理名 · 最多 15 位英文字母、数字或下划线<input id="btname" maxlength="15" value="UKS_BRICK01"></label>
-<div class="rowb even"><button id="btwad">另存 WAD</button><button class="primary" id="btadd">加入材质库</button></div>
+<div class="rowb even"><button id="btxSend" title="把本次生成结果作为新的原图，继续裁切、处理拼缝或打包">送入批量</button><button id="btwad">另存 WAD</button><button class="primary" id="btadd">加入材质库</button></div>
 </div></div>
 </dialog>
 </div>

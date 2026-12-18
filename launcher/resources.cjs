@@ -9,6 +9,7 @@ const u32=x=>{const b=zero(4);b.writeUInt32LE(x);return b};
 const be=x=>{const b=zero(4);b.writeUInt32BE(x);return b};
 const pad=b=>cat([b,zero((-b.length)&3)]);
 const brand='Unbobo KZ Studio',version=require('../desktop/package.json').version+'.0';
+const edition=require('../desktop/package.json').edition||'';
 const parts=version.split('.').map(Number);
 if(parts.length!==4||parts.some(n=>!Number.isInteger(n)||n<0||n>65535))throw Error('Invalid UKS release version');
 const [ms,ls]=[parts[0]*65536+parts[1],parts[2]*65536+parts[3]];
@@ -77,7 +78,7 @@ function block(name,value=zero(0),children=[],text=true){
  data.writeUInt16LE(data.length);return data
 }
 function versionInfo(){
- const fields={CompanyName:'Unbobo',FileDescription:brand,FileVersion:version,InternalName:'UKS',OriginalFilename:'UKS.exe',ProductName:brand,ProductVersion:version};
+ const fields={CompanyName:'Unbobo',FileDescription:brand,FileVersion:version,InternalName:'UKS',OriginalFilename:'UKS.exe',ProductName:brand,ProductVersion:version+(edition?' '+edition:'')};
  const info=block('080404B0',zero(0),Object.entries(fields).map(([k,v])=>block(k,wide(v))));
  const translation=block('Translation',cat([u16(0x804),u16(1200)]),[],false);
  const fixed=cat([0xfeef04bd,0x10000,ms,ls,ms,ls,0x3f,0,0x40004,1,0,0,0].map(u32));

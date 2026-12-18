@@ -1,4 +1,4 @@
-# Unbobo KZ Studio V1.0.5 桌面版源码
+# Unbobo KZ Studio V1.0.6 evo 桌面版源码
 
 ## 生成 Windows x64 的 UKS.exe
 
@@ -36,16 +36,19 @@ VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实
 ## 桌面入口
 
 - build-desktop.cjs 是 Windows 本机与跨平台的统一入口。make.js 生成 UKS.html 中间文件，Go 用 embed 嵌入 uks-core.exe。windowsgui 只用于最外层的启动器。后台程序由桌面进程在隐藏窗口下以匿名管道启动。
-- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本、产品版本和应用清单使用 desktop/package.json 中的 1.0.5 补零为 1.0.5.0。
+- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本和应用清单将 desktop/package.json 中的 1.0.6 补零为 1.0.6.0。产品版本文本带有后缀，显示为 1.0.6.0 evo。
 - launcher 作为完整 Go 包编译以链接 .syso。首次启动先解压至用户缓存的临时子目录，核验每个文件后才使用。后续运行按清单校验已有副本。缓存异常时会从 EXE 释放干净副本。程序旁的 paths.ini、uks-preferences.json、recovery 和 builds 独立于组件缓存。
-- 桌面标题栏显示“Unbobo KZ Studio V主版本.次版本.修订号”。发布时在 desktop/package.json 更新 version。桌面窗口直接读取该值，make.js 将同一版本写入页面标题、欢迎页、设置、工具栏和工程的 appVersion。切换地图、编译和切换工作区不会改写原生标题。工程的 schemaVersion 单独管理。
+- desktop/package.json 中的 `version` 为 `1.0.6`，`edition` 为 `evo`。desktop/main.cjs 与 make.js 将两者组合为显示版本，窗口标题为“Unbobo KZ Studio V1.0.6 evo”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 只写 `1.0.6`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
 - desktop/main.cjs 创建沙盒窗口并处理 uks://editor/ 私有协议、系统另存为、快捷键和退出提示。preload.cjs 通过受限接口向编辑器提供保存文件和选择编译器目录等操作。desktop/bridge.cjs 和 desktop_io.go 用匿名管道交换带编号的请求与响应。Windows 发行版不启动 HTTP 监听器。仅非 Windows 的本机开发程序在无 --pipe 参数时保留旧版回归测试入口。
 - flight_ui.js 和 flight.css 供两个 3D 视口共用，处理右键飞行、Z 切换、鼠标锁定与捕获回退、按键清理和滚轮调速。设置由 onboarding.js 维护，经 preferences.go 校验后保存。
 
 ## 代码结构
 
 - boot.js 拼接离线模块并向 Node 测试导出对象，make.js 嵌入 HTML、样式、三维库、模板和全部交互脚本。修改后先重新执行 node make.js，再编译 Go。
-- workbench.html、workbench.js、studio10.css 负责三视图、透视图、文档、历史、选择、属性、FGD、材质工坊与预览。带 _ui.js 后缀的模块由 make.js 放入同一个工作台闭包。tools_ui.js 提供组合建造和原生工程导出。
+- workbench.html、workbench.js、studio10.css 负责三视图、透视图、文档、历史、选择、属性、FGD、单张纹理制作与预览。带 _ui.js 后缀的模块由 make.js 放入同一个工作台闭包。tools_ui.js 提供组合建造和原生工程导出。
+- texlab.html、texlab.css 和 texlab_ui.js 负责批量处理与成套生成。处理列表在内存中保留最多 32 项，支持多选、拖放、剪贴板、框选复用和单张制作结果。原图按比例缩至长边不超过 1536 像素。同步参数时保留各项取材范围、分类和名称。导出可合并为 WAD3 或按分类和索引生成 ZIP。勾选项批量加入材质库时只提交一条工程历史，原图和 API 配置不写入地图。
+- texlab.js 负责分类建议、避开保留名和重名、边缘色差测量、边缘融合、镜像和 WAD3 MIPTEX 编码。宽高可各选 64、128、256 或 512。先在 RGB 空间生成四级 mipmap，再联合量化到同一张 256 色调色板。
+- texset.js 为墙面、地板、岩石、金属、木板和跳台提供共用的主辅色、独立的程序纹理和分用途的在线描述。参考图在本机居中裁切为不超过 768 像素的正方形。在线模式复用纹理生成配置，确认后按用途逐项请求，可重试失败项。停止后不再发起后续请求。
 - vision.js 实现三种离线识别。俯视轮廓按明暗分区，将相邻扫描行合并成矩形，复杂形状先按网格简化。红点跳台按各区域中心和指定顺序放置。灰度地形按亮度采样，共用 Landscape.cells 的面划分。单次最多保留 256 个独立区域，生成不超过 2048 个可编辑的凸 Brush。离线识别不依赖模型服务。
 - vision.html、vision.css 和 vision_ui.js 负责选图、示例、识别结果叠加、排除区域、在线分组选择、偏移和预览。选图时在本机处理 PNG、JPG 或 WebP。只有点击“分析参考图”才发起视觉规划请求，使用“建造规划”配置。图像重绘后以长边不超过 1024 像素的 PNG 传送，不附完整工程。更改同一份结果的选组和偏移仅重新生成本地预览，应用时一次写入历史。
 - providers_plan.go 校验参考图的视角、重点和整图宽度，仅接受允许的字段和选项。ai.go 对 6 MiB 以内的规划用 PNG 检查尺寸并重新编码，去除原始元数据。模型只返回 1–24 组构件参数，后台校验构件类型、方向、数量与数值范围，前端在本机生成几何。此流程不执行模型返回的代码。
@@ -61,13 +64,15 @@ VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实
 - formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
 - ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图和配套贴图，package/build 目录含 Three.js 离线构建。
 - reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
-- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.0.5。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 末尾使用同一段文案。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.0.6。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
 - studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
 - compiler_ui.js 显示四项编译程序的状态、简短免责声明和许可链接。studio.go 按版本和本机设置检查工具，仅在生成 BSP 时调用编译器。自用版用编译时标记选择已校验的运行库目录，恢复内置时只清空 VHLT 的路径。
 
 ## 验证范围
 
-node testall.js 运行 19 组离线测试。node refine.test.js 检查修改指令解析和参数约束，node refine_plan.test.js 检查目标范围与修改后几何。node landscape.test.js 检查地貌采样、笔刷、几何和材质，node landscape_text.test.js 检查指令解析及工程记录。可单独运行 node spatial_index.test.js 和 node spatial.test.js，分别检查静态相交判定和空间建造。node core.test.js 可追加 MAP、WAD、JMF 或 RMF 文件名。node native.test.js 可选传入 Sledge.Formats.Map.Tests/Resources 路径以扩展原生格式往返测试。未附第三方测试地图。Go 测试中，ai_test.go、providers_test.go 与 providers_plan_test.go 使用模拟传输检查各家接口字段、图片处理、建造校验、鉴权隔离、临时密钥与异常响应，无需真实密钥。preferences_test.go 和 studio10_test.go 检查主题、飞行参数、恢复副本轮换、编译参数及取消。desktop_io_test.go 验证并发管道分帧。launcher/unpack_test.go 验证首次展开、复用、异常缓存、完整运行库及 VHLT 排除情况。
+node testall.js 运行 21 组离线测试。node refine.test.js 检查修改指令解析和参数约束，node refine_plan.test.js 检查目标范围与修改后几何。node landscape.test.js 检查地貌采样、笔刷、几何和材质，node landscape_text.test.js 检查指令解析及工程记录。可单独运行 node spatial_index.test.js 和 node spatial.test.js，分别检查静态相交判定和空间建造。node core.test.js 可追加 MAP、WAD、JMF 或 RMF 文件名。node native.test.js 可选传入 Sledge.Formats.Map.Tests/Resources 路径以扩展原生格式往返测试。未附第三方测试地图。Go 测试中，ai_test.go、providers_test.go 与 providers_plan_test.go 使用模拟传输检查各家接口字段、图片处理、建造校验、鉴权隔离、临时密钥与异常响应，无需真实密钥。preferences_test.go 和 studio10_test.go 检查主题、飞行参数、恢复副本轮换、编译参数及取消。desktop_io_test.go 验证并发管道分帧。launcher/unpack_test.go 验证首次展开、复用、异常缓存、完整运行库及 VHLT 排除情况。
+
+V1.0.6 evo 第六阶段可单独运行 `node texlab.test.js` 和 `node texset.test.js`，检查分类命名、矩形尺寸、拼缝处理、四级 mipmap、量化误差、六种材质结构、统一配色、种子复现、在线描述与 WAD3 回读。使用 `node texlab.test.js --vhlt <编译器所在目录>` 可额外编译测试地图，核对 BSP v30 内嵌的自定义纹理和隐藏署名。
 
 V1.0.5 第五阶段可单独运行 `node vision.test.js`。测试用合成像素检查俯视轮廓和留空、区域排除、红点顺序和升降、灰度地形、几何有效性与边界，并验证 MAP、JMF 和 RMF 往返。追加 `--vhlt <编译器所在目录>` 可为三种离线结果分别加外壳，运行 CSG、BSP、VIS 和 RAD 并核对 BSP v30 和隐藏署名。需要本机可执行的 VHLT，默认测试不调用它。
 
@@ -88,7 +93,7 @@ V1.0.1 在 macOS 的 Electron 开发窗口中用本地 VHLT 编译了内置示�
     node qa09/routeflight.mjs
     node qa09/routeflight.mjs --no-lock
 
-qa09/flightprefs.mjs、qa09/skins.mjs、qa09/textbuild.mjs、qa09/spatial.mjs、qa09/landscape.mjs、qa09/refine.mjs 和 qa09/vision.mjs 可在 macOS 上验证飞行偏好、界面皮肤、文本建造、空间建造、地形工坊、连续文字修改和参考图建造，需要本机 Chrome 和按本机架构编译的开发后端。先在 macOS 的源码目录执行以下命令。
+qa09/flightprefs.mjs、qa09/skins.mjs、qa09/textbuild.mjs、qa09/spatial.mjs、qa09/landscape.mjs、qa09/refine.mjs、qa09/vision.mjs 和 qa09/texlab.mjs 可在 macOS 上验证飞行偏好、界面皮肤、文本建造、空间建造、地形工坊、连续文字修改、参考图建造和纹理工坊，需要本机 Chrome 和按本机架构编译的开发后端。先在 macOS 的源码目录执行以下命令。
 
     node make.js
     mkdir -p maccheck
@@ -100,6 +105,9 @@ qa09/flightprefs.mjs、qa09/skins.mjs、qa09/textbuild.mjs、qa09/spatial.mjs、
     node qa09/landscape.mjs maccheck/runner
     node qa09/refine.mjs maccheck/runner
     node qa09/vision.mjs maccheck/runner
+    node qa09/texlab.mjs maccheck/runner
+
+纹理工坊回归测试使用合成图片和模拟图像 API，覆盖单张送入批量、取材、尺寸同步、分类导出、加入材质库、撤销与工程重开、成套生成、重试和停止。可追加 `--tools-dir=/path/to/bin` 核对本机 VHLT 编译结果。
 
 参考图建造测试使用临时目录、合成图片和模拟的视觉规划响应，检查三种离线识别、区域排除和恢复、选图不发送请求、分析失败后重试、分组预览、应用与撤销。无需真实 API 密钥。可追加 `--tools-dir=/path/to/bin`，用本机 VHLT 验证离线结果的 BSP 编译。
 
