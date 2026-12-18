@@ -156,6 +156,7 @@ Quick14=(()=>{
    if(single&&d3)action('dimension','修改尺寸',use(()=>DimensionUI14.open(face?face.n.map(Math.abs).indexOf(Math.max(...face.n.map(Math.abs))):0)),'XYZ');
    if(list.length===2&&kzMode())action('gap','调整台间距',use(()=>gapEdit(list)),measure(list[0].g,list[1].g).gap+' u');
    if(kzMode()&&list.every(i=>i.ei===0||Q.isDoor(i)))action('bhop','设置 Bhop 跳台',use(()=>{BasicEntity115.open();b('kz115Bhop')?.click()}));
+   if(list.every(JumpLab.solid))action('fill15','给选区补光',use(()=>LightingUI15.open(true)));
    if(single&&JumpLab.solid(it))action('stand','从这块试跳',()=>Preview13.startOn(it.id));
    if(Preview13.canRetry)action('retry','回到试跳存点',()=>Preview13.retry(),'Alt+F5');
    sep();

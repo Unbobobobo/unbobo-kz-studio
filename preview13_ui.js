@@ -11,7 +11,7 @@ Preview13=(()=>{
  const spawn=tab('spawn13','↗','从出生点试跳 · Shift+F5',()=>begin(true));
  const retryButton=tab('retry14','重试','回到试跳存点 · Alt+F5',()=>retry());
  retryButton.hidden=true;retryButton.setAttribute('aria-keyshortcuts','Alt+F5');
- const lp=tab('lp13','光照','光照预览 · F6 切换，F7 查看编译光照',()=>showMenu(menu.hidden));
+ const lp=tab('lp13','光照','光照预览与智能布光 · F6 切换，F7 查看编译光照',()=>showMenu(menu.hidden));
  play.setAttribute('aria-keyshortcuts','F5');spawn.setAttribute('aria-keyshortcuts','Shift+F5');
  play.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.9v12.2L14 8z"/></svg>');
  lp.setAttribute('aria-expanded','false');lp.setAttribute('aria-controls','blpMenu13');

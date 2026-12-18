@@ -1,0 +1,78 @@
+#bench #bsmart15{justify-content:space-between;width:100%;color:var(--mint);font-weight:650;padding:8px 12px}
+#bench #blighting15{width:min(1100px,96vw);max-width:96vw;height:min(732px,94dvh);max-height:94dvh;padding:0;overflow:hidden;background:var(--surf);font-size:13px;--line15:color-mix(in srgb,var(--border) 80%,transparent);--panel15:color-mix(in srgb,var(--light) 6%,var(--surf))}
+#bench #blighting15[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#blighting15 :is(header,footer,.l15bar,.l15row,nav,.l15check,.l15colors label,.l15slider){display:flex;flex-direction:row;align-items:center;gap:8px}
+#blighting15 :is(header,footer){padding:15px 20px;border-bottom:1px solid var(--border)}
+#blighting15 header>div{flex:1;display:flex;align-items:center;gap:14px}
+#blighting15 header strong{font-size:18px;letter-spacing:.4px}
+#blighting15 #bl15Scope,#blighting15 small{font-size:12px;color:var(--light);line-height:1.55}
+#blighting15 nav{gap:2px;padding:2px;border:1px solid var(--border);border-radius:8px;background:var(--panel15)}
+#bench #blighting15 nav button{border:1px solid transparent;white-space:nowrap;padding:5px 11px}
+#bench #blighting15 nav button:not(.active):not(:hover){background:transparent;color:var(--light)}
+#bench #blighting15 nav button.active{color:var(--mint);border-color:color-mix(in srgb,var(--mint) 36%,var(--border));background:color-mix(in srgb,var(--mint) 10%,var(--surf));font-weight:650}
+#bench #bl15Close{margin-left:14px;font-size:21px;padding:5px 8px}
+#blighting15 .l15body{display:grid;grid-template-columns:minmax(0,1fr) 352px;min-height:0}
+#blighting15 .l15visual{min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(125px,1fr) auto auto minmax(46px,auto);gap:10px;padding:16px 20px 10px}
+#blighting15 .l15stage{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 40%,#223447,#101d2a);border:1px solid #294555;border-radius:10px;overflow:hidden;min-height:0;color:#dfeaf2}
+#blighting15 .l15stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#blighting15 .l15stage canvas:active{cursor:grabbing}
+#blighting15 .l15stage span{position:absolute;left:12px;display:flex;align-items:center;background:#091622d9;line-height:18px;padding:5px 10px;border-radius:6px;font-size:11px;max-width:calc(100% - 24px);pointer-events:none}
+#bl15Legend{top:12px;gap:6px}
+#bl15Legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#77f3cf}
+#bl15Legend i:nth-child(2){margin-left:8px;background:#ff946d}
+#bl15Legend i:nth-child(3){margin-left:8px;background:transparent;border:1.5px solid #ffe6ad;width:10px;height:10px}
+#bl15Caption{bottom:12px}
+#blighting15 #bl15Metrics{background:var(--panel15);border:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr) 1.32fr;padding:11px 0;border-radius:9px;text-align:center}
+#bl15Metrics>div{display:grid;gap:4px;min-width:0;border-left:1px solid var(--border)}
+#bl15Metrics>div:first-child{border:0}
+#bl15Metrics b{font-size:17px;line-height:20px;font-variant-numeric:tabular-nums}
+#bl15Metrics>div:nth-child(3) b,#bl15Metrics>div:last-child b{color:var(--mint)}
+#bl15Notes,#bl15AIStatus{font-size:12px;color:var(--light);line-height:1.65;overflow:auto;max-height:68px;scrollbar-width:thin}
+#blighting15 .l15warn{color:var(--gold)}
+#blighting15 aside{overflow:auto;scrollbar-width:thin;border-left:1px solid var(--border);padding:18px 20px 24px;min-height:0;scrollbar-gutter:stable}
+#blighting15 aside,#bl15Looks,#bl15Keep{display:flex;flex-direction:column;gap:14px}
+#blighting15 aside>*{flex:none}
+#bl15Looks,#bl15Keep,#bl15AI{padding-top:14px;border-top:1px solid var(--border)}
+#bl15Explain{color:var(--light);font-size:13px;line-height:1.7}
+#bench #blighting15 .l15row{justify-content:space-between}
+#blighting15 #bl15Presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#bench #bl15Presets button{min-width:0;display:grid;justify-content:stretch;gap:6px;font-size:12px;padding:7px;border-radius:8px}
+#bl15Presets button span:first-child{display:block;width:100%;height:13px;border-radius:4px;box-shadow:inset 0 0 0 1px #26364816}
+#bench #bl15Presets button.active{box-shadow:inset 0 0 0 1px var(--mint);border-color:var(--mint)}
+#bench #blighting15 .l15colors{gap:16px}
+#bench #blighting15 .l15colors input{width:35px;padding:1px 3px;height:27px;cursor:pointer}
+#bench #blighting15 .l15colors button{padding:4px}
+#bench #blighting15 .l15slider{display:grid;grid-template-columns:55px 1fr 46px;gap:8px}
+#bench #blighting15 input[type=range]{width:100%;min-width:0;cursor:pointer;padding:0}
+#bench #blighting15 input{accent-color:var(--mint)}
+#blighting15 output{text-align:right;font-variant-numeric:tabular-nums}
+#bench #blighting15 input[type=number]{width:82px;text-align:right}
+#bl15AI summary{cursor:pointer;color:var(--mint);font-weight:600;line-height:23px}
+#bl15AI summary span{color:var(--light);font-weight:400;font-size:11px;margin-left:8px}
+#bl15AI[open]>:not(summary){margin-top:9px}
+#bl15AI[open]>small{display:block}
+#bench #bl15AI textarea{resize:vertical;max-height:110px;min-height:52px}
+#bl15AI .l15bar button{flex:1}
+#blighting15 footer{border-bottom:0;border-top:1px solid var(--border);padding-block:12px}
+#bl15Result{flex:1;color:var(--light);font-size:12px}
+#bench #blighting15 footer button{min-width:85px;padding:8px 16px}
+#bench #blighting15 footer .l15delete{background:#b73d37;border-color:#a3342f;color:#fff}
+#bench #blighting15 [hidden]{display:none!important}
+@media(max-width:1060px){
+ #blighting15 .l15body{grid-template-columns:minmax(0,1fr) 322px}
+ #blighting15 aside{padding:14px}
+ #blighting15 .l15visual{padding:12px;gap:8px}
+ #blighting15 .l15step{gap:5px}
+ #blighting15 .l15step small{font-size:11px}
+}
+@media(max-height:740px){
+ #blighting15 :is(header,footer){padding:9px 16px}
+ #blighting15 aside,#bl15Looks,#bl15Keep{gap:10px}
+ #blighting15 #bl15Metrics{padding:7px 0}
+ #blighting15 .l15visual{gap:7px;padding-block:10px}
+ #bl15Notes{max-height:48px}
+}
+
+#bench #bl15Metrics.l15darker>div:last-child b{color:var(--gold)}
+#bench #blighting15 .l15visual,#bench #blighting15 .l15settings{border:0;border-radius:0;box-shadow:none;background:transparent}
+#bench #blighting15 .l15settings{border-left:1px solid var(--border)}

@@ -264,31 +264,47 @@ func planAI(ctx context.Context, cfg aiConfig, in aiInput) (map[string]any, erro
 		}
 		return map[string]any{"plan": data}, nil
 	}
+	texts, err := openAIPlanTexts(ctx, cfg, rules, name, input, schema)
+	if err != nil {
+		return nil, planRequestError(err, uri != "")
+	}
+	for _, text := range texts {
+		var data map[string]any
+		if json.Unmarshal([]byte(text), &data) == nil && validGeometry(data, keys, in.Layout) {
+			return map[string]any{"plan": data}, nil
+		}
+	}
+	return nil, fmt.Errorf("未能获得有效的建造参数，请调整描述。")
+}
+
+// Share the Responses transport, but keep validation in the relevant planner.
+func openAIPlanTexts(ctx context.Context, cfg aiConfig, rules, name string, input any, schema map[string]any) ([]string, error) {
 	raw, _ := json.Marshal(map[string]any{"model": cfg.Model, "instructions": rules, "input": input, "store": false, "text": map[string]any{"format": map[string]any{"type": "json_schema", "name": name, "strict": true, "schema": schema}}})
 	var out struct {
 		Status string
 		Output []struct{ Content []struct{ Type, Text string } }
 	}
 	if err := askAI(ctx, cfg, "responses", "application/json", bytes.NewReader(raw), &out); err != nil {
-		return nil, planRequestError(err, uri != "")
+		return nil, err
 	}
 	if out.Status != "" && out.Status != "completed" {
 		return nil, fmt.Errorf("在线规划未完成，请简化描述后重试。")
 	}
+	var texts []string
 	for _, o := range out.Output {
 		for _, c := range o.Content {
-			if c.Type != "output_text" || len(c.Text) > 64<<10 {
-				continue
-			}
-			var data map[string]any
-			if json.Unmarshal([]byte(c.Text), &data) == nil && validGeometry(data, keys, in.Layout) {
-				return map[string]any{"plan": data}, nil
+			if c.Type == "output_text" && len(c.Text) <= 64<<10 {
+				texts = append(texts, c.Text)
 			}
 		}
 	}
-	return nil, fmt.Errorf("未能获得有效的建造参数，请调整描述。")
+	return texts, nil
 }
 func handleAI(w http.ResponseWriter, r *http.Request, path string) {
+	if path == "lighting" {
+		handleLighting(w, r)
+		return
+	}
 	var in aiInput
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 9<<20))
 	dec.DisallowUnknownFields()

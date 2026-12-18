@@ -67,6 +67,9 @@ app.whenReady().then(async()=>{
   await chk("same()&&!Q14.opened&&!UKS.selected().length","Copy without document edits");
   await click(p);await menu('paste');await chk("UKS.items.length===5&&UKS.selected().length===1&&!same()","Paste at face");
   await chk("$('bundo').click();same()","Undo paste");
+  await click(p);await menu('fill15');
+  await chk("UKS.LightingUI15.active&&$('bl15Range').value==='selection'&&UKS.LightingUI15.plan.points.length===1&&UKS.LightingUI15.plan.points[0].id===0&&same()","Right click fill targets only this platform");
+  await key('Escape');await run("UKS.choose(null);true");
   await click(p);await menu('dimension');await chk("UKS.DimensionUI14.editing&&same()","Open dimensions from face");await key('Escape');
   await click(p);await menu('similar');await chk("filter('size')&&fits()","Open filters from 3D menu");
   await run("filter('size').click();$('bqApply14').click();true");

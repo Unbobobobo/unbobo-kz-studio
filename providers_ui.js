@@ -31,7 +31,7 @@ const AISettings=(()=>{
   f.status.dataset.ready=active?'yes':'no';
   f.status.textContent=f.clear?'待清除':!same?'待应用':active?(current.source==='session'?'本次已配置':'来自环境变量'):'未配置';
   f.key.placeholder=active?'已配置，留空保留':'粘贴此平台的 API Key';
-  f.help.textContent=role==='plan'?'用于智能建造、组合建造和参考图建造。识图需选择支持图片输入的模型。':v.id==='minimax'?'当前仅开放文生图。制作图生图纹理请切换平台。':'纹理工坊可用文生图和图生图，预览后可保存为 WAD3。';
+  f.help.textContent=role==='plan'?'用于智能建造、组合建造、参考图建造和 AI 配光建议。识图需选择支持图片输入的模型。':v.id==='minimax'?'当前仅开放文生图。制作图生图纹理请切换平台。':'纹理工坊可用文生图和图生图，预览后可保存为 WAD3。';
   f.probe.disabled=!active||testing||!!f.key.value||current.model!==f.model.value.trim();
   f.probe.title=f.probe.disabled?'请先应用该项配置':'发送示例描述。'+apiPricing;
   f.env.textContent=v.env;f.link.href=v.portal;f.link.title=v.label+' 官方控制台';

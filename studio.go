@@ -511,7 +511,7 @@ func serve(w http.ResponseWriter, r *http.Request) {
 	case "status":
 		reportPaths(w)
 		return
-	case "image", "plan":
+	case "image", "plan", "lighting":
 		if !onlineJob.TryLock() {
 			reply(w, result{Detail: "另一项在线请求正在处理，请等它完成后重试。"})
 			return

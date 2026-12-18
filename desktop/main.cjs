@@ -7,7 +7,7 @@ const ROOT='uks://editor/',TITLE=productName+' V'+version+(edition?' '+edition:'
 const portable=app.isPackaged?path.resolve(process.env.UKS_PORTABLE_HOME||path.dirname(process.execPath)):path.resolve(__dirname,'../maccheck');
 const worker=app.isPackaged?path.join(process.resourcesPath,'uks-core.exe'):path.join(portable,'runner');
 const allowedLinks=new Set(['platform.openai.com','platform.claude.com','aistudio.google.com','platform.deepseek.com','platform.minimax.cn','console.volcengine.com','platform.kimi.com','bailian.console.aliyun.com','kz-rush.ru','github.com','kreedz.com','jwchong.com']);
-const routes=new Set(['preferences','providers','image','plan','backup','job','stop','status','build','match','reveal','launch']);
+const routes=new Set(['preferences','providers','image','plan','lighting','backup','job','stop','status','build','match','reveal','launch']);
 const isRoot=url=>url===ROOT;
 const message='请重新打开 UKS。如仍无法启动，请确认文件完整，所在目录允许写入。';
 app.setName(productName);

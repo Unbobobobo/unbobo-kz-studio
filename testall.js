@@ -1,5 +1,5 @@
 'use strict';
 const {execFileSync}=require('node:child_process');
-for(const t of ['core','wish','plan_geometry','vision','texlab','texset','spatial_index','spatial','landscape','landscape_text','refine','refine_plan','strafe','advanced','vertex107','carve','scene','native','assets','jump','diagnostics','archive','publish','rockify','modeltext110','solid110','snap110','surface112','polygon113','cut113','path114','cliff12','architecture12','construction12','paint114','kz115','kzcheck115','cs16','play13','light13','dimension14','macro14','quick14']){
+for(const t of ['core','wish','plan_geometry','vision','texlab','texset','spatial_index','spatial','landscape','landscape_text','refine','refine_plan','strafe','advanced','vertex107','carve','scene','native','assets','jump','diagnostics','archive','publish','rockify','modeltext110','solid110','snap110','surface112','polygon113','cut113','path114','cliff12','architecture12','construction12','paint114','kz115','kzcheck115','cs16','play13','light13','dimension14','macro14','quick14','route15','lamp15','lighting15']){
   execFileSync(process.execPath,[t+'.test.js'],{stdio:'inherit'});
 }
