@@ -16,7 +16,7 @@ directTool=(()=>{
   vertex:['顶点','拖动顶点或边中点，按住 Shift 开始拖动可调高度',createVertex113],
   cut:['切割','在一个面上画线，沿面法线贯穿切割',createCut113],
   paint:['材质','左键刷面，Alt 单击取材，按住 Shift 起笔刷整块',createPaint114],
-  path:['折线','依次放点，沿折线生成平台、立柱或连续墙',createPath114],
+  path:['折线','沿线生成岩壁、平台、墙和建筑细节',createPath114],
   kzpick:['取点','单击表面取点，Esc 返回基础实体设置',KZPick115.create]};
  const ids=Object.keys(kinds),buttons={},instances={};
  function expand(on){
@@ -180,8 +180,14 @@ directTool=(()=>{
   if(!Object.hasOwn(kinds,id))return false;
   if(name!==id)guard(()=>open(id));return true
  }
- return {open,stop,cancel,interrupt,refresh,syncBar,start,move,finish,wheel,navigate,key,solo,draw3,draw2:(v,c)=>tool?.draw2?.(v,c),
-  materialChanged:()=>tool?.materialChanged?.(),get enabled(){return !!tool},get polygon(){return name==='poly'||name==='path'},
+ return {inspectPath:()=>instances.path.inspect(),pathPrompt:text=>instances.path.prompt(text),get replacing(){return instances.path.replacing},
+  reopenAt(e){
+   if(name&&name!=='path'||pointer!=null||!ren)return false;
+   const it=hit(e)?.it;
+   return !!it&&instances.path.reopen(it.id)
+  },
+  open,stop,cancel,interrupt,refresh,syncBar,start,move,finish,wheel,navigate,key,solo,draw3,draw2:(v,c)=>tool?.draw2?.(v,c),
+  materialChanged:previous=>tool?.materialChanged?.(previous),get enabled(){return !!tool},get polygon(){return name==='poly'||name==='path'},
   get historyState(){return tool?.historyState},travelDraft:back=>tool?.travelDraft?.(back),
   get painting(){return name==='paint'},get pathActive(){return name==='path'},
   get dragging(){return pointer!=null},get pending(){return !!tool?.pending}}

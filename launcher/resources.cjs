@@ -8,10 +8,13 @@ const u16=x=>{const b=zero(2);b.writeUInt16LE(x);return b};
 const u32=x=>{const b=zero(4);b.writeUInt32LE(x);return b};
 const be=x=>{const b=zero(4);b.writeUInt32BE(x);return b};
 const pad=b=>cat([b,zero((-b.length)&3)]);
-const brand='Unbobo KZ Studio',version=require('../desktop/package.json').version+'.0';
-const edition=require('../desktop/package.json').edition||'';
-const parts=version.split('.').map(Number);
-if(parts.length!==4||parts.some(n=>!Number.isInteger(n)||n<0||n>65535))throw Error('Invalid UKS release version');
+const {productName:brand,version:release,edition=''}=require('../desktop/package.json');
+// The visible release is major.minor. PE resources and assembly manifests
+// require a four-part version with each component fitting in a WORD.
+if(typeof release!=='string'||!/^\d+\.\d+$/.test(release))throw Error('UKS 版本号应为 X.X。');
+const parts=[...release.split('.').map(Number),0,0];
+if(parts.some(n=>!Number.isInteger(n)||n<0||n>65535))throw Error('UKS 版本号每段数字应在 0–65535 之间。');
+const version=parts.join('.');
 const [ms,ls]=[parts[0]*65536+parts[1],parts[2]*65536+parts[3]];
 const workbench=fs.readFileSync(path.join(base,'workbench.html'),'utf8');
 const logo=workbench.match(/class="word rowb"[^>]*><svg viewBox="0 0 36 36">(.+?)<\/svg>/)?.[1];

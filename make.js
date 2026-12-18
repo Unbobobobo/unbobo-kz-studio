@@ -1,6 +1,6 @@
 const fs=require('fs'),{code,read}=require('./boot');
 const {productName,version,edition=''}=require('./desktop/package.json');
-if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('UKS 版本号应为 X.X.X');
+if(typeof version!=='string'||!/^\d+\.\d+$/.test(version)||version.split('.').some(x=>Number(x)>65535))throw Error('UKS 版本号应为 X.X，每段数字范围为 0–65535。');
 if(!/^[a-z0-9-]{0,12}$/.test(edition))throw Error('请检查版本后缀。');
 const displayVersion=[version,edition].filter(Boolean).join(' ');
 const bio=JSON.parse(read('welcome.json'));

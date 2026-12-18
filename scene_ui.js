@@ -27,6 +27,10 @@ function setSceneMeta(meta,list=items){
   sceneMeta.landscapes=rows.filter(r=>r.members.every(k=>list[k].ei===0)&&
    LandscapeText.fingerprint(r.members.map(k=>list[k].lines))===r.fingerprint)
  }
+ if(Object.hasOwn(sceneMeta,'constructions')){
+  const rows=Construction12.read(sceneMeta.constructions,list,(sceneMeta.landscapes||[]).flatMap(r=>r.members));
+  if(rows.length)sceneMeta.constructions=rows;else delete sceneMeta.constructions
+ }
  sceneIndex(list);reloadBackdrop()
 }
 function visibleItem(i){return !!i&&!hiddenItems.has(i.id)&&(!isolated||isolated.includes(i.id))}
@@ -52,6 +56,11 @@ function finishSceneEdit(old){
  if(old.meta.landscapes?.length&&sceneMeta.landscapes===old.meta.landscapes){
   const landscapes=LandscapeText.remap(old.meta.landscapes,old.items,items);
   sceneMeta={...sceneMeta,landscapes}
+ }
+ if(old.meta.constructions?.length&&sceneMeta.constructions===old.meta.constructions){
+  const constructions=Construction12.remap(old.meta.constructions,old.items,items);
+  old.detached=constructions.length<old.meta.constructions.length;
+  sceneMeta={...sceneMeta,constructions};if(!constructions.length)delete sceneMeta.constructions
  }
  tagSources=null;sceneIndex(items)
 }
