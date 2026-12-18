@@ -16,6 +16,7 @@ app.commandLine.appendSwitch('lang','zh-CN');
 app.commandLine.appendSwitch('disable-pinch');
 app.commandLine.appendSwitch('disable-background-networking');
 protocol.registerSchemesAsPrivileged([{scheme:'uks',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true}}]);
+let previewMovement=false;
 let win,bridge,quitting=false,failed=false,saving=false;
 function fail(){
  if(quitting||failed)return;
@@ -98,6 +99,7 @@ function create(){
  ses.setPermissionCheckHandler((wc,p)=>grant(wc,p));
  ses.setPermissionRequestHandler((wc,p,cb)=>cb(grant(wc,p)));
  ses.on('will-download',e=>e.preventDefault());
+ ipcMain.on('uks:preview-movement',(e,v)=>{if(trusted(e))previewMovement=v===true});
  ipcMain.handle('uks:save',saveFile);
  ipcMain.handle('uks:choose-compiler',event=>chooseCompiler(event));
  ipcMain.handle('uks:restore-compiler',event=>chooseCompiler(event,true));
@@ -114,8 +116,11 @@ function create(){
  wc.on('before-input-event',(e,input)=>{
   const k=input.key.toLowerCase(),mod=input.control||input.meta;
   if(k==='f11'&&input.type==='keyDown'&&!input.isAutoRepeat){e.preventDefault();win.setFullScreen(!win.isFullScreen());return}
-  if(k==='f5'||k==='f12'||(mod&&['r','w','l','n','p','+','-','=','0'].includes(k))||(input.alt&&['arrowleft','arrowright'].includes(k)))e.preventDefault()
+  // The focused editor consumes F5; while playing, Ctrl is the duck key.
+  const duckMove=previewMovement&&input.control&&!input.meta&&(k==='w'||k==='r');
+  if(k==='f12'||(mod&&!duckMove&&['r','w','l','n','p','+','-','=','0'].includes(k))||(input.alt&&['arrowleft','arrowright'].includes(k)))e.preventDefault()
  });
+ win.on('blur',()=>{previewMovement=false});
  wc.on('will-prevent-unload',e=>{
   const choice=dialog.showMessageBoxSync(win,{type:'question',title:'退出 UKS',message:'工程有未保存的修改，或编译仍在进行。',detail:'退出会丢弃未保存的修改并终止未完成的任务。',buttons:['返回编辑','仍然退出'],defaultId:0,cancelId:0,noLink:true});
   if(choice===1)e.preventDefault()

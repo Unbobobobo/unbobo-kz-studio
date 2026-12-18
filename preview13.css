@@ -1,0 +1,43 @@
+/* Viewport actions live below the editing tools. The HUD stays dark in every skin. */
+#bench .pv13Strip{position:absolute;right:9px;bottom:8px;display:flex;align-items:center;gap:2px;z-index:2;background:var(--surf);border:1px solid var(--border);border-radius:8px;box-shadow:0 2px 9px #02152535;padding:2px}
+#bench .pv13Strip button{font-size:11px;font-weight:600;padding:3px 7px;gap:5px;line-height:17px;white-space:nowrap;border-color:transparent;border-radius:5px}
+#bench .pv13Strip svg{width:14px;height:14px}
+#bench .pv13Strip #bplay13{color:var(--mint);background:color-mix(in srgb,var(--mint) 10%,var(--surf))}
+#bench .pv13Strip #bspawn13{font-size:14px;padding-inline:5px;margin-right:2px}
+#bench .pv13Strip #bplay13:hover{background:color-mix(in srgb,var(--mint) 22%,var(--surf))}
+#bench .pv13Host:not(.uksFlying)>.viewhint{max-width:calc(100% - 193px);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#bench .pv13Host:is(.uksFlying,.surfaceOn,.directOn) .pv13Strip{display:none}
+#bench .pv13Menu{position:absolute;z-index:9;right:10px;top:49px;display:grid;gap:11px;width:274px;max-width:calc(100% - 20px);max-height:calc(100% - 60px);overflow:auto;scrollbar-width:thin;background:var(--surf);border:1px solid var(--border);border-radius:11px;box-shadow:0 8px 38px #06122566;padding:14px;font-size:13px}
+#bench .pv13Menu .pv13Line{display:flex;flex-direction:row;align-items:center;gap:9px;line-height:19px}
+#bench .pv13Menu .pv13Muted{font-size:11.5px;line-height:1.6;color:var(--light)}
+#bench #blpClose{margin-left:auto;padding:0 5px;border:none;font-size:17px;line-height:22px}
+#bench .pv13Modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#bench .pv13Modes button{padding:4px}
+#bench .pv13Menu output{min-width:41px;font:12px Consolas,monospace;text-align:right}
+#bench #blpExposure{accent-color:var(--mint);flex:1;min-width:0;padding:0}
+#bench #blpBake{font-weight:600;border:1px solid color-mix(in srgb,var(--mint) 60%,var(--border));color:var(--mint);background:color-mix(in srgb,var(--mint) 10%,var(--surf))}
+#bench .pv13Lamp{display:grid;gap:6px;border-top:1px solid var(--border);padding-top:8px;font-size:12px}
+#bench #blpColor{height:30px;padding:1px;width:43px}
+#bench #blpIntensity{flex:1;min-width:0}
+#bench #bviews.pv13Immersive{position:fixed;inset:0;z-index:90;display:block;background:#111b25}
+#bench #bviews.pv13Immersive>.pane:not(.pv13Host){display:none}
+#bench #bviews.pv13Immersive>.pv13Host{display:block;width:100%;height:100%}
+#bench .pv13Immersive .pv13Host>:not(#bperspective,#bplayHud13){display:none!important}
+#bench .pv13Hud{position:absolute;inset:0;z-index:6;outline:none;pointer-events:none;color:#e2f2fa;font:13px/1.45 system-ui,"Microsoft YaHei",sans-serif;display:flex;flex-direction:column;align-items:center;padding:18px 22px;user-select:none}
+#bench .pv13Playing .pv13Hud{pointer-events:auto;cursor:grab}
+#bench .pv13Playing.pv13Locked .pv13Hud{cursor:none}
+#bench .pv13Hud :is(.pv13Status,.pv13Help,.pv13Note,.pv13Stats){display:flex;align-items:center;gap:14px;max-width:98%;border:1px solid #b2d9ff27;border-radius:9px;box-shadow:0 3px 12px #02081528;background:#101a26e8;padding:9px 14px}
+#bench .pv13Hud .pv13Status{align-self:flex-start;padding:6px 7px 6px 13px}
+#bench .pv13Status strong{display:flex;align-items:center;gap:8px;font-weight:650;color:#8ff2d3}
+#bench .pv13Status strong:before{content:"";height:7px;width:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px #8ff2d360}
+#bench .pv13Hud #bplayExit13{pointer-events:auto;padding:4px 9px;color:#e2f2fa;background:#263949;border-color:#465665}
+#bench .pv13Locked #bplayExit13{pointer-events:none}
+#bench .pv13Aim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:15px;height:15px;pointer-events:none;filter:drop-shadow(0 1px 2px #051220);background:linear-gradient(white,white) center/100% 1px no-repeat,linear-gradient(white,white) center/1px 100% no-repeat}
+#bench .pv13Stats{margin-top:auto;font-variant-numeric:tabular-nums}
+#bench .pv13Stats b{font:700 24px/26px Consolas,monospace;color:#a8fcdc;margin-right:-9px}
+#bench .pv13Stats span:empty,#bench .pv13Note:empty{display:none}
+#bench .pv13Hud .pv13Help{margin-top:9px;text-align:center;color:#c1d4e1;font-size:12px}
+#bench .pv13Baked .pv13Help{margin-top:auto}
+#bench .pv13Hud .pv13Note{position:absolute;top:16%;font-size:13px;font-weight:600;color:#96f7d7}
+#build.pv13Compiling #buildPrefs{display:none}
+@container(max-width:490px){#bench .pv13Host:not(.uksFlying)>.viewhint{display:none}}

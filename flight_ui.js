@@ -70,7 +70,12 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
   if(document.pointerLockElement===canvas){
    if(!mode){document.exitPointerLock?.();return}
    locked=true;lastXY=null;describe()
-  }else if(locked)stop()
+  }else if(locked){
+   // Chromium may consume Esc to release pointer lock without a keydown.
+   // Intentional button-up / Z releases already cleared locked in stop().
+   stop();
+   if(canvas===v3&&Preview13?.mode==='baked')Preview13.exit()
+  }
  });
  canvas.addEventListener('pointerdown',e=>{
   if(!mode&&(e.button!==2||!usable()))return;
@@ -118,6 +123,9 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
    if(mode||held.size)stop();
    return
   }
+  // Preview controls remain available during right-button or Z flight.
+  if(mode&&canvas===v3&&Preview13&&(['F5','F6','F7'].includes(k)||
+     Preview13.immersive&&['Tab','Home','Escape'].includes(k)))return;
   if(e.repeat&&swallowRepeat.has(k)){halt(e);return}
   const modifier=e.ctrlKey||e.metaKey||e.altKey;
   if(k==='KeyZ'&&!modifier){
@@ -153,7 +161,7 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
 };
 const Flight=window.uksBindFlight({
  canvas:v3,pane:panes[3],button:b('fly'),hint:panes[3].querySelector('.viewhint'),
- available:()=>!$('bench').hidden&&!!ren&&!inspection&&!drag&&!boxDrag&&!orbit2&&!FaceDrag.dragging&&!surfaceTool?.dragging&&!directTool?.dragging,
+ available:()=>!$('bench').hidden&&!Preview13?.playing&&!!ren&&!inspection&&!drag&&!boxDrag&&!orbit2&&!FaceDrag.dragging&&!surfaceTool?.dragging&&!directTool?.dragging,
  getPose:()=>pose,setPose:p=>{pose=p},render,
  cancelDrag:()=>{directTool?.navigate();surfaceTool?.navigate();cancelBox();orbit2=null}
 });

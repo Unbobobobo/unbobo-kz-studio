@@ -189,6 +189,6 @@ directTool=(()=>{
   open,stop,cancel,interrupt,refresh,syncBar,start,move,finish,wheel,navigate,key,solo,draw3,draw2:(v,c)=>tool?.draw2?.(v,c),
   materialChanged:previous=>tool?.materialChanged?.(previous),get enabled(){return !!tool},get polygon(){return name==='poly'||name==='path'},
   get historyState(){return tool?.historyState},travelDraft:back=>tool?.travelDraft?.(back),
-  get painting(){return name==='paint'},get pathActive(){return name==='path'},
+  get painting(){return name==='paint'},get picking(){return name==='kzpick'},get pathActive(){return name==='path'},
   get dragging(){return pointer!=null},get pending(){return !!tool?.pending}}
 })();

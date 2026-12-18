@@ -2,6 +2,8 @@
 // This checks the generated local editor with synthetic user actions and no vendor API.
 'use strict';
 const {app,BrowserWindow}=require('electron'),path=require('path'),fs=require('fs'),assert=require('node:assert/strict');
+const {productName,version,edition=''}=require('../desktop/package.json');
+const displayVersion=[version,edition].filter(Boolean).join(' ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const folder=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'uks-construction12-'));
 app.setPath('userData',path.join(folder,'profile'));
@@ -63,7 +65,7 @@ app.whenReady().then(async()=>{
  window.good=()=>ok()&&$('binspector').scrollWidth<=$('binspector').clientWidth+2;
  v.closest('.pane').querySelector('.ph').lastElementChild.click();true`);await wait(240);
  const check=async(code,msg)=>assert(await run(code),msg);
- await check("document.title==='Unbobo KZ Studio V1.2'&&UKS.version==='1.2'&&UKS.displayVersion==='1.2'","Title");
+ assert.deepEqual(await run("[document.title,UKS.version,UKS.displayVersion]"),[productName+' V'+displayVersion,version,displayVersion],"Title");
  await check("plot(L12);ready()&&same()&&good()",'Draft');
  await check("cmd12('沿这条路径生成两侧岩壁，左边高512，右边高384，整体偏碎裂，距离路线预留128');ready()&&same()&&pathValue('Height')===512&&pathValue('RightHeight')===384&&pbtn('Style').value==='broken'&&good()","Draft to cliff");
  await check("cmd12('左侧再高一点，右侧平缓一些，中间留一个出口');ready()&&pathValue('Height')===544&&pathValue('RightRoughness')===16&&pathValue('Gap')===128",'Refine current path');
@@ -123,6 +125,6 @@ app.whenReady().then(async()=>{
  await check("key('5');hit12('Cliff');good()","Compact inspector");
  await snap('compact');
  assert.deepEqual(failures,[]);
- console.log('PASS V1.2 path recipes, local commands, cliff, node edits, count, real clicks, cancel, undo/redo, material preview, architecture, persistence, compact layout, no network');app.exit(0)
+ console.log('PASS V'+displayVersion+' path recipes, local commands, cliff, node edits, count, real clicks, cancel, undo/redo, material preview, architecture, persistence, compact layout, no network');app.exit(0)
  }catch(err){console.error(err,failures);console.error(await run("[$('bmsg')?.textContent,$('bdirectPanel')?.textContent,$('bpathPanel')?.innerText,UKS.items.length,UKS.meta.constructions?.map(x=>x.kind)]").catch(()=>null));await snap('fail');app.exit(1)}
 }).catch(err=>{console.error(err);app.exit(1)});

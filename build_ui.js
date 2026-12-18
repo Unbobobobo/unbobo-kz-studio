@@ -36,6 +36,7 @@ const BuildView=(()=>{
  }
  function displayResult(){
   const r=previous;
+  lightingButton.hidden=!currentLighting();
   $('report').hidden=!r;$('report').textContent=r?.report||'';
   $('play').hidden=!r?.Installed;$('buildPublish').hidden=$('openBuildDir').hidden=$('downloadBsp').hidden=!r?.OK;
   $('buildLog').hidden=!r?.Folder;
@@ -75,17 +76,18 @@ const BuildView=(()=>{
   const id=jobNum;stopping=true;$('buildStop').disabled=true;$('buildStop').textContent='正在停止…';
   try{await api('stop')}catch(e){if(busy&&id===jobNum){stopping=false;$('buildStop').disabled=false;$('buildStop').textContent='重试停止';showBuildError(e.message)}}
  };
- async function compile(){
+ async function compile(lighting=false){
   if(busy||window.UKSCompiler?.selecting||!features?.ready)return;
   const workbench=$('classic').hidden;if(!valid&&!workbench)return;
   let settings;try{settings=options()}catch(e){showBuildError(e.message);return}
   const id=++jobNum;sourceName=current();sourceRev=workbench?revision:-1;previous=null;
   displayResult();active(true);bar('整理地图与纹理',0);
   try{
-   if(workbench)await window.UKS.resolveLocal();
+   // A lighting preview must not import missing textures into the project.
+   if(workbench&&!lighting)await window.UKS.resolveLocal();
    if(workbench&&revision!==sourceRev)bad('工程在准备期间发生变化，请重新编译。');
    const data=workbench?window.UKS.payload():{MapName:fileBase(),Map:mapText(),Wad:S.bytesTo64(S.mapWad(st,scene))};
-   const request=api('build',{...data,Options:settings,Full:$('quality').value==='full',KeepHulls:settings.KeepHulls,Install:$('install').checked});
+   const request=api('build',{...data,Options:settings,Full:$('quality').value==='full',KeepHulls:settings.KeepHulls,Install:!lighting&&$('install').checked});
    watcher=setTimeout(()=>progress(id),80);
    const r=await request;last=r.Name||'';
    const note=workbench&&revision!==sourceRev?'编译期间地图已更改，结果对应启动编译时的副本。':'';
@@ -96,6 +98,20 @@ const BuildView=(()=>{
    active(false);displayResult();
    if(!$('build').open){btn.textContent=classic.textContent=previous?.OK?'查看 BSP':'查看编译信息'}
   }
+ }
+ // The backend serves only the most recent build. Never bind a stale BSP
+ // (including the separate KZ route workspace) to a changed scene.
+ function currentLighting(){
+  return !busy&&previous?.OK===true&&sourceRev===revision&&sourceName===file&&$('classic').hidden
+ }
+ async function lightBytes(){
+  if(!currentLighting())bad('当前工程没有可用的编译结果，请重新编译。');
+  const ticket=jobNum;
+  const r=await fetch('bsp',{credentials:'omit',cache:'no-store'});
+  if(!r.ok)bad('未能读取最近一次编译的 BSP，请重新编译。');
+  const bytes=new Uint8Array(await r.arrayBuffer());
+  if(ticket!==jobNum||!currentLighting())bad('地图或编译结果已更改，请重新预览。');
+  return bytes
  }
  async function fetchDebug(kind){
   if(!host)bad('请在本机程序中编译，或选择已有诊断文件。');
@@ -161,5 +177,8 @@ const BuildView=(()=>{
   popup('编译诊断','紫色显示可见性门户，蓝色显示 CSG 碰撞线框，红色显示漏点路径。Hull 1 对应站立，Hull 3 对应蹲姿。修改地图后会清除叠加。旋转实体可能使用局部坐标。单个文件上限 32 MB。',actions,[panel])
  }
  listen('debug',open);
- return {open,clear,draw:drawLines,lines,openBuild,compile,options,attach,get busy(){return busy},get layer(){return layer}}
+ const lightingButton=el('button','查看编译光照');lightingButton.id='buildLighting';lightingButton.hidden=true;
+ $('buildDebug').before(lightingButton);
+ lightingButton.onclick=()=>{if(currentLighting()){$('build').close();guard(()=>Preview13.bake())}else showBuildError('该结果与当前工程不匹配，请重新编译。')};
+ return {open,clear,lightBytes,currentLighting,draw:drawLines,lines,openBuild,compile,options,attach,get busy(){return busy},get layer(){return layer}}
 })();

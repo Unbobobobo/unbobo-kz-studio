@@ -206,5 +206,5 @@ const Cut107=(()=>{
   const ok=b('actions').lastElementChild,old=ok.onclick;
   ok.onclick=async e=>{quick=check.checked;await old.call(ok,e);if(quick)msg('快速切割 · 拖线后松开立即应用。按 Shift 留左、Alt 留右。')}
  };
- return {start,move,release,finish,clear,key,draw2,draw3}
+ return {start,move,release,finish,clear,key,draw2,draw3,get pending(){return !!activeLine()}}
 })();

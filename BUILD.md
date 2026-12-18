@@ -1,6 +1,6 @@
-# Unbobo KZ Studio V1.2 桌面版源码
+# Unbobo KZ Studio V1.3 桌面版源码
 
-## V1.2 本机开发与试跳
+## V1.3 本机开发与试跳
 
 本次开发版使用 `node build-desktop.cjs --personal`。准备下文“本地开发版”列出的 VHLT 原始缓存，再执行这条命令。开发版位于 `personal/`，解压后可直接启动。源码包保留两种构建方式，第三方二进制缓存单独存放。直接运行 `build.cmd` 会使用不内置 VHLT 的默认配置。
 
@@ -44,9 +44,9 @@ VHLT 由第三方维护。使用者自行决定是否下载和使用，需核实
 ## 桌面入口
 
 - build-desktop.cjs 是 Windows 本机与跨平台的统一入口。make.js 生成 UKS.html 中间文件，Go 用 embed 嵌入 uks-core.exe。windowsgui 只用于最外层的启动器。后台程序由桌面进程在隐藏窗口下以匿名管道启动。
-- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本、产品版本和应用清单将 desktop/package.json 中的 1.2 补零为 1.2.0.0。
+- packager/main.go 在校验上游压缩包后加入 desktop 代码、后端、中文与英文资源，生成 launcher/runtime.zip 和 manifest.json。launcher/resources.cjs 使用工作台标志重建 PNG 和 Windows 资源。Windows 文件版本、产品版本和应用清单将 desktop/package.json 中的 1.3 补零为 1.3.0.0。
 - launcher 作为完整 Go 包编译以链接 .syso。首次启动先解压至用户缓存的临时子目录，核验每个文件后才使用。后续运行按清单校验已有副本。缓存异常时会从 EXE 释放干净副本。程序旁的 paths.ini、uks-preferences.json、recovery 和 builds 独立于组件缓存。
-- desktop/package.json 中的 `version` 为 `1.2`，不设置 `edition`。desktop/main.cjs 与 make.js 共用该版本号，窗口标题为“Unbobo KZ Studio V1.2”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 写入 `1.2`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
+- desktop/package.json 中的 `version` 为 `1.3`，不设置 `edition`。desktop/main.cjs 与 make.js 共用该版本号，窗口标题为“Unbobo KZ Studio V1.3”，欢迎页、设置和工具栏显示同一版本。工程的 `appVersion` 写入 `1.3`，`schemaVersion` 单独管理。切换地图、编译和切换工作区不会改写原生标题。
 - desktop/main.cjs 创建沙盒窗口并处理 uks://editor/ 私有协议、系统另存为、快捷键和退出提示。preload.cjs 通过受限接口向编辑器提供保存文件和选择编译器目录等操作。desktop/bridge.cjs 和 desktop_io.go 用匿名管道交换带编号的请求与响应。Windows 发行版不启动 HTTP 监听器。仅非 Windows 的本机开发程序在无 --pipe 参数时保留旧版回归测试入口。
 - flight_ui.js 和 flight.css 供两个 3D 视口共用，处理右键飞行、Z 切换、鼠标锁定与捕获回退、按键清理和滚轮调速。设置由 onboarding.js 维护，经 preferences.go 校验后保存。
 
@@ -82,11 +82,29 @@ workbench.js 区分两种启动内容并按偏好切换工具、建造提示和�
 - formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
 - ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图和配套贴图，package/build 目录含 Three.js 离线构建。
 - reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
-- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 的第 01 节“欢迎来到 UKS”与开屏共用同一份介绍和鸣谢，修改时请同步更新 welcome.json。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.2。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 的第 01 节“欢迎来到 UKS”与开屏共用同一份介绍和鸣谢，修改时请同步更新 welcome.json。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.3。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
 - studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
 - compiler_ui.js 显示四项编译程序的状态、简短免责声明和许可链接。studio.go 按版本和本机设置检查工具，仅在生成 BSP 时调用编译器。自用版用编译时标记选择已校验的运行库目录，恢复内置时只清空 VHLT 的路径。
 
 ## 验证范围
+
+V1.3 的即时试跳和光照预览
+
+- `play13.js` 读取当前固体和实体，复用 JumpLab 的凸体扫掠与空间索引。模拟每步 0.01 秒，检查站蹲空间、贴地、台阶、空中加速和碰撞。计时、存点、回传和独立下沉台的状态只存在于本次试跳。复杂机关、服务器插件和编译后的精确碰撞仍需在 CS 1.6 内验证。
+- `light13.js` 为实时预览选取最多 16 盏光源，按像素估算颜色和强度，不计算遮挡与反弹。编译预览校验 GoldSrc BSP v30 的几何、纹理和光照数据，构造独立的光照图集。多样式表面只显示静态样式。曝光不会写入 MAP。
+- `preview13_ui.js` 和 `preview13.css` 管理 3D 视口、键盘与鼠标、临时状态和返回编辑。F5 进入试跳，Shift+F5 优先使用出生点，F6 切换明暗，F7 打开编译光照。编译光照中按 Home 跳至出生点，按住 Tab 对照全亮。`build_ui.js` 按工程名、修订号和编译任务核对 BSP。仅为光照预览发起的构建不会安装到游戏目录。
+
+在源码根目录运行下列命令。前三项只需 Node.js，第四项使用可在本机运行的 Electron 和临时用户目录，最后一项另需本机可执行的 VHLT。将 `<目录>` 替换为包含四个编译程序的实际目录。
+
+    node play13.test.js
+    node light13.test.js
+    node make.js
+    electron qa09/preview13.cjs
+    node light13.test.js --vhlt <目录>
+
+运动测试包括视角与出生点、站蹲切换、跳跃、台阶、碰撞、存读点、回传、计时和下沉台。离线 Electron 测试检查原生按键、窗口失焦、预览期间的编辑保护、光照切换、删灯重绘、撤销和窄屏布局。VHLT 测试编译双色灯光房间，核对 BSP 的受光方向和子模型，并验证缺少 RAD 光照时拒绝显示。
+
+本次在 macOS 使用 Electron 桌面窗口和本机 VHLT 验证预览流程。尚未在 Windows 真机或 CS 1.6 游戏内试跳。建议在 Windows 核对鼠标锁定、失焦与快捷键，再用同一张地图对照实机跳距、机关行为和光照。
 
 V1.2 的 construction12.js 统一处理七种路径构件的参数、中文指令、预览与关联记录。cliff12.js 在开放折线两侧生成凸固体，architecture12.js 负责台阶、护栏和连拱门。path114_ui.js 管理点位、预览历史、实材与线框及整组替换。重编时只排除正在替换的原构件，沿线加建时保留并检查原件。
 
