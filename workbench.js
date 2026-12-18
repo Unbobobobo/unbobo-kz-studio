@@ -1,0 +1,564 @@
+(()=>{
+'use strict';
+const B=Build,I=IO,T=window.THREE,b=id=>$('b'+id),el=(tag,txt,cls)=>{let e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e},listen=(id,fn)=>b(id).onclick=()=>guard(fn),bad=m=>{throw Error(m)},q=s=>Array.from(document.querySelectorAll('#bench '+s)),round=n=>+n.toFixed(3),axes=[[0,1,2],[0,2,1],[1,2,0]],names=['X','Y','Z'],snap=n=>Math.round(n/+b('snap').value)*+b('snap').value;
+const icons={
+ new:'M5 3h10l4 4v14H5z M12 9v8m-4-4h8',open:'M2 8V5h7l2 2h9v3M2 8v12h17l3-10H6L2 20',save:'M4 3h13l4 4v14H3V3zM8 3v7h8V3M7 21v-7h10v7',route:'M6 17a3 3 0 1 0 .1 0M18 3a3 3 0 1 0 .1 0M9 20h7a4 4 0 0 0 0-8H8a3 3 0 0 1 0-6h7',magic:'M11 3l2.5 7L21 12l-7.5 2.4L11 22l-2.6-7.6L1 12l7.4-2zM19 2v5m-2.5-2.5h5',down:'M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5',play:'M6 3l14 9-14 9z',undo:'M8 5l-5 5 5 5M4 10h10q7 0 7 8',redo:'M16 5l5 5-5 5M20 10H10q-7 0-7 8',cursor:'M4 3l16 8-7 2 5 7-3 2-5-7-3 6z',box:'M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10',poly:'M4 9l11-6 6 10-9 8-8-3zM2 7h4v4H2zM13 1h4v4h-4zM19 11h4v4h-4z',cut:'M3 4h6M3 4v14h5M16 4h5v15H15M16 1 8 23',pin:'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13M12 6a3 3 0 1 0 .01 0',fit:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M9 9h6v6H9z',room:'M3 20V5h18v15zM3 5l5 5h8l5-5M8 10v6h8v-6M3 20l5-4m8 0 5 4',help:'M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 3l-1 2m0 3v.3',edit:'M14 5l5 5M3 21l5-1L21 7l-4-4L4 16z',max:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',min:'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6'
+};
+const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[k]+'"/></svg>';
+q('[data-ic]').forEach(n=>n.insertAdjacentHTML('afterbegin',icon(n.dataset.ic)));
+const baseLib=new Map(S.lib([121,153,162]).concat(Starter.library()).map(t=>[t.name,t])),thumbs=new WeakMap(),baseDoc=()=>[I.ent()],demo=Starter.demo;
+let isolated=null;
+let doc=I.readMAP(S.rebuild(S.initial()).text).all,file='ubo_hb_lidu',custom=new Map(),items=B.flatten(doc),selIds=[95],fi=items[95].g.fs.findIndex(f=>f.n[2]>.99),mat=items[95].g.fs[fi].tex,mode='select',active=0,drag=null,poly=null,pending=null,history=[],next=[],revision=0,dirty=false,hiddenShell=true,inspection=null,sceneBounds=B.bounds(items);
+const selected=()=>selIds.map(i=>items[i]).filter(Boolean),material=n=>n===S.MARK?S.sealTexture:custom.get(n)||baseLib.get(n),pickFrom=(refs)=>B.flatten(doc).filter(it=>refs.includes(it.lines||it.e)).map(it=>it.id);
+function msg(t,w=false){b('msg').textContent=b('msg').title=t;b('msg').classList.toggle('warn',w)}
+function guard(fn){try{let x=fn();if(x?.catch)x.catch(e=>msg(e.message,true));return x}catch(e){msg(e.message,true)}}
+function popup(title,desc,actions=[['知道了']],fields=[]){
+ b('title').textContent=title;b('desc').textContent=desc;b('fields').replaceChildren(...fields);b('error').textContent='';
+ b('actions').replaceChildren(...actions.map(([name,fn],i)=>{let btn=el('button',name,i===actions.length-1?'primary':'');btn.onclick=async()=>{try{btn.disabled=true;await fn?.();b('modal').close()}catch(e){b('error').textContent=e.message}finally{btn.disabled=false}};return btn}));b('modal').showModal()
+}
+q('[data-dismiss]').forEach(k=>k.onclick=()=>k.closest('dialog').close());
+const texNames=()=>Array.from(new Set([...custom.keys(),...baseLib.keys()])),used=()=>new Set(items.flatMap(i=>i.g.fs.map(f=>f.tex))),missing=()=>[...used()].filter(n=>!material(n));
+function snapState(){return {doc:doc.map(e=>({kv:{...e.kv},solids:e.solids.slice()})),file,ids:selIds.slice(),fi,mat,custom:new Map(custom)}}
+function loadState(x){doc=x.doc;file=x.file;selIds=x.ids;fi=x.fi;mat=x.mat;custom=x.custom;items=B.flatten(doc);sceneBounds=B.bounds(items)}
+function cleanPlan(){pending=null;b('planinfo').hidden=true}
+function edit(fn,notice,fit=false){
+ let prev=snapState(),iso=isolated?.map(id=>items[id]?.e);try{fn();items=B.flatten(doc);sceneBounds=B.bounds(items);
+ if(items.length>45000)bad('对象过多，已还原。');
+ for(let it of items)if([...it.g.lo,...it.g.hi].some(v=>!Number.isFinite(v)||Math.abs(v)>4095.01)&&!prev.doc[it.ei]?.solids.includes(it.lines))bad('超出 ±4095 u 编辑范围，已还原。');
+ }catch(e){loadState(prev);throw e}
+ if(isolated){if(file!==prev.file||items.length!==prev.doc.reduce((n,e,i)=>n+Math.max(e.solids.length,i?1:0),0)||isolated.some((id,j)=>items[id]?.e!==iso[j]))isolated=null}history.push(prev);if(history.length>60)history.shift();next=[];revision++;dirty=true;cleanPlan();inspection=null;drag=poly=null;refreshAll(fit);msg(notice)
+}
+function travel2(back){let a=back?history:next,c=back?next:history;if(!a.length)return;let s=a.pop(),fit=s.file!==file;c.push(snapState());isolated=null;loadState(s);revision++;dirty=true;cleanPlan();drag=poly=inspection=null;refreshAll(fit);msg(back?'已撤销上一步。':'已重做。')}
+listen('undo',()=>travel2(true));listen('redo',()=>travel2(false));
+function setMode2(k){mode=k;poly=drag=null;q('[data-mode]').forEach(n=>n.classList.toggle('active',n.dataset.mode===k));b('point').hidden=k!=='point';b('thickLabel').hidden=k==='point';
+ msg(({vertex:'拖动紫点编辑顶点。重叠点默认一起移动，按 Alt 拖动高坐标点，按 Shift 拖动低坐标点。',hole:'在所选物体上拖出矩形，沿当前视图方向贯穿挖孔。',select:'拖动可移动物体，Shift 多选，右键平移，滚轮缩放。',block:'在三视图中拖出矩形。起面和厚度控制垂直于画面的第三轴。',poly:'单击描出轮廓，按 Enter 闭合并挤出。Backspace 回退一个点，Esc 取消。',cut:'选中一个物体，在任一三视图上拖出穿过物体的切割线，保留两侧。',point:'选择实体种类，单击视图放置，第三轴使用起面值。'})[k]);
+ views.forEach(v=>v.c.style.cursor=k==='select'?'default':'crosshair');draw()
+}
+q('[data-mode]').forEach(n=>n.onclick=()=>setMode2(n.dataset.mode));
+function choose(id,add=false,face=-1){
+ if(id==null){if(!add)selIds=[]}else if(add){selIds=selIds.includes(id)?selIds.filter(x=>x!==id):selIds.concat(id)}else selIds=[id];
+ fi=selIds.length===1?face:-1;
+ if(fi>=0){const name=items[id]?.g.fs[fi]?.tex;if(material(name))mat=name}
+ if(pending){cleanPlan();world3()}inspect();draw();highlight()
+}
+function append(blocks){doc[0].solids.push(...blocks);selIds=pickFrom(blocks);fi=-1}
+function removeItems(list){
+ const gone=new Set(list.map(it=>it.lines||it.e));
+ doc=doc.filter((e,i)=>{if(gone.has(e))return false;let n=e.solids.length;e.solids=e.solids.filter(t=>!gone.has(t));return !i||!n||e.solids.length});selIds=[];fi=-1
+}
+listen('delete',()=>{if(selIds.length)edit(()=>removeItems(selected()),'已删除所选对象。')});
+listen('dup',()=>{if(!selIds.length)return;edit(()=>{
+ let refs=[],groups=new Map();for(let i of selected()){
+ if(i.point){let e=B.copy(i.e);doc.push(e);refs.push(e);continue}
+ let e=doc[0];if(i.ei){if(!groups.has(i.e)){let fresh={kv:{...i.e.kv},solids:[]};doc.push(fresh);groups.set(i.e,fresh)}e=groups.get(i.e)}
+ let a=i.lines.slice();e.solids.push(a);refs.push(a)}
+ selIds=pickFrom(refs);let v=[0,0,0];v[axes[active][0]]=+b('snap').value;
+ B.move(B.flatten(doc).filter(i=>selIds.includes(i.id)),v)
+},'已复制并沿当前视图横轴移动一格。')});
+listen('rot',()=>{if(selIds.length)edit(()=>B.rotate(selected(),axes[active]),'已沿当前视图旋转 90°。')});
+listen('room',()=>{if(items.some(i=>i.cls==='info_player_start')&&items.length>5)popup('添加封闭外壳','当前地图已有出生点。加外壳会在全部物体外再建一层房间，请确认是否需要。',[['取消'],['添加外壳',room]]);else room()});
+function room(){edit(()=>{B.room(doc);selIds=[]},'已补齐房间外壳，并检查出生点与照明。',true)}
+function setDoc(d,name,library=new Map()){doc=d;file=name;custom=library;selIds=[];fi=-1;mat='KB_TILE';setMode2('select');b('search').value=''}
+listen('new',()=>{let f=el('input');f.value='untitled';f.maxLength=40;f.style.width='100%';function create(k){if(!/^[\w-]{1,40}$/.test(f.value))bad('请使用英文字母、数字、横线或下划线命名。');edit(()=>{setDoc(k===2?demo():baseDoc(),f.value);if(k===1)B.room(doc);b('level').value=0;b('thick').value=32},'已新建 '+f.value+'，上一份地图可用 Ctrl+Z 恢复。',true);if(k!==2)setMode2('block')}
+popup('新建地图','输入工程名，选择从空白、带灯光与出生点的房间或 KZ 示例开始。',[['KZ 示例',()=>create(2)],['基础房间',()=>create(1)],['完全空白',()=>create(0)]],[f]);f.onkeydown=e=>{if(e.key==='Enter')b('actions').lastElementChild.click()};f.select()});
+function field(label,value,type='number'){let n=el('label',label),x=el('input');x.type=type;x.value=value;n.append(x);return [n,x]}
+for(const size of [0,1]){let row=el('div',null,'trip');b('trans').append(el('span',size?'尺寸　/ u':'最小坐标　/ u','labelb'),row);
+ names.forEach((axis,i)=>{let [lab,x]=field(axis,0);x.id='bn'+size+i;x.step='any';row.append(lab);
+ x.onchange=()=>{let a=selected(),box=B.bounds(a),n=+x.value;try{if(!a.length||!x.value||!Number.isFinite(n))bad('请输入有效数值。');edit(()=>{if(size)B.resize(a,i,n);else B.move(a,names.map((_,j)=>i===j?n-box.lo[i]:0))},'已更新 '+axis+' 轴'+(size?'尺寸。':'坐标。'))}catch(e){msg(e.message,true);inspect()}}})}
+function inspect(){
+ let a=selected(),box=B.bounds(a),it=a[0],one=a.length===1,f=one&&it.g.fs[fi];
+ b('fileName').textContent=file+(dirty?' •':'');b('fileName').title=file+' · 双击重命名';b('selnum').textContent=a.length?'已选 '+a.length+' 项':'未选择';
+ b('isolate').textContent=isolated?'全部显示':'隔离';b('isolate').classList.toggle('active',!!isolated);b('isolate').disabled=!isolated&&!a.length;
+ b('meter').hidden=!(a.length===2&&a.every(i=>!i.point));
+ if(!b('meter').hidden){let m=measure(a[0].g,a[1].g);b('meter').textContent='水平净距 '+m.gap+' u　顶高差 '+(m.dz>0?'+':'')+m.dz+' u';b('meter').title='中心距 '+m.centers+' u · 按水平轮廓与最高点计算，仅作几何参考。'}
+ b('class').textContent=one?(it.point?it.cls:it.cls+'  #'+(it.id+1))+(f?'  / 面 '+(fi+1):''):a.length?'多选 · '+a.length+' 个对象':'点选物体或编辑世界属性';
+ for(let j of [0,1])for(let i of [0,1,2]){let x=b('n'+j+i);x.value=a.length?round((j?box.size:box.lo)[i]):'';x.disabled=!a.length||!!(j&&!box.size[i])}
+ for(const id of ['dup','delete','rot','focus'])b(id).disabled=!a.length;
+ b('convert').disabled=!a.length||a.some(i=>i.point);b('face').disabled=b('uv').disabled=!f;b('face').title=f?f.tex:'请在 3D 视口中点击一个面';b('all').disabled=!a.some(i=>!i.point);
+ b('material').textContent=mat;b('material').title=mat+'　'+material(mat)?.w+' × '+material(mat)?.h;
+ q('#btiles button').forEach(n=>n.classList.toggle('active',n.title===mat));b('undo').disabled=!history.length;b('redo').disabled=!next.length;
+ b('count').textContent=items.filter(it=>!it.point).length+' 块几何　'+doc.length+' 实体（含世界）';
+}
+const entityTypes={
+ func_wall:{},func_door:{angles:'90 0 0',speed:'100',wait:'1',lip:'4',spawnflags:'0'},func_button:{target:'',wait:'1',spawnflags:'1'},func_illusionary:{rendermode:'0',renderamt:'255'},func_ladder:{},func_train:{target:'',speed:'100'},func_water:{rendermode:'2',renderamt:'100'},func_wall_toggle:{spawnflags:'0'},trigger_teleport:{target:''},trigger_multiple:{target:'',wait:'1'},trigger_once:{target:''},trigger_push:{angles:'0 0 0',speed:'100'}
+};
+listen('convert',()=>{
+ let a=selected();if(!a.length||a.some(i=>i.point))bad('请先选择世界 Brush 或实体的 Brush。');
+ const choice=el('select'),kv=el('textarea'),hint=el('div',null,'note'),wrap=el('div');choice.id='bentityType';kv.id='bentityKV';kv.rows=6;choice.style.width='100%';wrap.style.cssText='display:grid;gap:10px';
+ for(let k of Object.keys(entityTypes))choice.add(new Option(labelType(k),k));
+ let current=a[0].e,oneEntity=a.every(i=>i.e===current)&&a[0].ei>0;
+ if(oneEntity){let name=current.kv.classname;if(!Object.hasOwn(entityTypes,name))choice.add(new Option(name,name));choice.value=name}
+ function reset(){let t=choice.value,from=oneEntity&&t===current.kv.classname?current.kv:entityTypes[t];kv.value=Object.entries({targetname:'',...from}).filter(([k])=>k!=='classname').map(([k,v])=>k+'='+v).join('\n');hint.textContent=t==='func_door'?'默认向下移动。speed 为速度，wait 为复位延时，lip 为保留厚度。':t==='func_button'?'填写 target。计时起点用 counter_start，终点用 counter_off。':t.startsWith('trigger_')?'按需设置 target 与目标实体的 targetname。触发区域可在三视图中选择。':'每行一组 key=value，可增删参数。'}
+ choice.onchange=reset;reset();wrap.append(choice,hint,kv);
+ function apply(toWorld){
+ let props={classname:choice.value};if(!toWorld)for(let l of kv.value.split(/\r?\n/)){
+ if(!l.trim())continue;let p=l.indexOf('='),k=l.slice(0,p).trim(),v=l.slice(p+1).trim();
+ if(p<1||!/^[A-Za-z0-9_#+.-]+$/.test(k)||['classname','__proto__','prototype','constructor','wad'].includes(k.toLowerCase())||/["\0]/.test(v))bad('请检查键值行 '+l);if(v)props[k]=v}
+ edit(()=>{let solids=a.map(i=>i.lines);removeItems(a);if(toWorld)doc[0].solids.push(...solids);else doc.push({kv:props,solids});selIds=pickFrom(solids);fi=-1},toWorld?'已转回世界几何。':'已将 '+a.length+' 个 Brush 绑定为一个 '+props.classname+'。')
+ }
+ let act=[['取消']];if(a.some(i=>i.ei))act.push(['转回世界',()=>apply(true)]);act.push(['绑定实体',()=>apply(false)]);
+ popup('Brush 实体 · 已选 '+a.length+' 块','将选中的几何合入同一个实体。改类别会使用新的预设，未选中的部分保留原归属。',act,[wrap])
+});
+
+// Construction tools and an FGD-driven property sheet.
+const E=EditTools,defs=new Map(),fieldNames={classname:'实体类别',targetname:'名称',target:'触发目标',origin:'位置',angles:'角度',angle:'朝向',speed:'速度',wait:'复位延时',lip:'保留厚度',spawnflags:'标志位',_light:'光色与亮度',pitch:'俯仰角',skyname:'天空盒名称',rendermode:'渲染模式',renderamt:'透明度',rendercolor:'渲染颜色',message:'消息或资源',style:'灯光样式',sounds:'声音编号',health:'生命值',dmg:'伤害',delay:'延迟',model:'模型路径'};
+const typeNames={light:'点光源',light_spot:'聚光灯',light_environment:'环境光',info_player_start:'CT 出生点',info_player_deathmatch:'T 出生点',info_teleport_destination:'传送落点',info_target:'定位点',ambient_generic:'环境音',env_glow:'光晕',func_wall:'实体墙',func_door:'移动门／跳台',func_button:'按钮',func_illusionary:'无碰撞装饰',func_ladder:'梯子',func_train:'轨道移动体',func_water:'水体',func_wall_toggle:'开关墙',trigger_teleport:'传送区',trigger_multiple:'重复触发区',trigger_once:'单次触发区',trigger_push:'推力区'};
+const pointTypes={light:{_light:'255 239 213 400'},light_spot:{_light:'255 240 215 500',pitch:'-90',_cone:'30',_cone2:'50'},light_environment:{_light:'255 244 210 200',pitch:'-60'},info_player_start:{angles:'0 0 0'},info_player_deathmatch:{angles:'0 0 0'},info_teleport_destination:{angles:'0 0 0'},info_target:{},ambient_generic:{message:''},env_glow:{renderamt:'200',rendermode:'5'}};
+function labelType(k){return typeNames[k]?typeNames[k]+' · '+k:k}
+function listEntities(){let k=b('point').value;b('point').replaceChildren(...Object.keys(pointTypes).map(n=>new Option(labelType(n),n)));if(k in pointTypes)b('point').value=k}
+listEntities();
+function fieldsFor(name,seen=new Set()){
+ if(seen.has(name)||seen.size>90)return [];seen.add(name);let def=defs.get(name);if(!def)return [];
+ return [...def.bases.flatMap(k=>fieldsFor(k,seen)),...def.fields]
+}
+function loadFGD(files){
+ let a=files.map(x=>E.readFGD(x)),roots=a.flatMap(x=>x.roots);if(!roots.length)bad('没有读到 GoldSrc 的 @PointClass、@SolidClass 或 @BaseClass。');
+ for(let t of roots)if(!['__proto__','prototype','constructor'].includes(t.name))defs.set(t.name,t);
+ let cnt=0;for(let [k,t] of defs){if(t.kind==='baseclass'||k==='worldspawn')continue;let map=t.kind==='pointclass'?pointTypes:entityTypes;
+ let defaults=Object.fromEntries(fieldsFor(k).filter(f=>f.def!==''&&f.key!=='origin').map(f=>[f.key,f.def]));
+ map[k]={...(map[k]||{}),...defaults};cnt++}
+ listEntities();let missingBases=[...new Set([...defs.values()].flatMap(d=>d.bases).filter(k=>!defs.has(k)))];return '已载入 '+roots.length+' 项定义。当前 FGD 包含 '+cnt+' 种可创建实体。'+(missingBases.length?'\n缺少基类 '+missingBases.slice(0,8).join('、')+'，请补充导入依赖。':'')+'\n'+a.flatMap(x=>x.warnings).join('\n')
+}
+loadFGD([DATA.fgd]);
+listen('fgd',()=>b('fgdfile').click());b('fgdfile').onchange=async e=>{let files=[...e.target.files];e.target.value='';if(!files.length)return;try{let a=[];for(let f of files){if(f.size>4e6)bad('单份 FGD 最大 4 MB。');a.push(I.text(new Uint8Array(await f.arrayBuffer())))}popup('FGD 实体定义',loadFGD(a)+'\n定义在本次会话有效。工程保留已设置的键值。')}catch(e){popup('未能加载 FGD',e.message)}};
+function formFor(e,txt){
+ let grid=el('div',null,'attrgrid'),cls=e.kv.classname,all=new Map(),root=cls==='worldspawn';
+ let defaults=root?{skyname:'',MaxRange:'4096',sounds:''}:{targetname:'',target:'',...pointTypes[cls],...entityTypes[cls],spawnflags:'0'};
+ for(let k of new Set([...Object.keys(defaults),...Object.keys(e.kv)])){
+  if(['classname','mapversion','wad','_uks_credit','_uks_view'].includes(k))continue;
+  all.set(k,{key:k,label:fieldNames[k]||k,def:defaults[k]||'',options:[]})
+ }
+ for(let f of fieldsFor(cls))all.set(f.key,f);
+ const update=(key,value)=>{let rows=txt.value.split(/\r?\n/).filter(row=>row.split('=')[0].trim()!==key);if(value!=='')rows.push(key+'='+value);txt.value=rows.join('\n')};
+ for(let f of all.values()){
+  let lab=el('label'),key=f.key,name=fieldNames[key]||f.label||key;lab.append(el('span',name+(name===key?'':' · '+key)));
+  let val=e.kv[key]??'',input=el('input');input.value=val;input.placeholder=f.def||'未设置';
+  if(f.type==='choices'&&f.options.length){input=el('select');input.add(new Option('未设置',''));for(let [id,label] of f.options)input.add(new Option(label+'  '+id,id));if(!f.options.some(o=>o[0]===val)&&val)input.add(new Option(val,val));input.value=val}
+  if(f.type==='flags'&&f.options.length){lab=el('div',null,'flagscol');lab.append(el('span',name+' · '+key));let wrap=el('div',null,'flaglist');lab.append(input,wrap);
+   for(let [id,caption] of f.options){let check=el('input'),o=el('label',null,'inline');check.type='checkbox';check.checked=!!(+val&+id);o.append(check,document.createTextNode(caption));wrap.append(o);check.onchange=()=>{input.value=String(check.checked?+input.value|+id:+input.value&~+id);update(key,input.value)}}
+  }else lab.append(input);input.oninput=()=>update(key,input.value);grid.append(lab)
+ }
+ let advanced=el('details');advanced.append(el('summary','高级 · 直接编辑全部键值'),txt);return [grid,advanced]
+}
+function oneBrush(){let a=selected();if(a.length!==1||a[0].point)bad('请先选中一个 Brush。');return a[0]}
+function pieces(it,rows){it.e.solids.splice(it.bi,1,...rows);selIds=pickFrom(rows);fi=-1}
+function vertexHandles(v){
+ if(mode!=='vertex'||selIds.length!==1||selected()[0].point)return [];
+ let it=selected()[0],pts=E.vertices(it.g),a=[];for(let [j,p] of pts.entries()){
+ let q=[p[v.ax[0]],p[v.ax[1]]],h=a.find(h=>Math.hypot(...S.sub(q,h.pos))<.02);
+ if(h)h.ids.push(j);else a.push({ids:[j],pos:q,xy:xy(v,q)})
+ }return a
+}
+function vertexStart(e,v,p,d){
+ let a=vertexHandles(v),h=a.find(h=>Math.hypot(...S.sub(h.xy,p))<9);if(!h)bad('请拖动紫色顶点。按住 Alt 可单独拖动重叠点中靠前的一个。');
+ let it=oneBrush(),pts=E.vertices(it.g),ids=h.ids.slice().sort((a,b)=>pts[b][v.ax[2]]-pts[a][v.ax[2]]);
+ if(e.altKey)ids=[ids[0]];if(e.shiftKey)ids=[ids.at(-1)];drag={...d,type:'vertex',ids,it,from:h.pos}
+}
+function vertexDraw(v,ctx){
+ for(let h of vertexHandles(v)){let [x,y]=h.xy;ctx.fillStyle='#bd9deb';ctx.strokeStyle='#2e2142';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.stroke()}
+ if(drag?.type==='vertex'&&drag.v===v){let [x,y]=xy(v,drag.from),[X,Y]=xy(v,drag.b);ctx.strokeStyle='#ffc687';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke();ctx.fillStyle='#ffce8a';ctx.fillRect(X-4,Y-4,8,8)}
+}
+listen('hollow',()=>{let i=oneBrush(),[lab,f]=field('向内壁厚 / u',16);popup('实体挖空','保留外轮廓，把内部挖空。生成的每一片内壁都可继续编辑。',[['取消'],['向内挖空',()=>{let r=E.hollow(i,+f.value,mat);edit(()=>pieces(i,r),'已挖空，生成 '+r.length+' 块内壁。')}]],[lab])});
+listen('csg',()=>{let a=selected();if(a.length!==2||a.some(i=>i.point))bad('先选要挖的物体，再按 Shift 选切刀。矩形门窗也可直接用「挖孔」。');
+ let [it,tool]=a;let r=E.subtract(it,tool,mat);
+ popup('CSG 相减','从 #'+(it.id+1)+' 减去 #'+(tool.id+1)+' 的重叠部分，预计生成 '+r.length+' 个凸体。',[['取消'],['保留切刀',()=>edit(()=>pieces(it,r),'已完成相减，切刀仍在原位。')],['移除切刀',()=>edit(()=>{pieces(it,r);removeItems([tool]);selIds=pickFrom(r)},'已挖孔并移除切刀。')]])});
+listen('sky',()=>{let [lab,f]=field('天空盒名 · skyname',doc[0].kv.skyname||'desert','text'),[lab2,z]=field('天顶高出场景 / u',384);
+ let a=selected();let actions=[['取消']];const validate=()=>{if(!/^[A-Za-z0-9_-]{1,32}$/.test(f.value))bad('天空盒名只填文件名前缀，不需要路径或后缀。')};
+ if(a.length&&a.every(i=>i.ei===0))actions.push(['所选改为天空墙',()=>{validate();edit(()=>{B.paint(a,'SKY');doc[0].kv.skyname=f.value},'所选世界 Brush 已设为 SKY。')}]);
+ actions.push(['生成天空外壳',()=>{validate();if(+z.value<96||+z.value>4096)bad('请填写 96 至 4096 之间的高度。');edit(()=>{
+ const a=B.bounds(items),lo=a.lo.map((x,j)=>Math.floor((x-(j===2?96:160))/16)*16),hi=a.hi.map((x,j)=>Math.ceil((x+(j===2?+z.value:160))/16)*16);
+ let [x,y,l]=lo,[X,Y,H]=hi,rows=[[x-16,y-16,l-16,X+16,Y+16,l],[x-16,y-16,H,X+16,Y+16,H+16],[x-16,y-16,l,x,Y+16,H],[X,y-16,l,X+16,Y+16,H],[x,y-16,l,X,y,H],[x,Y,l,X,Y+16,H]];
+ append(rows.map((r,i)=>B.block(r.slice(0,3),r.slice(3),i?'SKY':'KB_SIDE')));doc[0].kv.skyname=f.value;
+ if(!doc.some(e=>e.kv.classname==='light_environment'))doc.push(B.point('light_environment',[x+80,y+80,H-64],{_light:'245 236 218 265',pitch:'-60',angles:'0 45 0'}))
+ },'已生成地板、五面天空和环境光，请检查出生点。',true)}]);
+ popup('天空墙与天空盒','可将选中的世界物体整体刷成 SKY，或为露天草图生成外壳。已有封闭房间时请直接替换旧墙。自定义天空图需另放入 gfx/env。',actions,[lab,lab2])
+});
+function audit(){
+ let issues=[],count=k=>doc.filter(e=>e.kv.classname===k).length,add=(why,fix,id)=>issues.push({why,fix,id}),m=missing();
+ if(!items.some(i=>i.ei===0))add('缺少世界几何','创建地板和边界，或使用「加外壳」。');
+ if(m.length)add('缺少 '+m.length+' 张贴图','导入对应 WAD 或替换 '+m.slice(0,5).join('、'),items.find(i=>i.g.fs.some(f=>m.includes(f.tex)))?.id);
+ let n=count('info_player_start');if(!n)add('没有 CT 出生点','按 E 选择 info_player_start，放在地面上方约 40 u。');else if(n<16)add('CT 出生点只有 '+n+' 个','试图可继续，按你的社区规则投稿前补到至少 16 个。');
+ if(!doc.some(e=>/^light($|_spot|_environment)/.test(e.kv.classname)))add('没有常用光源','用实体工具放置灯光，或检查是否使用自发光纹理。');
+ if(!doc.some(e=>e.kv.classname==='func_button'&&/start/i.test(e.kv.target||'')))add('未发现常用起点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_start。');
+ if(!doc.some(e=>e.kv.classname==='func_button'&&/stop|end|off/i.test(e.kv.target||'')))add('未发现常用终点按钮','确认计时器兼容性。可用 func_button 设置 target=counter_off。');
+ let names=new Set(doc.map(e=>e.kv.targetname).filter(Boolean));
+ for(let i of items){if(issues.length>=80)break;let k=i.e.kv,g=i.g;
+  if(i.cls==='trigger_teleport'&&!names.has(k.target))add('传送区找不到目标','检查 target 和落点的 targetname 是否相同。',i.id);
+  if(i.cls==='func_door'&&k.lip!==undefined&&+k.lip===0)add('移动块的 lip 为零','检查复位后是否有贴图闪烁，可先尝试 4。',i.id);
+  if(i.point&&i.cls==='info_player_start'&&items.some(t=>!t.ei&&t.g.fs.every(f=>vec.dot(g.center,f.n)<f.d-.01)))add('出生点位于世界物体内部','移到可站立的地面上方，检查头顶空间。',i.id);
+  if(!i.point&&g.fs.some(f=>f.poly.length<3))add('有无效或冗余平面','重新切割或重建这块几何。',i.id);
+  if(!i.point&&g.fs.some(f=>f.tex==='SKY')&&g.fs.some(f=>f.tex!=='SKY'))add('天空与普通贴图混用','整块改为 SKY，避免编译时出现混合内容。',i.id);
+  if(!i.point&&g.fs.some(f=>Math.abs(vec.dot(f.n,vec.cross(f.axes.slice(0,3),f.axes.slice(4,7))))<.00001))add('贴图轴与表面方向冲突','检查该面的 UV 或重新切割。',i.id);
+ }
+ return issues
+}
+listen('check',()=>{let issues=audit(),list=el('div');list.style.cssText='display:grid;gap:8px;max-height:52vh;overflow:auto';
+ for(let x of issues){let line=el('div',null,'auditline');line.append(el('b',x.why),el('div',x.fix,'note'));if(x.id!=null){let jump=el('button','定位 #'+(x.id+1));jump.onclick=()=>{b('modal').close();isolated=null;choose(x.id);b('focus').click()};line.append(jump)}list.append(line)}
+ popup('地图检查 · '+issues.length+' 项提醒',issues.length?'点击定位可选中相关对象。投稿建议不阻止试编译。漏光和密封性以 BSP 编译日志为准。':'基础项目未发现异常。仍需编译检查泄漏并在游戏中试跳。',[['关闭']],[list])});
+
+listen('props',()=>{
+ let a=selected(),e=a[0]?.e||doc[0],w=e===doc[0],txt=el('textarea');txt.style.height='168px';
+ txt.value=Object.entries(e.kv).filter(([k])=>!['wad','_uks_credit','_uks_view'].includes(k)).map(([k,v])=>k+'='+v).join('\n');
+ const save=()=>{let kv={};for(let row of txt.value.split(/\r?\n/)){if(!row.trim())continue;let p=row.indexOf('='),k=row.slice(0,p).trim(),v=row.slice(p+1).trim();if(p<1||!/^[^"\s=]+$/.test(k)||/["\0]/.test(v)||['wad','_uks_credit','_uks_view','__proto__','constructor','prototype'].includes(k.toLowerCase()))bad('无效键值行 '+row);kv[k]=v}
+ if(!/^[\w]+$/.test(kv.classname||'')||w!==(kv.classname==='worldspawn'))bad('请保留有效的实体 classname。');
+ if(kv.origin&&(!/^[-.\d]+\s+[-.\d]+\s+[-.\d]+$/.test(kv.origin)||kv.origin.split(/\s+/).some(x=>!Number.isFinite(+x))))bad('origin 需包含三个数值。');
+ edit(()=>{e.kv=kv},'已保存实体键值。')};
+ let actions=[['取消']];if(a.length&&a.every(it=>it.e===e&&!it.point))actions.push([w?'转为 func_wall':'移回世界',()=>edit(()=>{let solids=a.map(i=>i.lines);removeItems(a);if(w)doc.push({kv:{classname:'func_wall'},solids});else doc[0].solids.push(...solids);selIds=pickFrom(solids)},'物体归属已变更。可在实体属性中继续调整类别。')]);
+ actions.push(['保存属性',save]);popup(w?'世界属性':'实体属性 · '+e.kv.classname,'属性作用于整个实体。可在高级编辑里增删键值，保存后生效。',actions,formFor(e,txt))
+});
+listen('uv',()=>{let i=selected()[0],f=i.g.fs[fi],a=f.axes.slice(),fs=[3,7,9,10,8].map((k,j)=>field(['U 偏移','V 偏移','U 缩放','V 缩放','旋转角度'][j],round(a[k])));let grid=el('div');grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';grid.append(...fs.map(v=>v[0]));
+ popup('当前面 · '+f.tex,'旋转按相对角度更新现有的 Valve 220 纹理轴。',[['取消'],['应用',()=>{let [u,v,x,y,r]=fs.map(v=>v[1].valueAsNumber);if(![u,v,x,y,r].every(Number.isFinite)||!x||!y)bad('缩放不能为零。');let d=(r-a[8])*Math.PI/180,c=Math.cos(d),s=Math.sin(d),uv=a.slice();for(let j=0;j<3;j++){uv[j]=a[j]*c-a[j+4]*s;uv[j+4]=a[j]*s+a[j+4]*c}uv[3]=u;uv[7]=v;uv.splice(8,3,r,x,y);edit(()=>B.change(i,i.lines.map((row,j)=>j===fi?I.line(f.points,f.tex,uv):row)),'已调整当前面的纹理坐标。')}]], [grid])});
+function paint2(one){let a=selected();if(!a.length||one&&fi<0)bad('请先选择对应的物体或面。');edit(()=>B.paint(a,mat,one?fi:-1),'已贴上 '+mat)}
+listen('face',()=>paint2(true));listen('all',()=>paint2(false));
+listen('missing',()=>{let list=missing(),select=el('select');for(let m of list)select.add(new Option(m,m));popup('缺少 '+list.length+' 张纹理','建议导入原图配套 WAD。也可选择一个缺失名称，将全图同名表面替换为 '+mat+'。',[['取消'],['导入 WAD',()=>b('wfile').click()],['替换这个名称',()=>edit(()=>{for(let i of items)if(i.g.fs.some(f=>f.tex===select.value))B.change(i,i.g.fs.map(f=>f.tex===select.value?I.line(f.points,mat,f.axes):f.line))},'已替换 '+select.value)]],[select])});
+function canvas(w,h=w){const c=el('canvas');c.width=w;c.height=h;return c}
+function thumb(t){if(!thumbs.has(t)){let c=canvas(t.w,t.h);c.getContext('2d').putImageData(new ImageData(S.textureRGBA(t),t.w,t.h),0,0);thumbs.set(t,c)}return thumbs.get(t)}
+function tiles(){
+ const filter=b('search').value.trim().toUpperCase(),list=texNames().filter(n=>n.includes(filter)),grid=b('tiles');b('texnum').textContent=list.length+' 张';
+ const front=[...custom.keys(),mat,'UKS_SHALE','UKS_PAVER','UKS_AMBER','UKS_ALLOY','UKS_LIME','UKS_SANDSTONE','UKS_TERRA','UKS_DECK','KB_ROCK','KB_TILE','KB_SIDE','KB_TRIM','UKS_SLIDE','UKS_HOP','UKS_LIGHT'];let all=[...new Set([...front.filter(n=>list.includes(n)),...list])];
+ grid.replaceChildren(...all.slice(0,240).map(name=>{let h=el('button');h.title=name;let c=canvas(112,82);c.getContext('2d').drawImage(thumb(material(name)),0,0,112,82);h.append(c,document.createTextNode(name));h.classList.toggle('active',mat===name);h.onclick=()=>{mat=name;inspect();msg('当前材质 '+mat+'。双击缩略图可直接贴到所选面或物体。')};h.ondblclick=()=>guard(()=>paint2(fi>=0));return h}));
+ if(all.length>240)grid.append(el('span','请搜索其他纹理','note'));
+}
+b('search').oninput=tiles;
+listen('extract',()=>saveBlob(mat+'.wad',S.wad([material(mat)])));
+// Synchronized orthogonal cameras. A convex hull is also the hit target for slanted solids.
+const views=[],panes=[],v3=canvas(1),hulls=new WeakMap();let isMax=-1;
+for(let j of [0,3,1,2]){
+ let p=el('div',null,'pane'),c=j===3?v3:canvas(1),h=el('div',null,'ph'),caption=el('span',null,'badge'),hint=el('span',null,'viewhint');
+ caption.append(el('b',['XY','XZ','YZ','3D'][j]),['俯视','正视','侧视','透视'][j]);p.append(c,h,hint);h.append(caption,el('div',null,'spc'));panes[j]=p;
+ if(j===3){let hide=el('button','剖开外壳','smallb active'),sign=el('button','署名','smallb');sign.id='bstamp';hide.id='bshell';h.append(hide,sign);hide.onclick=()=>{hiddenShell=!hiddenShell;hide.classList.toggle('active',hiddenShell);world3()};sign.onclick=()=>guard(()=>{inspection=inspection?null:I.signed(doc).plate;world3();msg(inspection?'署名朝向 −Z · 观察点 '+inspection.eye.join(' ')+' · 朝 +Y 抬头查看。':'已返回三维场景。')});hint.textContent='左拖旋转　右拖平移　点击选面'}
+ let mx=el('button');mx.innerHTML=icon('max');mx.title='切换单视图';mx.onclick=()=>maximize(j);h.append(mx);p.mx=mx;b('views').append(p);
+ if(j!==3)views[j]={j,c,hint,ax:axes[j],x:0,y:0,z:1,w:0,h:0}
+}
+function maximize(j){isMax=isMax===j?-1:j;b('views').classList.toggle('solo',isMax!==-1);panes.forEach((p,k)=>{p.classList.toggle('maxed',isMax===k);p.mx.innerHTML=icon(k===isMax?'min':'max')});resizeAll()}
+function hull(it,j){
+ let cache=hulls.get(it.g);if(!cache)hulls.set(it.g,cache=[]);if(cache[j])return cache[j];
+ let [u,v]=axes[j],ps=it.g.fs.flatMap(f=>f.poly.map(p=>[p[u],p[v]])).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ function half(arr){const r=[];for(let p of arr){while(r.length>1){let a=r.at(-2),b=r.at(-1);if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>.00001)break;r.pop()}r.push(p)}r.pop();return r}
+ return cache[j]=half(ps).concat(half(ps.reverse()))
+}
+const xy=(v,p)=>[(p[0]-v.x)*v.z+v.w/2,(v.y-p[1])*v.z+v.h/2],coord=(v,p)=>[(p[0]-v.w/2)/v.z+v.x,(v.h/2-p[1])/v.z+v.y],loc=(e,c)=>{let r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+const isTrigger=i=>/^trigger_/.test(i.cls)||i.g.fs.every(f=>['AAATRIGGER','CLIP','NULL'].includes(f.tex));
+function shell(i){
+ if(i.point||i.cls!=='worldspawn')return false;
+ let {lo,hi,size}=sceneBounds,g=i.g;
+ if(g.size[0]>size[0]*.6&&g.size[1]>size[1]*.6&&g.size[2]<66&&g.lo[2]>lo[2]+size[2]*.55)return true;
+ return [0,1,2].some(j=>(Math.abs(g.hi[j]-hi[j])<1||j!==2&&Math.abs(g.lo[j]-lo[j])<1)&&g.size[j]<=Math.max(40,size[j]*.11)&&g.size.every((v,k)=>k===j||v>=size[k]*.64))
+}
+function hit(v,p,e){
+ const [u,w]=v.ax,inside=(a,r)=>{let c=false;for(let j=0,k=r.length-1;j<r.length;k=j++){let x=r[j],y=r[k];if((x[1]>a[1])!==(y[1]>a[1])&&a[0]<(y[0]-x[0])*(a[1]-x[1])/(y[1]-x[1])+x[0])c=!c}return c};
+ const cand=items.filter(it=>{if(isolated&&!isolated.includes(it.id))return false;let g=it.g;if(it.point)return Math.hypot(p[0]-g.center[u],p[1]-g.center[w])*v.z<7;
+ if(p[0]<g.lo[u]-.01||p[0]>g.hi[u]+.01||p[1]<g.lo[w]-.01||p[1]>g.hi[w]+.01)return false;return inside(p,hull(it,v.j))});
+ const score=i=>(i.point?-2:isTrigger(i)?1e10:0)+i.g.size[u]*i.g.size[w];
+ cand.sort((a,b)=>score(a)-score(b));if(e.altKey&&cand.length){let j=cand.findIndex(i=>selIds.includes(i.id));return cand[(j+1)%cand.length]}return cand[0]
+}
+function handles(v){
+ let i=selected()[0];if(selIds.length!==1||i.point)return [];
+ const [u,y]=v.ax,g=i.g,pts=[];
+ if(g.size[u]*v.z<26||g.size[y]*v.z<26)return pts;
+ for(let x of [-1,0,1])for(let z of [-1,0,1])if(x||z)pts.push({dirs:[x,z],xy:xy(v,[g.center[u]+x*g.size[u]/2,g.center[y]+z*g.size[y]/2])});return pts
+}
+function plan2(v){
+ if(!v.w||!v.c.clientWidth)return;
+ const {c,w,h,z,j,ax:[u,y]}=v,ctx=c.getContext('2d');ctx.setTransform(c.width/w,0,0,c.height/h,0,0);ctx.clearRect(0,0,w,h);
+ let step=+b('snap').value;while(step*z<10)step*=2;
+ let min=coord(v,[0,h]),max=coord(v,[w,0]);ctx.lineWidth=1;ctx.font='10px Consolas, monospace';
+ for(let k of [0,1])for(let i=Math.ceil(min[k]/step);i<=Math.floor(max[k]/step);i++){
+ let n=Math.floor(k?v.h/2+(v.y-i*step)*z:v.w/2+(i*step-v.x)*z)+.5;
+ ctx.strokeStyle=i===0?(k?'#73474c':'#28645a'):i%4===0?'#263344':'#192431';ctx.beginPath();ctx.moveTo(k?0:n,k?n:0);ctx.lineTo(k?w:n,k?n:h);ctx.stroke();
+ if(!(i%8)&&n>45){ctx.fillStyle='#576b80';ctx.fillText(i*step,k?5:n+3,k?n-3:h-6)}
+ }
+ function path(arr,close=true){if(!arr.length)return;ctx.beginPath();arr.forEach((q,k)=>ctx[k?'lineTo':'moveTo'](...xy(v,q)));if(close)ctx.closePath()}
+ function display(it,sel,ghost=false,offset=[0,0]){
+ const g=it.g;if(g.hi[u]+offset[0]<min[0]-20||g.lo[u]+offset[0]>max[0]+20||g.hi[y]+offset[1]<min[1]-20||g.lo[y]+offset[1]>max[1]+20)return;
+ let pos=xy(v,[g.center[u]+offset[0],g.center[y]+offset[1]]),trig=!it.point&&isTrigger(it),name=g.fs[0]?.tex||'',rock=name==='KB_ROCK'&&g.fs.length<6,outer=shell(it),color=ghost?'#c5a0ff':sel?'#80ffcf':it.point?it.cls.startsWith('light')?'#ffd18b':'#89b8fb':trig?'#a581c5':outer?'#517086':it.ei?'#f2b67b':rock?'#688d9d':name==='SL_PAD'||name==='SL_GOLD'?'#e1b574':'#7db5cf';
+ ctx.lineWidth=sel?2:ghost?1.6:1;ctx.strokeStyle=color;ctx.fillStyle=color+(sel?'38':ghost?'29':it.point?'66':outer||trig?'04':rock?'0b':'10');
+ if(it.point){let [x,y]=pos,r=sel?6:3.4;ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.closePath()}else path(hull(it,j).map(p=>[p[0]+offset[0],p[1]+offset[1]]));ctx.fill();ctx.stroke();
+ if(sel&&!it.point&&!ghost&&selIds.length===1){ctx.fillStyle='#74edc5';for(let p of hull(it,j)){let [x,y]=xy(v,p);ctx.fillRect(x-2.3,y-2.3,4.6,4.6)}
+ let [x,y0]=xy(v,[g.hi[u],g.hi[y]]),tag=round(g.size[u])+' × '+round(g.size[y]);ctx.fillStyle='#b1f8da';ctx.font='11px Consolas,monospace';ctx.fillText(tag,Math.min(x+6,w-92),Math.max(52,y0-6))}
+ }
+ let ids=new Set(selIds);for(let it of items)if(!ids.has(it.id)&&(!isolated||isolated.includes(it.id)))display(it,false);for(let it of selected())display(it,true);
+ if(j===0&&selIds.length===2&&selected().every(i=>!i.point)){let [a,b]=selected(),m=measure(a.g,b.g);if(m.from&&m.to){ctx.save();path([m.from,m.to],false);ctx.lineWidth=2;ctx.strokeStyle='#ffc26a';ctx.stroke();ctx.fillStyle='#ffd188';for(let p of [m.from,m.to]){let [x,y]=xy(v,p);ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}ctx.restore()}}
+ if(mode==='select'&&selIds.length===1&&!selected()[0].point){for(let h0 of handles(v)){let [x,y]=h0.xy;ctx.fillStyle='#12252b';ctx.strokeStyle='#8dffdb';ctx.lineWidth=1.4;ctx.fillRect(x-3.5,y-3.5,7,7);ctx.strokeRect(x-3.5,y-3.5,7,7)}}
+ if(drag?.type==='stretch'&&drag.box){let {lo,hi}=drag.box;path([[lo[u],lo[y]],[hi[u],lo[y]],[hi[u],hi[y]],[lo[u],hi[y]]]);ctx.strokeStyle='#e9b1ff';ctx.lineWidth=2;ctx.stroke()}
+ if(pending)for(let it of pending.items)display(it,false,true);
+ if(drag?.type==='move'&&drag.delta)for(let it of selected())display(it,false,true,[drag.delta[u],drag.delta[y]]);
+ vertexDraw(v,ctx);let line,closed=false;
+ if(drag?.v===v){let [x,y]=drag.a,[X,Y]=drag.b;if(['block','hole'].includes(drag.type)){line=[[x,y],[X,y],[X,Y],[x,Y]];closed=true}else if(drag.type==='cut')line=[[x,y],[X,Y]]}
+ if(poly?.v===v)line=poly.pts.concat([poly.cursor||poly.pts.at(-1)]);
+ if(line){ctx.lineWidth=2;ctx.strokeStyle=mode==='cut'?'#ff997c':'#73ebc6';ctx.fillStyle='#6ce5bf24';path(line,closed);if(closed)ctx.fill();ctx.stroke();ctx.fillStyle='#87ffdb';for(let p of line){let [x,y]=xy(v,p);ctx.fillRect(x-2,y-2,4,4)}}
+ v.hint.textContent='每格 '+step+' u'
+}
+function draw(){views.forEach(plan2)}
+function fit2(box=sceneBounds,focus=false){for(let v of views){let [u,y]=v.ax;v.x=box.center[u];v.y=box.center[y];v.z=ct(Math.min((v.w-60)/Math.max(box.size[u]+(focus?160:0),32),(v.h-74)/Math.max(box.size[y]+(focus?160:0),32)),.01,6)}draw()}
+function place(v,pt,depth=+b('level').value){let p=[0,0,0];v.ax.forEach((j,i)=>p[j]=i===2?depth:pt[i]);return p}
+function closePoly(){if(!poly||poly.pts.length<3)bad('请先画出至少三个点。');let {v,pts}=poly,thick=+b('thick').value;if(thick<1)bad('厚度至少为 1。');
+ let blocks=B.shape(pts,v.ax,+b('level').value,thick,mat);edit(()=>append(blocks),'轮廓已挤出，生成 '+blocks.length+' 个凸 Brush。')}
+for(let v of views){let c=v.c;
+ c.oncontextmenu=e=>e.preventDefault();
+ c.onwheel=e=>{e.preventDefault();let p=loc(e,c),a=coord(v,p);v.z=ct(v.z*Math.exp(-e.deltaY*.0017),.01,28);let d=coord(v,p);v.x+=a[0]-d[0];v.y+=a[1]-d[1];plan2(v)};
+ c.onpointerdown=e=>guard(()=>{active=v.j;let p=loc(e,c),q=coord(v,p),a=q.map(snap),multi=e.shiftKey||e.metaKey||e.ctrlKey;
+ c.setPointerCapture(e.pointerId);let d={a,b:a,v,p,orig:[v.x,v.y]};
+ if(e.button!==0||e.buttons===4){drag={...d,type:'pan'};return}
+ if(mode==='select'){
+ let h=handles(v).find(h=>Math.hypot(...S.sub(p,h.xy))<6);
+ if(h&&!multi&&!e.altKey){drag={...d,type:'stretch',dirs:h.dirs};return}
+ let i=hit(v,q,e);if(!i){choose(null,multi);return}
+ if(!selIds.includes(i.id)||multi||e.altKey)choose(i.id,multi);if(!multi)drag={...d,type:'move'};return}
+ if(mode==='vertex'){vertexStart(e,v,p,d);return}
+ if(mode==='hole')oneBrush();
+ if(mode==='point'){let cls=b('point').value;edit(()=>{let it=B.point(cls,place(v,a),pointTypes[cls]||{});doc.push(it);selIds=pickFrom([it]);fi=-1},'已放置 '+cls);return}
+ if(mode==='poly'){if(poly&&poly.v!==v)bad('先完成当前轮廓或按 Esc 取消。');poly??={v,pts:[]};let last=poly.pts.at(-1);
+ if(last&&last[0]===a[0]&&last[1]===a[1])return;
+ if(poly.pts.length>=3&&a.every((x,j)=>x===poly.pts[0][j])){closePoly();return}poly.pts.push(a);poly.cursor=a;draw();return}
+ if(mode==='cut'&&(selIds.length!==1||selected()[0]?.point))bad('请选择一个 Brush 后再切割。');
+ drag={...d,type:mode}
+ });
+ c.onpointermove=e=>{let p=loc(e,c),a=coord(v,p).map(snap);b('coord').textContent=names[v.ax[0]]+' '+a[0]+'　'+names[v.ax[1]]+' '+a[1];
+ if(poly?.v===v){poly.cursor=a;plan2(v)}if(!drag||drag.v!==v){if(mode==='select')c.style.cursor=handles(v).some(h=>Math.hypot(...S.sub(p,h.xy))<6)?'nwse-resize':'default';return}drag.b=a;
+ if(drag.type==='stretch'){let box=B.bounds(selected());drag.dirs.forEach((dir,k)=>{let j=v.ax[k];if(dir<0)box.lo[j]=Math.min(a[k],box.hi[j]-1);if(dir>0)box.hi[j]=Math.max(a[k],box.lo[j]+1)});drag.box=box;msg('尺寸预览　'+S.sub(box.hi,box.lo).map(round).join(' × ')+' u');draw();return}
+ if(drag.type==='pan'){v.x=drag.orig[0]-(p[0]-drag.p[0])/v.z;v.y=drag.orig[1]+(p[1]-drag.p[1])/v.z;plan2(v);return}
+ if(drag.type==='move'){drag.delta=place(v,[snap((p[0]-drag.p[0])/v.z),snap((drag.p[1]-p[1])/v.z)],0);draw()}else plan2(v)};
+ c.onpointerup=e=>guard(()=>{let d=drag;drag=null;if(!d||d.v!==v)return;draw();let [x,y]=d.a,[X,Y]=coord(v,loc(e,c)).map(snap);
+ if(d.type==='stretch'&&d.box)edit(()=>B.stretch(selected(),d.box.lo,d.box.hi),'已按控制点缩放。');
+ if(d.type==='move'&&d.delta?.some(Boolean))edit(()=>B.move(selected(),d.delta),'已移动 '+selIds.length+' 个对象。');
+ if(d.type==='block'){if(x===X||y===Y)bad('请拖出具有宽度和高度的矩形。');let lo=place(v,[Math.min(x,X),Math.min(y,Y)]),size=place(v,[Math.abs(X-x),Math.abs(Y-y)],+b('thick').value);
+ edit(()=>{let line=B.fill(doc,lo.concat(size),mat);selIds=pickFrom([line]);fi=-1},'新建 Brush　'+size.join(' × ')+' u')}
+ if(d.type==='vertex'&&Math.hypot(...S.sub(d.p,loc(e,c)))>2){let delta=place(v,[X-d.from[0],Y-d.from[1]],0),r=E.vertex(d.it,d.ids,delta);edit(()=>{B.change(d.it,r);fi=-1},'顶点已移动，已重建表面并检查凸性。')}
+ if(d.type==='hole'){let it=oneBrush(),r=E.hole(it,v.ax,d.a,[X,Y],mat);edit(()=>pieces(it,r),'已贯穿挖孔，生成 '+r.length+' 块几何。');setMode2('select')}
+ if(d.type==='cut'){let it=selected()[0];edit(()=>{B.split(it,v.ax,d.a,[X,Y],mat);selIds=[it.id,it.id+1];fi=-1},'切割完成，两侧均保留。按 V 选择一侧继续编辑。')}
+ });
+ c.onpointercancel=()=>{drag=null;draw()};c.ondblclick=()=>guard(()=>{if(mode==='poly'&&poly)closePoly()})
+}
+// One mesh per material with per-triangle object and face indices.
+let ren,cam2,world,model,over,orbit2=null,pose={center:[0,0,0],angle:-1.96,pitch:.54,dist:1060};
+function init3d(){try{ren=new T.WebGLRenderer({canvas:v3,antialias:true,alpha:false});ren.setPixelRatio(Math.min(devicePixelRatio,2));world=new T.Scene();world.background=new T.Color(0x15202c);cam2=new T.PerspectiveCamera(48,1,.5,48000);world.add(new T.HemisphereLight(0xffffff,0xb5c2e1,1.85));let sun=new T.DirectionalLight(0xfff4da,2.3);sun.position.set(-.45,-.4,1);world.add(sun);let fill=new T.DirectionalLight(0xaddbff,.7);fill.position.set(1,.5,.35);world.add(fill)}catch(e){ren=null;panes[3].querySelector('.viewhint').textContent='3D 需要开启 WebGL　'+e.message}}
+function clear3(o){if(!o)return;world.remove(o);o.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})}
+function geom3(vertices){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));return g}
+function world3(){
+ b('stamp').textContent=inspection?'退出署名':'署名';b('stamp').classList.toggle('active',!!inspection);if(!ren)return;clear3(model);model=new T.Group();world.add(model);let batches=new Map();
+ let list=inspection?inspection.shapes.map(g=>({g,id:g.id,cls:'worldspawn'})):items;
+ for(const i of list){
+ if(i.point||!inspection&&(isolated?!isolated.includes(i.id):hiddenShell&&shell(i)||isTrigger(i)))continue;
+ for(const [j,f]of i.g.fs.entries()){
+ if(f.poly.length<3||['SKY','NULL','CLIP','AAATRIGGER'].includes(f.tex))continue;
+ let name=f.tex,t=material(name),a=f.axes;let group=batches.get(name);if(!group)batches.set(name,group={t,vs:[],uv:[],ids:[]});
+ for(let k=1;k<f.poly.length-1;k++){let tri=[f.poly[0],f.poly[k],f.poly[k+1]];for(let p of tri){group.vs.push(...p);group.uv.push((vec.dot(p,a.slice(0,3))/a[9]+a[3])/(t?.w||128),1-(vec.dot(p,a.slice(4,7))/a[10]+a[7])/(t?.h||128))}group.ids.push([i.id,j])}
+ }}
+ for(let [name,{t,vs,uv,ids}] of batches){let g=geom3(vs);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();let map=null;
+ if(t){map=new T.CanvasTexture(thumb(t));map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4}
+ let M=inspection||/LIGHT/.test(name)?T.MeshBasicMaterial:T.MeshLambertMaterial,mesh=new T.Mesh(g,new M({map,color:t?0xffffff:0xef60a0,side:T.FrontSide}));mesh.userData={ids};model.add(mesh)}
+ if(!inspection&&!items.length){let grid=new T.GridHelper(1280,40,0x5b8995,0x334455);grid.rotation.x=Math.PI/2;model.add(grid)}
+ highlight()
+}
+function highlight(){
+ if(!ren)return;clear3(over);over=new T.Group();world.add(over);
+ if(!inspection){
+ function outline(list,color,ghost){let vs=[],face=[];for(let it of list){
+ let g=it.g;if(it.point){for(let j=0;j<3;j++){let p=g.center.slice(),q=g.center.slice();p[j]-=12;q[j]+=12;vs.push(...p,...q)}}else for(let [j,f] of g.fs.entries()){
+ let poly=f.poly;poly.forEach((p,k)=>vs.push(...p,...poly[(k+1)%poly.length]));if(ghost||j===fi&&list.length===1)for(let k=1;k<poly.length-1;k++)face.push(...poly[0],...poly[k],...poly[k+1])}}
+ if(vs.length)over.add(new T.LineSegments(geom3(vs),new T.LineBasicMaterial({color,depthTest:false,transparent:true,opacity:.94})));
+ if(face.length)over.add(new T.Mesh(geom3(face),new T.MeshBasicMaterial({color,transparent:true,opacity:ghost?.24:.4,polygonOffset:true,polygonOffsetUnits:-3,polygonOffsetFactor:-1,depthWrite:false,side:T.DoubleSide})))}
+ outline(selected(),0x53ffcd,false);if(pending)outline(pending.items,0xba91ff,true)}
+ render()
+}
+function render(){
+ if(!ren||!v3.clientWidth||!v3.clientHeight)return;let w=v3.clientWidth,h=v3.clientHeight;cam2.aspect=w/h;
+ if(inspection){let p=inspection;cam2.up.set(0,-1,0);cam2.position.set(...p.eye);cam2.lookAt(...p.center);cam2.fov=2*Math.atan(Math.max(84,145/cam2.aspect)*p.scale/(p.center[2]-p.eye[2]))*180/Math.PI}
+ else{let {center:[x,y,z],angle:a,pitch:p,dist:r}=pose;cam2.up.set(0,0,1);cam2.position.set(x+r*Math.cos(p)*Math.cos(a),y+r*Math.cos(p)*Math.sin(a),z+r*Math.sin(p));cam2.lookAt(x,y,z);cam2.fov=48}
+ cam2.updateProjectionMatrix();ren.render(world,cam2)
+}
+function fit3(box=sceneBounds,focus=false){inspection=null;pose.center=box.center.slice();pose.dist=Math.max(focus?210:520,Math.max(box.size[0]/Math.max(.4,v3.clientWidth/Math.max(v3.clientHeight,1)),box.size[1],box.size[2],Math.hypot(...box.size)*.65)*(focus?1.88:1.58));world3()}
+function resizeAll(){
+ for(let v of views){let w=v.c.clientWidth,h=v.c.clientHeight;if(!w||!h)continue;let d=Math.min(devicePixelRatio||1,2);v.w=w;v.h=h;v.c.width=Math.floor(w*d);v.c.height=Math.floor(h*d)}
+ if(ren&&v3.clientWidth)ren.setSize(v3.clientWidth,v3.clientHeight,false);draw();render()
+}
+v3.oncontextmenu=e=>e.preventDefault();
+v3.onwheel=e=>{e.preventDefault();if(inspection)return;pose.dist=ct(pose.dist*Math.exp(.0015*e.deltaY),8,22000);render()};
+v3.onpointerdown=e=>{if(inspection||!ren)return;v3.setPointerCapture(e.pointerId);orbit2={x:e.clientX,y:e.clientY,btn:e.button,pose:B.copy(pose)}};
+v3.onpointermove=e=>{if(!orbit2||inspection)return;let {x,y,btn,pose:p}=orbit2,dx=e.clientX-x,dy=e.clientY-y;
+ if(!btn){pose.angle=p.angle-dx*.009;pose.pitch=ct(p.pitch+dy*.009,-1.55,1.55)}
+ else{let m=cam2.matrixWorld.elements;pose.center=p.center.map((v,i)=>v+(-dx*m[i]+dy*m[i+4])*.9*p.dist/v3.clientHeight)}render()};
+v3.onpointercancel=()=>orbit2=null;
+v3.onpointerup=e=>{let o=orbit2;orbit2=null;if(!o||o.btn||inspection||Math.hypot(o.x-e.clientX,o.y-e.clientY)>4)return;
+ let p=loc(e,v3),ray=new T.Raycaster();ray.setFromCamera({x:p[0]/v3.clientWidth*2-1,y:1-p[1]/v3.clientHeight*2},cam2);
+ let hit=ray.intersectObjects(model.children.filter(m=>m.isMesh))[0];if(!hit){choose(null);return}let [id,j]=hit.object.userData.ids[hit.faceIndex];choose(id,e.shiftKey||e.ctrlKey,j);msg('已选中第 '+(id+1)+' 个对象的第 '+(j+1)+' 面 · '+items[id].g.fs[j].tex)};
+listen('isolate',()=>{isolated=isolated?null:selIds.slice();let box=isolated?B.bounds(selected()):sceneBounds;fit2(box,!!isolated);fit3(box,!!isolated);inspect();msg(isolated?'仅显示选区。再按 I 恢复全图。':'已恢复全部对象。')});
+listen('fit',()=>{isolated=null;inspect();fit2();fit3()});listen('focus',()=>{let a=selected();if(a.length){let bounds=B.bounds(a);fit2(bounds,true);fit3(bounds,true)}});
+v3.ondblclick=()=>b('focus').click();b('snap').onchange=draw;
+function refreshAll(fit=false){
+ if(fit){resizeAll();fit2();fit3()}else{draw();world3()}let m=missing();b('missing').hidden=!m.length;b('missing').textContent='缺少 '+m.length+' 张贴图 · 解决';b('missing').title=m.join(', ');
+ tiles();inspect()
+}
+function importContent(files,quiet=false){
+ let maps=files.filter(f=>!/\.wad$/i.test(f.name));if(maps.length>1)bad('一次可打开一份地图和多份配套 WAD。');
+ let note=[],d=null,lib=maps.length?new Map():new Map(custom),name=file;
+ if(maps.length){let f=maps[0];name=f.name.replace(/\.[^.]+$/,'').replace(/[^\w-]/g,'_').slice(0,45)||'untitled';
+ if(/\.json$/i.test(f.name)){
+ let p=JSON.parse(I.text(f.bytes));if((p.version===2||p.schemaVersion===2)&&p.editor==='UKS'&&typeof p.source==='string'){
+ d=I.readMAP(p.source).all;if(p.library)for(let t of I.readWAD(Uint8Array.from(atob(p.library),x=>x.charCodeAt(0))).items)lib.set(t.name,t);
+ if(typeof p.name==='string'&&/^[\w-]{1,45}$/.test(p.name))name=p.name
+ }else{let s=verify(p);d=I.readMAP(S.rebuild(s).text).all;for(let t of S.lib(s.rgb,s.tile))if(!baseLib.has(t.name)||/^UB_/.test(t.name))lib.set(t.name,t);note.push('旧工程已转为独立 Brush，路线参数请在 KZ 路线页调整。')}
+ }else{let result=I.parseFile(f.name,f.bytes);d=result.all;note.push(result.format+' · '+result.count+' 个 Brush，'+(d.length-1)+' 个实体。',...result.warnings);if(result.wad)note.push('原 WAD 引用　'+result.wad.split(';').filter(Boolean).map(n=>n.split(/[\\/]/).pop()).join('、').slice(0,400))}
+ }
+ for(let f of files.filter(f=>/\.wad$/i.test(f.name))){let r=I.readWAD(f.bytes),over=0;for(let t of r.items){if(lib.has(t.name)||baseLib.has(t.name))over++;lib.set(t.name,t)}note.push(f.name+'　读入 '+r.items.length+' 张，跳过 '+r.skipped+' 项，同名覆盖 '+over+' 张。')}
+ if(!files.length)return;
+ edit(()=>{if(d)setDoc(d,name,lib);else{custom=lib;b('search').value=''}},'已载入 '+files.length+' 份文件。',!!d);
+ let m=missing();if(m.length)note.push('缺少 '+m.length+' 张贴图。请再导入原 WAD 或在材质库中替换。');
+ if(!quiet&&note.length)popup('导入结果',note.join('\n'),m.length&&features?.ready?[['关闭'],['从游戏目录匹配',async()=>{await resolveLocal();if(missing().length)bad('仍有 '+missing().length+' 张未找到，请手动导入配套 WAD。')}]]:[['知道了']])
+}
+async function readFiles(list){try{let a=[];for(let f of list){if(f.size>128*1024*1024)bad('单个文件上限 128 MB。');a.push({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})}importContent(a)}catch(e){popup('未导入',e.message)}}
+for(let [button,input]of [['open','files'],['wad','wfile']]){listen(button,()=>b(input).click());b(input).onchange=e=>{let a=[...e.target.files];e.target.value='';readFiles(a)}}
+b('views').ondragover=e=>e.preventDefault();b('views').ondrop=e=>{e.preventDefault();readFiles([...e.dataTransfer.files])};
+function project2(){return JSON.stringify({editor:'UKS',appVersion:'0.8',schemaVersion:2,name:file,source:I.rawMap(doc),library:custom.size?S.bytesTo64(S.wad([...custom.values()])):''})}
+function pack(){
+ const m=missing();if(m.length)bad('请先补齐贴图。缺少 '+m.slice(0,6).join('、')+(m.length>6?' 等':''));
+ const set=used();set.add('KB_SIDE');if(set.has(S.MARK))bad('署名纹理为保留名称。');
+ for(let n of [...set])if(/^[-+]./.test(n))for(let k of texNames())if(k[0]===n[0]&&k.slice(2)===n.slice(2))set.add(k);
+ let map=I.signed(doc).text.replace(/\r?\n/g,'\r\n'),wad=S.wad([...Array.from(set,material),S.sealTexture]);return {map,wad}
+}
+function payload(){let {map,wad}=pack();return {MapName:file,Map:map.replace(/^("(?:model|sound|message|noise\d*|sprite|gibmodel)" ")([^"\r\n]*)"/gmi,(_,k,v)=>k+v.replace(/\\/g,'/')+'"'),Wad:S.bytesTo64(wad)}}
+b('fileName').ondblclick=()=>{let x=el('input');x.value=file;x.maxLength=45;x.style.width='100%';popup('重命名工程','使用英文字母、数字、下划线或横线。',[['取消'],['重命名',()=>{if(!/^[A-Za-z0-9_-]{1,45}$/.test(x.value))bad('名称无效。');edit(()=>{file=x.value},'工程名已更新。')}]],[x]);x.select()};
+listen('save',()=>{saveBlob(file+'.uks.json',project2());dirty=false;inspect();msg('工程已提交给浏览器下载，包含自定义 WAD 贴图。')});
+listen('zip',()=>{try{let {map,wad}=pack();saveBlob(file+'.zip',S.zip({[file+'.map']:map,'studio.wad':wad,[file+'.uks.json']:project2()}));msg('已导出 Valve 220 MAP、studio.wad 和 UKS 工程。')}catch(e){popup('导出前需处理',e.message)}});
+async function resolveLocal(){
+ if(!features?.ready||!missing().length)return;
+ let wanted=missing(),r=await api('match',{Names:wanted});if(!r.wad)return;
+ let rows=I.readWAD(Uint8Array.from(atob(r.wad),x=>x.charCodeAt(0))).items;
+ for(let t of rows)if(!material(t.name))custom.set(t.name,t);
+ refreshAll();msg('已从本机匹配 '+rows.length+' 张缺失纹理。')
+}
+function showBuildError(message){$('report').hidden=false;$('report').textContent=message}
+function afterBuild(){
+ $('downloadBsp').hidden=true;$('openBuildDir').hidden=true;
+ $('buildFilePick').hidden=!$('classic').hidden;$('buildCurrent').textContent=$('classic').hidden?file:fileBase();
+}
+listen('compile',async()=>{afterBuild();$('report').hidden=true;$('play').hidden=true;await $('test').onclick()});
+$('directFiles').onchange=async e=>{
+ let entries=[...e.target.files];e.target.value='';if(!entries.length)return;
+ try{
+  let files=[];for(let f of entries){if(f.size>128*1024*1024)bad('单个文件上限 128 MB。');files.push({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})}
+  if(!files.some(f=>/\.(map|rmf|jmf|json)$/i.test(f.name)))bad('请选择一份地图文件及配套 WAD。');
+  if(files.some(f=>/\.(rmf|jmf)$/i.test(f.name))&&!confirm('将载入可编辑的 Brush 和实体并立即编译。分组、相机和路径等编辑器信息不回写。继续吗？'))return;
+  importContent(files,true);$('buildCurrent').textContent=file;
+  await resolveLocal();if(missing().length)bad('缺少配套 WAD 纹理，请关闭此窗口，在材质库点「导入 WAD」后再生成 BSP。\n'+missing().slice(0,18).join('、'));
+  await $('compile').onclick()
+ }catch(err){showBuildError(err.message)}
+};
+$('buildFilePick').onclick=()=>$('directFiles').click();
+$('openBuildDir').onclick=async()=>{try{let r=await api('reveal');if(!r.OK)showBuildError(r.Detail)}catch(e){showBuildError(e.message)}};
+$('downloadBsp').onclick=()=>{let a=el('a');a.href='bsp';a.download=$('downloadBsp').dataset.filename||'level.bsp';document.body.append(a);a.click();a.remove()};
+
+listen('classic',()=>{$('bench').hidden=true;$('classic').hidden=false;refresh(true);if(view==='top'){fitPlan();drawPlan()}window.scrollTo(0,0)});
+listen('return',()=>{$('classic').hidden=true;$('bench').hidden=false;resizeAll();window.scrollTo(0,0)});
+listen('send',()=>{if(!valid)bad('路线未通过几何检查。');let d=I.readMAP(scene.text).all,lib=new Map(S.lib(st.rgb,st.tile).filter(t=>/^UB_/.test(t.name)||orig()&&!baseLib.has(t.name)).map(t=>[t.name,t]));b('return').click();edit(()=>setDoc(d,orig()?'ubo_hb_lidu':'route_draft',lib),'路线副本已转入三视图，后续自由编辑与路线参数相互独立。',true)});
+// Both the local parser and the network planner return constrained geometry parameters.
+function localPlan(p){
+ const num=(re,d)=>{let m=p.match(re);return m?+m[1]:d};
+ let kind=/岩壁|山壁|岩墙|峭壁|石壁|山体|崖|rock|cliff/i.test(p)?'wall':/地形|山坡|地面|terrain/i.test(p)?'terrain':/拱|arch/i.test(p)?'arch':/台阶|阶梯|楼梯|级|stairs/i.test(p)?'stairs':/跳|平台|连台|steps|platform/i.test(p)?'platforms':null;
+ if(!kind)bad('试试「岩壁，宽 640，高 320，起伏 96」「6 级台阶，每级升 16」「8 个跳台，净距 88，交错」或「石拱门」。');
+ return {kind,count:num(/(\d+)\s*(?:个|级|阶|跳|块)/,6),width:num(/(?:宽度?|width)\s*(\d+)/i,kind==='wall'||kind==='terrain'?640:kind==='arch'?384:96),depth:num(/(?:厚度?|进深|深度?)\s*(\d+)/,kind==='stairs'?48:kind==='terrain'?448:kind==='arch'?80:96),height:num(/(?:高度?|height)\s*(\d+)/i,kind==='arch'?368:kind==='wall'?320:128),rise:num(/(?:升高?|抬高|上升|落差|每级高|每阶高)\s*(-?\d+)/,kind==='stairs'?16:8),gap:num(/(?:净距|间距|间隔)\s*(\d+)/,88),amplitude:num(/(?:起伏|振幅)\s*(\d+)/,96),seed:num(/(?:种子|seed)\s*(\d+)/,47),direction:/向左|左侧/.test(p)?'-X':/向前|前方/.test(p)?'+Y':/向后|后方/.test(p)?'-Y':'+X',stagger:/交错|锯齿/.test(p)}
+}
+function makePlan(spec){
+ const K=SolidKit,{kind,direction}=spec;
+ if(!['stairs','platforms','wall','terrain','arch'].includes(kind)||!['+X','-X','+Y','-Y'].includes(direction))bad('建造类型或方向不支持。');
+ function n(key,lo,hi){let x=spec[key];if(!Number.isInteger(x)||x<lo||x>hi)bad(key+' 需在 '+lo+'–'+hi+' 之间。');return x}
+ let w=n('width',8,3072),d=n('depth',4,2048),h=n('height',8,2048),cnt=n('count',1,40),rise=n('rise',-128,128),gap=n('gap',0,512),amp=n('amplitude',0,640),seed=n('seed',0,999999);
+ let a=selected(),box=B.bounds(a),origin=a.length?[box.center[0],box.center[1],box.hi[2]].map(Math.round):[0,0,+b('level').value],blocks=[];
+ let u=direction.endsWith('X')?0:1,v=1-u,sign=direction[0]==='+'?1:-1;
+ if(kind==='stairs'||kind==='platforms'){
+ let stairs=kind==='stairs',length=stairs?d:w,g=stairs?0:gap,side=stairs?w:d;
+ for(let j=0;j<cnt;j++){let top=origin[2]+rise*(j+1),p=origin.slice(),size=[0,0,0];
+ p[u]=Math.round((a.length?(sign>0?box.hi[u]:box.lo[u]):0)+sign*(g+j*(length+g))-(sign<0?length:0));
+ p[v]+=Math.round((spec.stagger&&j%2?side*.65:0)-side/2);p[2]=stairs?Math.min(origin[2]-16,origin[2]+rise*cnt-16):top-24;size[u]=length;size[v]=side;size[2]=top-p[2];
+ blocks.push(B.block(p,S.add(p,size),'KB_SIDE',mat))}
+ }else{
+ let s=K.initial(kind),isTerrain=kind==='terrain',isArch=kind==='arch';
+ if(isArch){s.poly=s.poly.map(([x,z])=>[Math.round(x*w/384),Math.round(z*h/368)]);s.depth=d}
+ else{s.nx=ct(Math.round(w/96),2,20);s.ny=ct(Math.round((isTerrain?d:h)/96),2,14);s.step=96;s.seed=seed;s.amp=amp;s.base=isTerrain?24:Math.max(12,d-amp/2);s.pins={};K.regen(s)}
+ const width=isArch?w:s.nx*s.step,span=isArch?h:s.ny*s.step;
+ let pt=p=>{let x=isArch?p[0]:Math.round(p[0]*w/width),y=isTerrain?Math.round(p[1]*d/span):p[1],z=isArch||isTerrain?p[2]:Math.round(p[2]*h/span);
+ x-=Math.round(w/2);if(isTerrain)y-=Math.round(d/2);else y+=Math.round(d/2);
+ if(direction==='-X'){x=-x;y=-y}else if(direction==='+Y'){let t=x;x=-y;y=t}else if(direction==='-Y'){let t=x;x=y;y=-t}return S.add([x,y,z],origin)};
+ blocks=K.geometry(s).map(block=>block.map(f=>I.line(f.p.slice(0,3).map(pt),mat)))
+ }
+ let list=B.flatten([{kv:{classname:'worldspawn'},solids:blocks}]),bb=B.bounds(list);if([...bb.lo,...bb.hi].some(x=>Math.abs(x)>4095))bad('生成结果超出 ±4095 u，请减小长度或调整起点。');
+ return {blocks,items:list,desc:({wall:'岩壁',terrain:'地形',arch:'拱门',stairs:'台阶',platforms:'跳台'})[kind]+' · '+blocks.length+' 个 Brush　'+bb.size.map(round).join(' × ')+' u　'+mat+'　紫色为预览'}
+}
+function preview(p){pending=makePlan(p);b('planinfo').hidden=false;b('planinfo').querySelector('span').textContent=pending.desc;let box=B.bounds([...pending.items,...selected()]);fit2(box,true);fit3(box,true);msg('确认前不会改动地图。应用后可用 Ctrl+Z 整批撤销。')}
+function onlineReady(){if(!features?.ai)bad('请在 Windows 中设置 OPENAI_API_KEY 后重启 UKS.exe。单文件网页可使用本地模式。')}
+async function propose(){
+ let prompt=b('prompt').value.trim();if(!prompt)bad('请先输入要建造的内容。');
+ if(b('engine').value==='local'){preview(localPlan(prompt));return}
+ onlineReady();let rev=revision,indices=selIds.join();b('preview').disabled=true;msg('正在请求 OpenAI 建造参数…');
+ try{let r=await api('plan',{prompt});if(!r.plan)bad(r.Detail||'没有获得建造参数。');if(rev!==revision||indices!==selIds.join())bad('选区已变更，请重新预览。');preview(r.plan)}finally{b('preview').disabled=false}
+}
+listen('preview',propose);b('prompt').onkeydown=e=>{if(e.key==='Enter')b('preview').click()};
+b('engine').onchange=()=>{if(b('engine').value==='online')popup('OpenAI 建造规划','点击预览会把输入的文字发送至 OpenAI，并可能产生 API 费用。地图、坐标和 WAD 留在本地。只接收受限的建造参数，检查紫色预览后才会写入。')};
+listen('accept',()=>{if(pending)edit(()=>append(pending.blocks),'生成的 Brush 已加入世界，可以逐个选择和切割。')});
+listen('cancel',()=>{cleanPlan();draw();highlight();msg('已放弃本次建造预览。')});
+b('prompt').oninput=()=>{if(pending)b('cancel').click()};
+// Material workshop. A reference is center-cropped on the client before any explicit remote request.
+let isRef=false,refSource=null,outputImage=null,prepared=null;
+function pixels(c){return c.getContext('2d').getImageData(0,0,c.width,c.height).data}
+function square(img,n){let c=canvas(n),g=c.getContext('2d'),w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,d=Math.min(w,h);g.fillStyle='#74777b';g.fillRect(0,0,n,n);g.imageSmoothingQuality='high';g.drawImage(img,(w-d)/2,(h-d)/2,d,d,0,0,n,n);return c}
+function imageFromURL(url){return new Promise((ok,no)=>{let x=new Image();x.onload=()=>ok(x);x.onerror=()=>no(Error('无法解码图片。'));x.src=url})}
+function setRef(x){invalidateTexture();refSource=square(x,Math.min(1024,Math.max(256,Math.min(x.naturalWidth||x.width,x.naturalHeight||x.height))));b('ref').getContext('2d').drawImage(refSource,0,0,42,42);b('tinfo').textContent='已载入参考图，按生成预览更新结果。'}
+function invalidateTexture(){
+ if(!prepared&&!outputImage)return;
+ outputImage=prepared=null;b('out').getContext('2d').clearRect(0,0,512,512);b('tinfo').textContent='参数已修改，请点击生成预览。'
+}
+for(let id of ['texturePrompt','seed','weight'])b(id).addEventListener('input',invalidateTexture);
+function texMode(ref){
+ if(ref!==isRef)invalidateTexture();
+ isRef=ref;b('textMode').classList.toggle('active',!ref);b('imageMode').classList.toggle('active',ref);b('refRow').hidden=!ref;b('weightLabel').hidden=!ref;
+ let online=b('textureEngine').value==='online';b('seedLabel').hidden=online;b('variation').hidden=online;
+ b('privacy').textContent=online?'点击生成时，将描述'+(ref?'和已裁切的参考图':'')+'发送到 OpenAI，可能产生 API 费用。'+(features?.ai?'':'需设置 OPENAI_API_KEY 并用 UKS.exe 打开。'):'离线生成。可描述砖墙、木板、金属、石岩、瓷砖、混凝土，支持颜色和 #RRGGBB。'+(ref?'强度 0 可保留原图。':'');
+}
+function previewTex(){
+ if(!outputImage)return;let image=square(outputImage,256);if(b('mirror').checked){let c=canvas(256),g=c.getContext('2d');for(let x of [0,1])for(let y of [0,1]){g.setTransform(x?-1:1,0,0,y?-1:1,x?256:0,y?256:0);g.drawImage(image,0,0,128,128)}image=c}
+ prepared=B.toTexture(pixels(image),'UKS_PREVIEW');let c=b('out'),g=c.getContext('2d'),r=b('repeat').checked?2:1;
+ g.imageSmoothingEnabled=false;for(let x=0;x<r;x++)for(let y=0;y<r;y++)g.drawImage(thumb(prepared),x*512/r,y*512/r,512/r,512/r)
+}
+async function genTex(){
+ let prompt=b('texturePrompt').value.trim(),online=b('textureEngine').value==='online',run=b('render');
+ try{
+ if(isRef&&!refSource)bad('请先选一张参考图，或使用当前纹理。');if(!prompt)bad('请填写纹理描述。');let strength=+b('weight').value/100;
+ invalidateTexture();for(let n of ['textureEngine','texturePrompt','imageMode','textMode','refLoad','refCurrent','weight','seed'])b(n).disabled=true;run.disabled=b('variation').disabled=true;b('tinfo').textContent='正在生成…';
+ if(online){onlineReady();let r=await api('image',{prompt,image:isRef?refSource.toDataURL('image/png').split(',')[1]:'',strength});if(!r.image)bad(r.Detail||'图片服务没有返回图像。');outputImage=await imageFromURL('data:image/png;base64,'+r.image)}
+ else{let rgba=B.procedural(prompt,+b('seed').value,isRef?pixels(square(refSource,256)):null,strength);outputImage=canvas(256);outputImage.getContext('2d').putImageData(new ImageData(rgba,256,256),0,0)}
+ previewTex();b('tinfo').textContent=(online?'OpenAI':'本地')+' · 已生成 WAD3 预览，包含四级 mipmap。'
+ }catch(e){b('tinfo').textContent=e.message}finally{for(let n of ['textureEngine','texturePrompt','imageMode','textMode','refLoad','refCurrent','weight','seed'])b(n).disabled=false;run.disabled=b('variation').disabled=false}
+}
+function textureResult(){if(!prepared)bad('请先生成预览。');let name=b('tname').value.trim().toUpperCase();if(!/^[A-Z0-9_]{1,15}$/.test(name)||name===S.MARK)bad('请使用有效的自定义纹理名。');let t={...prepared,name,bytes:prepared.bytes.slice()};t.bytes.fill(0,0,16);t.bytes.set(new TextEncoder().encode(name));return t}
+listen('maker',()=>{b('tex').showModal();texMode(isRef);if(!outputImage&&b('textureEngine').value==='local'&&!isRef)genTex()});
+listen('textMode',()=>texMode(false));listen('imageMode',()=>texMode(true));b('textureEngine').onchange=()=>{invalidateTexture();texMode(isRef)};
+listen('refLoad',()=>b('refFile').click());listen('refCurrent',()=>setRef(thumb(material(mat))));
+b('refFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let url=URL.createObjectURL(f);try{if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>24*1024*1024)bad('请选择不超过 24 MB 的 PNG、JPEG 或 WebP。');setRef(await imageFromURL(url))}catch(e){b('tinfo').textContent=e.message}finally{URL.revokeObjectURL(url);e.target.value=''}};
+listen('render',genTex);listen('variation',()=>{b('seed').value=Math.floor(Math.random()*1e6);return genTex()});b('repeat').onchange=b('mirror').onchange=previewTex;
+listen('twad',()=>{try{let t=textureResult();saveBlob(t.name+'.wad',S.wad([t]))}catch(e){b('tinfo').textContent=e.message}});
+listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm('同名纹理将会更新整张地图。是否继续？'))return;
+ edit(()=>{custom.set(t.name,t);mat=t.name;b('search').value=''},'已加入 '+t.name+'，可贴到当前面或所选物体。');b('tiles').scrollTop=0;b('tex').close()}catch(e){b('tinfo').textContent=e.message}});
+listen('help',()=>popup('三视图快捷操作','V 选择　B 方块　P 轮廓　C 切割　E 点实体　X 顶点　H 挖孔\n左拖建造或移动，右拖平移，滚轮缩放。选中后拖动边框控制点调整尺寸。按 Shift 多选，选两块可量距，Alt 单击轮选重叠物体。按 I 单独显示选区。Ctrl+T 绑定为 Brush 实体。起面与厚度控制视图垂直轴。\n\n轮廓按 Enter 闭合，Backspace 退一点。切割前先选一个 Brush，拖线切开后保留两侧。F 聚焦，A 全图，方向键微调，Ctrl+D 复制，Ctrl+Z 撤销。\n\n3D 单击选面，双击材质贴图。打开时可同时选 MAP、JMF 或 RMF 以及配套 WAD。工程存为 JSON，导出为 MAP + WAD。\n\n智能建造示例　岩壁，宽 640，高 320，起伏 96；向右 6 级台阶，每级升 16；石拱门，宽 320。'));
+document.addEventListener('keydown',e=>{
+ if($('bench').hidden||document.querySelector('dialog[open]'))return;
+ let k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+ if(mod&&k==='s'){e.preventDefault();b('save').click();return}
+ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(mod){let key=({z:e.shiftKey?'redo':'undo',y:'redo',d:'dup',o:'open',t:'convert'})[k];if(key){e.preventDefault();b(key).click()}return}
+ let action=({v:'select',b:'block',p:'poly',c:'cut',e:'point',x:'vertex',h:'hole'})[k];if(action)setMode2(action);
+ if(k==='escape'){if(inspection)b('stamp').click();else if(pending)b('cancel').click();else if(poly||mode!=='select')setMode2('select');else if(isMax!==-1)maximize(isMax);else choose(null)}
+ if(k==='i')b('isolate').click();if(k==='a')b('fit').click();if(k==='f')b('focus').click();
+ if(k==='enter'&&e.altKey){e.preventDefault();b('props').click();return}
+ if(k==='enter'&&poly){e.preventDefault();guard(closePoly)}
+ if(k==='backspace'&&poly){e.preventDefault();poly.pts.pop();if(!poly.pts.length)poly=null;draw()}else if(k==='delete'||k==='backspace')b('delete').click();
+ if(k.startsWith('arrow')&&selIds.length){e.preventDefault();let delta=[0,0,0];delta[axes[active][/up|down/.test(k)?1:0]]=(/up|right/.test(k)?1:-1)*(e.shiftKey?1:+b('snap').value);guard(()=>edit(()=>B.move(selected(),delta),'已按网格微调。'))}
+});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+/*GUIDE*/
+init3d();resizeAll();refreshAll(true);pose.center=[-1275,865,-1380];pose.dist=620;pose.angle=1.72;pose.pitch=.52;render();
+new ResizeObserver(()=>{if(!$('bench').hidden)resizeAll()}).observe(b('views'));
+msg('三视图联动 · 点击选面，右键平移，滚轮缩放。按 F 聚焦选区。');
+status().then(()=>b('conn').textContent=features?(features.ai?'本机 · AI 已配置':'本机已连接'):'离线编辑');
+window.UKS={QuickRef,version:'0.8',resolveLocal,loadFGD,audit,payload,pack,project:project2,importContent,localPlan,makePlan,preview,selected,views,choose,get doc(){return doc},get items(){return items},get webgl(){return !!ren},get texture(){return prepared},get mat(){return mat},get plan(){return pending}};
+})();

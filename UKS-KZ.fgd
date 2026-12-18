@@ -1,0 +1,103 @@
+// Unbobo KZ Studio 0.8 · 常用 GoldSrc 制图属性
+@BaseClass = NameAndTarget
+[
+ targetname(target_source) : "名称"
+ target(target_destination) : "目标"
+]
+@BaseClass = Display
+[
+ rendermode(choices) : "渲染方式" : 0 =
+ [
+  0 : "正常"
+  1 : "按颜色"
+  2 : "按纹理"
+  3 : "光晕"
+  4 : "固态透明"
+  5 : "叠加"
+ ]
+ renderamt(integer) : "渲染强度" : 255
+ rendercolor(color255) : "渲染颜色" : "255 255 255"
+]
+@BaseClass = Direction
+[
+ angles(string) : "方向" : "0 0 0"
+]
+@SolidClass base(NameAndTarget, Display) = func_door : "移动门或跳台"
+[
+ angles(string) : "方向" : "90 0 0"
+ speed(integer) : "移动速度" : 100
+ wait(string) : "复位等待（秒）" : "1"
+ lip(integer) : "保留厚度" : 4
+ spawnflags(flags) =
+ [
+  1 : "初始打开" : 0
+  8 : "穿过实体" : 0
+  32 : "切换模式" : 0
+  256 : "只允许使用键触发" : 0
+ ]
+]
+@SolidClass base(NameAndTarget, Display) = func_button : "计时或触发按钮"
+[
+ wait(string) : "复位延时" : "1"
+ speed(integer) : "速度" : 40
+ sounds(integer) : "按钮声音" : 14
+ spawnflags(flags) =
+ [
+  1 : "按下时位置固定" : 1
+  32 : "切换模式" : 0
+  256 : "接触触发" : 0
+ ]
+]
+@SolidClass base(NameAndTarget, Display) = func_wall : "实体墙"
+[
+]
+@SolidClass base(NameAndTarget, Display) = func_illusionary : "无碰撞装饰"
+[
+]
+@SolidClass base(NameAndTarget, Display) = func_wall_toggle : "可开关墙体"
+[
+ spawnflags(flags) =
+ [
+  1 : "初始关闭" : 0
+ ]
+]
+@SolidClass base(NameAndTarget) = trigger_teleport : "传送区域"
+[
+]
+@SolidClass base(NameAndTarget) = trigger_multiple : "重复触发区域"
+[
+ wait(string) : "重复等待" : "1"
+ delay(string) : "触发延时" : "0"
+]
+@SolidClass base(NameAndTarget) = trigger_once : "单次触发区域"
+[
+ delay(string) : "触发延时" : "0"
+]
+@PointClass base(Direction) = info_player_start : "CT 出生点"
+[
+]
+@PointClass base(Direction) = info_player_deathmatch : "T 出生点"
+[
+]
+@PointClass base(NameAndTarget,Direction) = info_teleport_destination : "传送落点"
+[
+]
+@PointClass base(NameAndTarget) = light : "点光源"
+[
+ _light(color255) : "红 绿 蓝 亮度" : "255 239 213 400"
+ style(choices) : "灯光样式" : 0 =
+ [
+  0 : "恒定"
+  1 : "闪烁"
+  2 : "缓慢明暗变化"
+ ]
+ spawnflags(flags) =
+ [
+  1 : "初始熄灭" : 0
+ ]
+]
+@PointClass base(Direction) = light_environment : "环境光"
+[
+ _light(color255) : "红 绿 蓝 亮度" : "255 244 210 200"
+ pitch(integer) : "俯仰角" : -60
+]

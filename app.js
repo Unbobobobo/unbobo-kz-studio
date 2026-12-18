@@ -119,7 +119,7 @@ $('partFocus').onclick=()=>{
 function sync(){
  syncParts();updateRuler();
  $('ori').classList.toggle('on',orig());$('draft').classList.toggle('on',!orig());$('oriNote').hidden=!orig();$('draftSettings').hidden=orig();
- $('sceneTitle').textContent=orig()?'ubo_hb_lidu':'uks_sketch';$('dirty').textContent=orig()?Object.keys(st.edits).length+' 处已改':'试跳草稿';
+ $('sceneTitle').textContent=orig()?'ubo_hb_lidu':'route_draft';$('dirty').textContent=orig()?Object.keys(st.edits).length+' 处已改':'试跳草稿';
  const b=selectBrush(),p=values(),a=scene.entities[b.ent].attrs,isDoor=b.cls==='func_door',end=!orig()&&(sel===0||sel===scene.lookup.length-1);
  $('selected').textContent=orig()?b.label:end?(sel?'终点台':'起点台'):'中间台 '+sel;$('class').textContent=b.cls==='worldspawn'?'world':b.cls;
  $('kindRow').hidden=orig()||end;$('kind').value=p.type||'';$('doorFields').hidden=!isDoor;$('actions').hidden=orig();$('insert').disabled=sel===scene.lookup.length-1||scene.lookup.length>=42;$('remove').disabled=end||scene.lookup.length<=3;
@@ -415,6 +415,7 @@ renderCanvas.onpointerup=e=>{
 };
 renderCanvas.onpointercancel=()=>orbit=null;renderCanvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0014))};renderCanvas.ondblclick=()=>view==='three'&&focusOn();
 document.addEventListener('keydown',e=>{
+ if($('classic').hidden)return;
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'&&!$('build').open){e.preventDefault();$('save').click();return}
  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('build').open)return;
  const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();travel(!e.shiftKey);return}
@@ -503,13 +504,14 @@ function saveBlob(name,raw){
 }
 function project(){return JSON.stringify({...st,editor:S.credit,prompt:$('prompt').value},null,2)}
 const mapText=()=>scene.text.replace(/\r?\n/g,'\r\n');
-const fileBase=()=>orig()?'uks_lidu_edit':'uks_sketch';
+const fileBase=()=>orig()?'lidu_edit':'route_draft';
 $('save').onclick=()=>{saveBlob(fileBase()+'.json',project());say('工程已请求保存。下次用“打开工程”载入，也可以把 JSON 发到对话里继续修改。')};
 $('export').onclick=()=>{
  if(!valid)return;const name=fileBase();
  saveBlob(name+'.zip',S.zip({[name+'.map']:mapText(),'studio.wad':S.mapWad(st,scene),[name+'.json']:project()}));say('已导出带 UKS 隐藏签名的 MAP、配套 WAD 和工程 JSON。解压到同一目录后再编译。')
 };
 function verify(st0){
+ if(st0?.mode==='original'&&!old.brushes.length)throw Error('这份旧工程依赖个人底图。请先在三视图中载入单独交付的原图工程。');
  const f=Number.isFinite,good=(v,a,b)=>f(v)&&v>=a&&v<=b,fail=()=>{throw Error('工程格式或参数不受支持。请使用 Unbobo KZ Studio 保存的 JSON。')};
  if(st0?.version!==1||!['draft','original'].includes(st0.mode)||typeof st0.prompt!=='string'||st0.prompt.length>4000||!Array.isArray(st0.rgb)||st0.rgb.length!==3||st0.rgb.some(x=>!good(x,0,255))||!st0.edits||!st0.draft||!Array.isArray(st0.draft.route)||st0.draft.route.length<3||st0.draft.route.length>42)fail();
  if(st0.tile!=null){if(typeof st0.tile!=='string'||st0.tile.length>120000||!st0.tile)fail();S.photoTexture(st0.tile)}
@@ -535,24 +537,25 @@ async function status(){
  if(host)try{features=await api('status')}catch{features=null}
  $('runtime').textContent=features?features.ready?'●　Windows 本地编译器已连接':'●　已连接本机，需检查编译器路径':'●　离线编辑模式 · 使用 Windows 程序连接本机编译器';
  $('paths').textContent=features?('VHLT   '+features.tools+'　'+(features.ready?'✓':'未找到四个程序')+'\nMAPS   '+features.maps+'　'+(features.game?'✓':'未找到 maps 目录')):'单文件网页支持编辑和导出。需要一键编译时，请解压 Windows 套件，双击 UKS.exe，再载入保存的 JSON。';
- $('buildInfo').textContent=features?'构建目录位于软件旁边的 builds 文件夹。若原路径已变，编辑 paths.ini 后点击“重新检查路径”。':'当前没有连接本地编译器。也可把导出的 MAP 和 WAD 放进同一文件夹，用 VHLT 编译。';
- $('buildControls').hidden=!features;$('compile').disabled=!features?.ready;$('install').disabled=!features?.game;$('install').checked=!!features?.game
+ $('buildInfo').textContent=features?(features.ready?'编译器已就绪。BSP 会保存在程序旁的 builds 文件夹中。':'没有找到完整的四个编译器。请完整解压 ZIP，保留 tools 文件夹后刷新路径。'):'当前没有连接本地编译器。也可把导出的 MAP 和 WAD 放进同一文件夹，用 VHLT 编译。';
+ $('buildControls').hidden=!features;$('compile').disabled=$('buildFilePick').disabled=!features?.ready;$('install').disabled=!features?.game;$('install').checked=!!features?.game
 }
-$('test').onclick=async()=>{$('build').showModal();await status()};
+$('test').onclick=async()=>{if(!$('classic').hidden){$('buildCurrent').textContent=fileBase();$('buildFilePick').hidden=true;$('downloadBsp').hidden=$('openBuildDir').hidden=$('report').hidden=$('play').hidden=true}$('build').showModal();await status()};
 $('refresh').onclick=status;$('close').onclick=()=>$('build').close();
 $('compile').onclick=async()=>{
- if(!valid)return;$('play').hidden=true;$('report').hidden=false;$('compile').disabled=true;$('refresh').disabled=true;$('report').textContent='正在构建 MAP、纹理和 BSP。请保留本地编译窗口。';
+ if(!valid&&!$('classic').hidden)return;$('downloadBsp').hidden=$('openBuildDir').hidden=true;$('buildFilePick').disabled=true;$('play').hidden=true;$('report').hidden=false;$('compile').disabled=true;$('refresh').disabled=true;$('report').textContent='正在构建 MAP、纹理和 BSP。请保留本地编译窗口。';
  try{
- const result=await api('build',{Map:mapText(),Wad:S.bytesTo64(S.mapWad(st,scene)),Full:$('quality').value==='full',Install:$('install').checked});
- last=result.Name;$('report').textContent=[result.Detail,result.Folder,result.OK?'耗时 '+(result.Ms/1000).toFixed(2)+' 秒':'',result.Log,result.Installed?'游戏控制台    map '+last:''].filter(Boolean).join('\n');
+ if($('classic').hidden)await window.UKS.resolveLocal();
+ const result=await api('build',{...($('classic').hidden?window.UKS.payload():{MapName:fileBase(),Map:mapText(),Wad:S.bytesTo64(S.mapWad(st,scene))}),Full:$('quality').value==='full',Install:$('install').checked});
+ last=result.Name;$('downloadBsp').hidden=!result.OK;$('openBuildDir').hidden=!result.OK;$('downloadBsp').dataset.filename=result.File||'level.bsp';$('report').textContent=[result.Detail,result.File,result.Folder,result.OK?'耗时 '+(result.Ms/1000).toFixed(2)+' 秒':'',result.Log?'编译器原始日志（供排查）\n'+result.Log:'',result.Installed?'游戏控制台    map '+last:''].filter(Boolean).join('\n');
  $('play').hidden=!result.Installed;$('launch').disabled=!features.launch;say(result.Detail,!result.OK);
- }catch(e){$('report').textContent='本地构建服务没有响应。请确认程序仍然打开。'+e.message}
- finally{$('compile').disabled=false;$('refresh').disabled=false}
+ }catch(e){$('report').textContent='构建未完成。'+e.message}
+ finally{$('compile').disabled=false;$('refresh').disabled=false;$('buildFilePick').disabled=false}
 };
 $('launch').onclick=async()=>{try{const r=await api('launch',{Name:last});$('report').textContent+='\n'+r.Detail}catch{$('report').textContent+='\n请手动在游戏控制台输入 map '+last}};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText('map '+last);$('copy').textContent='已复制';setTimeout(()=>$('copy').textContent='复制换图命令',1800)}catch{$('report').textContent+='\n请直接复制：map '+last}};
 new ResizeObserver(()=>{if(scene){if(view==='top')drawPlan();else render3()}}).observe(vr);
-refresh(true);switchView('top');status();say('先点选一个青色移动块，再拖动或输入坐标。也可在左侧生成独立新路线。');
+refresh(true);switchView('top');status();say('在左侧生成路线，调整跳台后点“送入三视图”继续编辑。');
 let queued=null;
 function batchParse(text){
  let s=text.toUpperCase().replace(/\s+/g,''),m=s.match(/第?(\d+)(?:[号块台跳个]*?(?:到|至|–|~|—|-|～)第?(\d+))?/);

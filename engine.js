@@ -121,6 +121,15 @@ function parse(text){
  }return {entities,brushes}
 }
 const original=parse(DATA.map),textureNames=new Set(entries.map(e=>e.name).concat('UB_TINT','UB_PHOTO'));
+function neutral(t,n,rgb=null){
+ let bytes=t.bytes.slice();bytes.fill(0,0,16);bytes.set(new TextEncoder().encode(n));let dv=new DataView(bytes.buffer),col=dv.getUint32(36,true)+t.w*t.h/64+2;
+ if(rgb)for(let i=0;i<256;i++)for(let k=0;k<3;k++)bytes[col+i*3+k]=clamp(rgb[k]+(i-128)*.5,0,255);
+ const entry={...t,name:n,bytes};entries.push(entry);textureNames.add(n)
+}
+neutral(entries.find(t=>t.name==='KB_TILE'),'UKS_LIGHT',[255,224,158]);
+neutral(entries.find(t=>t.name==='KB_TILE'),'UKS_SLIDE',[97,165,190]);
+neutral(entries.find(t=>t.name==='KB_TRIM'),'UKS_HOP',[204,136,64]);
+
 const texSafe=s=>{if(!textureNames.has(s)||['AAATRIGGER','NULL','SKY'].includes(s))throw Error('未知的表面纹理');return s};
 function oldMap(state){
  const result=[];
@@ -189,12 +198,12 @@ function generate(str,points){
    x+=dx*(gap+(W+a.w)/2);y+=dy*(gap+(D+a.d)/2);
    if(shape==='交错')y=end?0:(i%2===0?-1:1)*Math.round(w*.48);
   }
-  route.push(makePoint(Math.round(x),Math.round(y),i*dz,W,D,t,t==='start'?'SL_PAD':t==='end'?'SL_GOLD':t==='bhop'?'-1BABFL':rock?'KB_ROCK':t==='slide'?'SG_WALL16':'KB_TILE'))
+  route.push(makePoint(Math.round(x),Math.round(y),i*dz,W,D,t,t==='start'?'SL_PAD':t==='end'?'SL_GOLD':t==='bhop'?'UKS_HOP':rock?'KB_ROCK':t==='slide'?'UKS_SLIDE':'KB_TILE'))
  }
  if(!points){
   for(const k of ['x','y']){const arr=route.map(a=>a[k]),mid=Math.round((Math.max(...arr)+Math.min(...arr))/2);for(let a of route)a[k]-=mid}
  }
- const draft={route,rock,wall:rock?'KB_ROCK':'SG_WALL13',floor:'KB_SIDE',spec:o,parts:[]};
+ const draft={route,rock,wall:rock?'KB_ROCK':'SL_WALL',floor:'KB_SIDE',spec:o,parts:[]};
  const specs=[['拱门','arch'],['阶梯','stairs'],['檐口','cornice'],['转角台','ledge'],['山体','terrain']];
  const wanted=specs.filter(([word])=>str.includes(word));
  wanted.forEach(([,id],i)=>addPart(draft,id,Math.round((n+1)*(i+1)/(wanted.length+1))));
@@ -254,7 +263,7 @@ function newMap(state){
   }else{tags.push(world.length);world.push(body)}
  }
  let worldN=world.length;const lookup=[];let wc=0,dc=0;
- world.push(rect(L-32,B-32,F-32,R+32,T+32,F,floor),rect(L-32,B-32,H,R+32,T+32,H+32,'SG_WALL04'),rect(L-32,B-32,F,L,T+32,H,wall),rect(R,B-32,F,R+32,T+32,H,wall),rect(L,B-32,F,R,B,H,wall),rect(L,T,F,R,T+32,H,wall));
+ world.push(rect(L-32,B-32,F-32,R+32,T+32,F,floor),rect(L-32,B-32,H,R+32,T+32,H+32,'SL_GRID'),rect(L-32,B-32,F,L,T+32,H,wall),rect(R,B-32,F,R+32,T+32,H,wall),rect(L,B-32,F,R,B,H,wall),rect(L,T,F,R,T+32,H,wall));
  if(rock){
   const nx=clamp(Math.round((R-L)/180),3,22),ny=4;
   const x=i=>Math.round(L+(R-L)*i/nx),z=j=>Math.round(F+(H-F)*j/ny);
@@ -274,7 +283,7 @@ function newMap(state){
  for(const {lo,hi,blocks,scale} of added){const start=world.length;ranges.push({lo,hi,start,end:start+blocks.length});for(const block of blocks)world.push(K.toText([block],scale).replace(/\r/g,''))}
  for(let ix=0;ix<Math.ceil((R-L)/464);ix++)for(let iy=0;iy<Math.ceil((T-B)/540);iy++){
   let x=Math.round(L+(ix+.5)*(R-L)/Math.ceil((R-L)/464)),y=Math.round(B+(iy+.5)*(T-B)/Math.ceil((T-B)/540));
-  world.push(rect(x-48,y-8,H-10,x+48,y+8,H,'SG_LIGHT02'));
+  world.push(rect(x-48,y-8,H-10,x+48,y+8,H,'UKS_LIGHT'));
   entities.push(entity({classname:'light',origin:[x,y,H-36].join(' '),_light:'243 237 215 590'}))
  }
  route.forEach((a,i)=>lookup.push(a.type==='bhop'?world.length+dc++:wc++));
@@ -359,5 +368,5 @@ function zip(files){
  }
  const a=new Uint8Array(22),v=new DataView(a.buffer);u(v,0,0x06054b50);u(v,8,toc.length,2);u(v,10,toc.length,2);u(v,12,toc.reduce((n,a)=>n+a.length,0));u(v,16,offset);return new Blob([...bits,...toc,a],{type:'application/zip'})
 }
-return {initial,original,parse,rebuild,mapWad,credit,MARK,addPart,partGeometry,photoTexture,indexPhoto,lib,wad,textureRGBA,ideas,generate,zip,bytesTo64,clamp,sub,add,padVerts,textureNames}
+return {initial,original,parse,brush,entity,rect,face,sealTexture,stampScene,rebuild,mapWad,credit,MARK,addPart,partGeometry,photoTexture,indexPhoto,lib,wad,textureRGBA,ideas,generate,zip,bytesTo64,clamp,sub,add,padVerts,textureNames}
 })();

@@ -43,6 +43,8 @@ func token(n int) string {
 func load() {
 	ex, _ := os.Executable()
 	base = filepath.Dir(ex)
+	game = ""
+	tools = ""
 	data, _ := os.ReadFile(filepath.Join(base, "paths.ini"))
 	for _, line := range strings.Split(string(data), "\n") {
 		a, b, ok := strings.Cut(strings.TrimSpace(strings.TrimPrefix(line, "\ufeff")), "=")
@@ -50,6 +52,9 @@ func load() {
 			continue
 		}
 		b = strings.Trim(strings.TrimSpace(b), "\"")
+		if b == "" {
+			continue
+		}
 		if !filepath.IsAbs(b) {
 			b = filepath.Join(base, b)
 		}
@@ -59,6 +64,9 @@ func load() {
 		case "HalfLife":
 			game = filepath.Clean(b)
 		}
+	}
+	if game == "" {
+		game = autoGame()
 	}
 	exeNames = nil
 	for _, dir := range []string{tools, filepath.Join(base, "tools")} {
@@ -98,12 +106,14 @@ func reply(w http.ResponseWriter, v any) {
 }
 
 type request struct {
+	MapName string
 	Map     string
 	Wad     []byte
 	Full    bool
 	Install bool
 }
 type result struct {
+	File      string
 	OK        bool
 	Name      string
 	Folder    string
@@ -208,8 +218,8 @@ func run(in request) (res result) {
 		res.Detail = "未找到完整的四个编译器，请核对 paths.ini 或把编译器放到 tools 目录。"
 		return
 	}
-	if len(in.Map) < 300 || len(in.Map) > 8<<20 || len(in.Wad) < 12 || len(in.Wad) > 32<<20 || string(in.Wad[:4]) != "WAD3" || strings.Count(in.Map, "\"wad\"") != 1 || !strings.Contains(in.Map, "\"wad\" \"studio.wad;\"") || strings.ContainsAny(in.Map, "\x00\\:") || strings.Contains(in.Map, "../") {
-		res.Detail = "输入格式不正确，请从 Studio 重新生成。"
+	if len(in.Map) < 300 || len(in.Map) > 8<<20 || len(in.Wad) < 12 || len(in.Wad) > 32<<20 || string(in.Wad[:4]) != "WAD3" || strings.Count(in.Map, "\"wad\"") != 1 || !strings.Contains(in.Map, "\"wad\" \"studio.wad;\"") || strings.ContainsAny(in.Map, "\x00\\") || strings.Contains(in.Map, "../") {
+		res.Detail = "检查输入大小、WAD 引用与路径。MAP 限 8 MB，WAD 限 32 MB，资源请用相对路径和正斜杠。"
 		return
 	}
 	if strings.Count(in.Map, " UKS_UNBOBO [") != 1 || !strings.Contains(in.Map, `"_uks_credit" "Unbobo KZ Studio (UKS) | by Unbobo"`) || !validStampWad(in.Wad) {
@@ -236,10 +246,10 @@ func run(in request) (res result) {
 			return
 		}
 	}
-	args := [][]string{{"-nowadtextures", name}, {name}, {"-fast", name}, {"-bounce", "1", "-chart", name}}
+	args := [][]string{{"-nowadtextures", "-threads", "4", name}, {"-threads", "4", name}, {"-threads", "4", "-fast", name}, {"-threads", "4", "-bounce", "1", "-chart", name}}
 	if in.Full {
-		args[2] = []string{name}
-		args[3] = []string{"-extra", "-bounce", "3", "-chart", name}
+		args[2] = []string{"-threads", "4", name}
+		args[3] = []string{"-threads", "4", "-extra", "-bounce", "3", "-chart", name}
 	}
 	var out bytes.Buffer
 	for i, exe := range exeNames {
@@ -253,9 +263,11 @@ func run(in request) (res result) {
 		logfile, _ := os.ReadFile(filepath.Join(dir, name+".log"))
 		ll := strings.ToLower(string(logfile))
 		if err != nil || isfile(filepath.Join(dir, name+".err")) || strings.Contains(ll, "leak in hull") || strings.Contains(ll, "**** leaked") || i == 1 && !isfile(filepath.Join(dir, name+".prt")) {
-			res.Detail = filepath.Base(exe) + " 未通过，请查看日志和点文件。"
+			res.Detail = reason(ll+"\n"+out.String(), i) + " 阶段程序 " + filepath.Base(exe)
 			if err != nil {
-				res.Detail += " " + err.Error()
+				if !strings.Contains(err.Error(), "exit status") {
+					res.Detail += " 请确认完整解压到可写的英文路径。" + err.Error()
+				}
 			}
 			s := out.String()
 			if len(s) > 3600 {
@@ -278,13 +290,22 @@ func run(in request) (res result) {
 			return
 		}
 	}
+	if !embeddedTextures(b) {
+		res.Detail = "BSP 中存在没有内嵌图像数据的贴图，请检查配套 WAD。"
+		return
+	}
 	if !signedBSP(b) {
 		res.Detail = "没有在 BSP 中读回 UKS 签名面和原始纹理。请核对编译器日志，未复制到游戏。"
 		return
 	}
+	res.File, e = saveBSP(dir, in.MapName, b)
+	if e != nil {
+		res.Detail = "成品 BSP 保存失败。" + e.Error()
+		return
+	}
 	res.OK = true
 	res.Ms = time.Since(start).Milliseconds()
-	res.Detail = "编译完成，已核验 UKS 隐藏签名与 −Z 朝向。BSP 保留在构建目录。"
+	res.Detail = "已生成 BSP，贴图已内嵌，隐藏署名与 −Z 朝向已核验。"
 	if !in.Install {
 		return
 	}
@@ -307,7 +328,7 @@ func run(in request) (res result) {
 	}
 	lastName = name
 	res.Installed = true
-	res.Detail = "已核验 UKS 隐藏签名与 −Z 朝向。独立试跳副本已复制到 cstrike\\maps。"
+	res.Detail = "BSP 已生成，贴图和隐藏署名已核验。独立试跳副本已复制到 cstrike\\maps。"
 	return
 }
 func serve(w http.ResponseWriter, r *http.Request) {
@@ -320,6 +341,10 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	path := strings.TrimPrefix(r.URL.Path, "/"+key+"/")
+	if path == "bsp" && r.Method == "GET" {
+		download(w, r)
+		return
+	}
 	if path == "" && r.Method == "GET" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; worker-src blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
@@ -336,9 +361,11 @@ func serve(w http.ResponseWriter, r *http.Request) {
 	}
 	defer mu.Unlock()
 	switch path {
+	case "image", "plan":
+		handleAI(w, r, path)
 	case "status":
 		load()
-		reply(w, map[string]any{"tools": tools, "maps": mapdir(), "ready": len(exeNames) == 4, "game": isdir(mapdir()), "launch": isfile(filepath.Join(game, "hl.exe")) && runtime.GOOS == "windows"})
+		reply(w, map[string]any{"ai": strings.TrimSpace(os.Getenv("OPENAI_API_KEY")) != "", "tools": tools, "maps": mapdir(), "ready": len(exeNames) == 4, "game": isdir(mapdir()), "launch": isfile(filepath.Join(game, "hl.exe")) && runtime.GOOS == "windows"})
 	case "build":
 		var req request
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 58<<20))
@@ -347,10 +374,14 @@ func serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(w, run(req))
+	case "match":
+		matchWad(w, r)
+	case "reveal":
+		reveal(w)
 	case "launch":
 		var x struct{ Name string }
 		json.NewDecoder(io.LimitReader(r.Body, 1000)).Decode(&x)
-		if runtime.GOOS != "windows" || x.Name != lastName || lastName == "" || !isfile(filepath.Join(mapdir(), lastName+".bsp")) || !isfile(filepath.Join(game, "hl.exe")) {
+		if game == "" || runtime.GOOS != "windows" || x.Name != lastName || lastName == "" || !isfile(filepath.Join(mapdir(), lastName+".bsp")) || !isfile(filepath.Join(game, "hl.exe")) {
 			reply(w, result{Detail: "请在游戏控制台输入试跳命令。"})
 			return
 		}
@@ -376,13 +407,13 @@ func main() {
 	}
 	origin = "http://" + ln.Addr().String()
 	url := origin + "/" + key + "/"
-	fmt.Println("Unbobo KZ Studio (UKS) | Local preview only | Close this window to stop.")
+	fmt.Println("Unbobo KZ Studio 0.8 (UKS) | 编辑器已启动，使用时请保留此窗口。关闭窗口即可停止服务。")
 	fmt.Println(url)
 	if runtime.GOOS == "windows" {
 		sys := os.Getenv("SystemRoot")
 		cmd := exec.Command(filepath.Join(sys, "System32", "rundll32.exe"), "url.dll,FileProtocolHandler", url)
 		if e := cmd.Start(); e != nil {
-			fmt.Println("Open the URL above in Chrome or Edge.")
+			fmt.Println("浏览器未自动打开时，请将上方网址复制到 Chrome 或 Edge。")
 		}
 	}
 	srv := http.Server{Handler: http.HandlerFunc(serve), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 100 * time.Second, IdleTimeout: 60 * time.Second}
