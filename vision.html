@@ -1,0 +1,79 @@
+<dialog id="bvisionDialog" aria-labelledby="bvisionTitle">
+ <header class="vBar">
+  <h2 id="bvisionTitle">参考图建造</h2>
+  <div class="vSwitch" role="group" aria-label="识别方式">
+   <button id="bvisionLocal" aria-pressed="true" class="active">离线识别</button>
+   <button id="bvisionOnline" aria-pressed="false">视觉 API</button>
+  </div>
+  <span class="spc"></span>
+  <button id="bvisionClose" aria-label="关闭参考图建造" title="关闭 (Esc)" class="ghost">×</button>
+ </header>
+ <div class="vMain">
+  <section class="vWork">
+   <div class="vBar">
+    <input type="file" id="bvisionFile" accept="image/png,image/jpeg,image/webp">
+    <button id="bvisionPick">选择图片</button>
+    <button id="bvisionExample">载入示例</button>
+    <button id="bvisionRemove" class="ghost" hidden>移除</button>
+    <span class="spc"></span>
+    <label class="vInline" id="bvisionOverlayLabel" hidden><input type="checkbox" id="bvisionOverlay" checked>显示识别结果</label>
+   </div>
+   <div id="bvisionDrop">
+    <button id="bvisionEmpty">
+     <svg aria-hidden="true" viewBox="0 0 100 68" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <rect x="7" y="5" width="72" height="52" rx="6" opacity=".45"/><circle cx="25" cy="20" r="5"/>
+      <path d="M8 44 29 29 43 41 59 21 79 37M61 57H35"/>
+      <path d="m72 45 12-6 12 6v13l-12 6-12-6zM72 45l12 6 12-6M84 51v13"/>
+     </svg>
+     <strong>点击选图，或拖放到这里</strong>
+     <span>也可按 Ctrl + V 粘贴图片</span>
+     <small>PNG、JPG 或 WebP · 最大 24 MB</small>
+    </button>
+    <canvas id="bvisionImage" width="1" height="1" aria-label="图片预览，点击识别区域可排除或恢复" hidden></canvas>
+   </div>
+   <div class="vBar vInfo">
+    <span id="bvisionStatus" role="status"></span><span class="spc"></span>
+    <div id="bvisionPalette"></div><button class="ghost" id="bvisionRestore" hidden>全部恢复</button>
+   </div>
+   <div id="bvisionGroups" hidden>
+    <div class="vBar"><strong>选择要建造的构件</strong><span class="spc"></span><span class="note">展开可调整偏移</span></div>
+    <div id="bvisionResults"></div>
+   </div>
+  </section>
+  <section class="vOptions" id="bvisionOptions">
+   <div id="bvisionOffline" class="vStack">
+    <label>识别内容<select id="bvisionMode"><option value="plan">俯视轮廓</option><option value="markers">红点跳台</option><option value="height">灰度地形</option></select></label>
+    <div class="vHint" id="bvisionGuide"></div>
+   </div>
+   <div id="bvisionCloud" class="vStack" hidden>
+    <div class="vBar"><strong id="bvisionProvider"></strong><span class="spc"></span><button id="bvisionSetup">配置 API</button></div>
+    <div class="vPair">
+     <label>图片视角<select id="bvisionView"><option value="auto">自动判断</option><option value="top">俯视图</option><option value="front">正视图</option><option value="perspective">透视场景</option></select></label>
+     <label>建造重点<select id="bvisionFocus"><option value="balanced">整体布局</option><option value="route">跳跃路线</option><option value="architecture">建筑结构</option><option value="terrain">地形岩壁</option></select></label>
+    </div>
+    <label>希望保留或改变什么？<textarea id="bvisionPrompt" rows="3" maxlength="2400" placeholder="例如，保留两侧岩壁，中央留出通道，沿右侧布置一组跳台。"></textarea></label>
+   </div>
+   <div class="vPair">
+    <label>整图宽度 (u)<input type="number" id="bvisionWidth" min="128" max="4096" value="1024"></label>
+    <label id="bvisionHeightLabel"><span id="bvisionHeightText">拉伸高度 (u)</span><input type="number" id="bvisionHeight" min="8" max="1024" value="128"></label>
+    <label id="bvisionOrderLabel" hidden>路线顺序<select id="bvisionOrder"><option value="x">从左到右</option><option value="-x">从右到左</option><option value="y">从上到下</option><option value="-y">从下到上</option></select></label>
+    <label id="bvisionSizeLabel" hidden>跳台边长 (u)<input type="number" id="bvisionSize" min="16" max="256" value="64"></label>
+    <label id="bvisionStepLabel" hidden>每台升降 (u)<input type="number" id="bvisionStep" min="-128" max="128" value="0"></label>
+    <label id="bvisionDetailLabel">精细度 (8–32)<input type="number" id="bvisionDetail" min="8" max="32" value="16"></label>
+    <label id="bvisionAreaLabel">最小面积 (像素)<input type="number" id="bvisionArea" min="1" max="100" value="12"></label>
+    <label id="bvisionInvertLabel" class="vInline"><input type="checkbox" id="bvisionInvert">反转明暗</label>
+    <label id="bvisionThresholdLabel" class="vWide"><span class="vBar"><span id="bvisionThresholdText">明暗阈值</span><span class="spc"></span><output id="bvisionValue" for="bvisionThreshold">144</output></span><input type="range" id="bvisionThreshold" min="0" max="255" value="144"></label>
+   </div>
+   <div id="bvisionMaterialRow"><label>表面纹理<select id="bvisionMaterial"><option value="current">当前纹理</option><option value="match">按区域颜色匹配已有纹理</option></select></label></div>
+   <div id="bvisionSend" class="vStack" hidden>
+    <div class="vHint">请选择支持读图的建造规划模型。点击分析后，将发送缩放后的图片、描述、视角、重点和宽度。<div><!--API_PRICING--></div></div>
+    <button id="bvisionAnalyze">分析参考图</button>
+   </div>
+   <div class="vHint" id="bvisionOrigin"></div>
+  </section>
+ </div>
+ <footer class="vBar">
+  <div><div id="bvisionError" role="alert" hidden></div><div id="bvisionTip">预览后确认应用，才会写入地图。</div></div>
+  <span class="spc"></span><button id="bvisionRun" class="primary" disabled>生成预览</button>
+ </footer>
+</dialog>

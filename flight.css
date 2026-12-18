@@ -1,0 +1,11 @@
+#bench .pane,#viewport.uksFlying{-webkit-user-select:none;user-select:none}
+#bench .pane>canvas,#viewport.uksFlying canvas{touch-action:none;overscroll-behavior:none;-webkit-user-drag:none}
+#bench #bperspective{cursor:grab}
+#bench .pane>canvas.uksPanning,#bench #bperspective:active{cursor:grabbing}
+#bench .pane.uksLocked>canvas,#viewport.uksLocked canvas{cursor:none!important}
+#bench .pane.uksFlying::after,#viewport.uksFlying::after{content:"";position:absolute;left:50%;top:50%;width:15px;height:15px;transform:translate(-50%,-50%);z-index:3;pointer-events:none;background:linear-gradient(#e1fff8 0 0) center/15px 1px no-repeat,linear-gradient(#e1fff8 0 0) center/1px 15px no-repeat;filter:drop-shadow(0 0 1px #061622) drop-shadow(0 0 2px #03141e)}
+#bench .pane.uksFlying .viewhint{color:#ceffef;background:#0c262cd9;border-radius:5px;max-width:calc(100% - 24px);padding:4px 7px;line-height:1.55;text-shadow:none}
+#bench .pane.uksFlying #bfly{color:#b8ffe5;border-color:#49997f;background:#153e36}
+#bench #bfly{white-space:nowrap}
+#bench .pane.uksFlying{box-shadow:inset 0 0 0 1px var(--mint)}
+@media(max-width:1030px){#bench .pane .ph{gap:3px;left:6px;right:6px}#bench .pane .ph button{padding-inline:4px}#bench .pane .ph .badge{gap:4px;padding-inline:6px}}

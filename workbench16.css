@@ -1,0 +1,98 @@
+/* Two visible rows. The rest of the tools remain keyboard-accessible. */
+#bench {grid-template-rows:50px 48px 0 minmax(280px,1fr) auto 27px}
+#bench:has(#brefineBar:not([hidden])){grid-template-rows:50px 48px 0 minmax(246px,1fr) auto 27px}
+#bench .aibar{grid-row:5}
+#bench .footb{grid-row:6}
+#bench .bar16{gap:2px;flex:none}
+#bench .bar16 button{font-size:13px;padding:6px 9px;font-weight:560;gap:7px}
+#bench .bar16 button::after{content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-1.5px) rotate(45deg);opacity:.68}
+#bench .bar16 [aria-expanded=true]{background:color-mix(in srgb,currentColor 16%,transparent)}
+#bench .menu16{position:fixed;background:var(--surf);padding:6px;border:1px solid var(--border);border-radius:10px;box-shadow:0 15px 40px #0004;display:grid;gap:2px;z-index:90;min-width:222px;max-height:calc(100dvh - 68px);overflow:auto}
+#bench .menu16 hr{border:none;background:var(--border);width:100%;height:1px;margin:4px 0}
+#bench .menu16 button{background:transparent;text-align:left;justify-content:flex-start;gap:8px;height:34px;font-size:13px;padding:7px 10px;border:0;color:inherit}
+#bench .menu16 button:hover,#bench .menu16 button:focus-visible{outline:0;color:var(--mint);background:color-mix(in srgb,var(--mint) 11%,var(--surf))}
+#bench .menu16 button:disabled{opacity:.44}
+#bench .menu16 [data-shortcut]::after{content:attr(data-shortcut);margin-left:auto;font-size:11px;color:var(--light)}
+#bench .menu16 #bbackup span{order:2;color:var(--light);margin-left:auto;font-size:11px}
+#bench .menu16 #bbackup .warn{color:var(--gold)}
+#bench .subb{gap:5px;overflow-y:hidden}
+#bench .subb button[data-mode]{font-size:14px;line-height:20px;letter-spacing:.02em;font-weight:620;padding:6px 10px;border-bottom:2px solid color-mix(in srgb,var(--tool16) 65%,transparent);color:color-mix(in srgb,var(--tool16) 67%,var(--ink));border-radius:5px}
+#bench [data-mode]{--tool16:#72dec2}
+#bench :is([data-mode=block],[data-mode=poly]){--tool16:#7cb5ff}
+#bench :is([data-mode=cut],[data-mode=hole]){--tool16:#ffac77}
+#bench [data-mode=vertex]{--tool16:#cf9aff}
+#bench [data-mode=point]{--tool16:#fbda7c}
+html[data-theme=light] #bench [data-mode]{--tool16:#007367}
+html[data-theme=light] #bench :is([data-mode=block],[data-mode=poly]){--tool16:#1556ad}
+html[data-theme=light] #bench :is([data-mode=cut],[data-mode=hole]){--tool16:#a23f06}
+html[data-theme=light] #bench [data-mode=vertex]{--tool16:#7331bd}
+html[data-theme=light] #bench [data-mode=point]{--tool16:#875207}
+#bench .subb button[data-mode]:is(:hover,.active){border-color:var(--tool16);background:color-mix(in srgb,var(--tool16) 14%,var(--surf));color:var(--tool16)}
+#bench .subb #bbasicEntity{color:var(--mint);font-size:13px;font-weight:640}
+#bench #bclass{font:600 12px/21px system-ui,sans-serif;cursor:pointer;min-width:0}
+#bench #bclass:hover{text-decoration:underline}
+#bench #bclass[data-kind=entity]{color:var(--cyan)}
+#bench #bclass.locked16{color:var(--gold)}
+#bench .brush16{display:grid;gap:6px;padding:11px;border-radius:8px;background:var(--bg);border:1px solid var(--border);margin:10px 0}
+#bench .brush16>div{display:grid;grid-template-columns:68px minmax(0,1fr);gap:4px;align-items:baseline;overflow-wrap:anywhere}
+#bench .brush16 small{color:var(--light)}
+#bench .brush16 pre{max-height:130px;margin:6px 0}
+#bench .texture16{gap:5px;flex:none}
+#bench .texture16 select{width:0;flex:1;padding:4px 6px;text-overflow:ellipsis}
+#bench .texture16 button{font-size:18px;min-width:26px;padding:2px 5px}
+#bench .texture16 span{font:11px/20px Consolas,monospace;color:var(--light);white-space:nowrap}
+#bench .matb{min-height:328px}
+#bench #btiles>.note{grid-column:1/-1}
+#bench #bskyChoose16{color:var(--mint)}
+#bench .topb{gap:5px}
+#bench .topb .vr{margin:0 3px}
+#bench .topb #bfileName{display:inline-block;flex:0 1 auto;min-width:32px}
+#bench .topb button{flex-shrink:0}
+#bench #bpoint{max-width:135px}
+@media(max-width:1310px){
+ #bench .subb{gap:3px;padding-inline:7px}
+ #bench .subb button[data-mode]{padding:6px 8px}
+ #bench .subb .vr{margin-inline:1px}
+ #bench .topb{padding-inline:9px;gap:3px}
+ #bench .topb button{padding-inline:7px}
+}
+@media(max-width:1150px){
+ #bench .topb .vr,#bench .subb .vr{display:none}
+ #bench .subb button[data-mode]{padding:5px 6px}
+ #bench .subb input{width:44px}
+ #bench .subb select{max-width:115px;padding-inline:4px}
+ #bench .subb label{gap:3px}
+ #bench .subb{gap:2px}
+ #bench .topb button{padding-inline:5px}
+ #bench #bpoint{max-width:92px}
+ #bench .bar16 button{font-size:12.5px;gap:4px}
+}
+@media(max-width:1020px){
+ #bench .subb button[data-mode]{font-size:13px;padding:5px}
+ #bench .topb #bfileName{max-width:100px}
+ #bench .topb button{padding-inline:4px}
+ #bench .subb #bbasicEntity{font-size:12px}
+}
+html[data-theme] #bench .subb button.ghost[data-mode]:not(.active):not(:hover){
+ color:color-mix(in srgb,var(--tool16) 80%,var(--ink));
+ border-bottom:2px solid color-mix(in srgb,var(--tool16) 65%,transparent);
+ background:color-mix(in srgb,var(--tool16) 5%,transparent)
+}
+html[data-theme] #bench .subb button.ghost[data-mode].active{
+ color:var(--tool16);border:1px solid var(--tool16);border-bottom-width:3px;
+ background:color-mix(in srgb,var(--tool16) 12%,var(--surf))
+}
+#bench .subb #bpoint{min-width:54px}
+#bench .bar16 [aria-expanded=true]{outline:1px solid currentColor}
+#bench .matb{gap:6px}
+#bench .inspectorActions166{display:grid;grid-template-columns:1.25fr 1.25fr .9fr .62fr;gap:4px;margin-top:11px}
+#bench .inspectorActions166 button{min-width:0;padding-inline:2px;font-size:11.5px;white-space:nowrap}
+#bench .brushActions166{padding:8px 12px;border-bottom:1px solid var(--border)}
+#bench #bmaterialMenu16{flex:none;white-space:nowrap}
+#bench #bmaterialMenu16::after{content:"▾";font-size:9px;color:var(--light)}
+#bench .geometryTitle166{grid-column:1/-1;margin:6px 0 1px;padding:3px 1px;border-bottom:1px solid var(--border);font-size:12px;line-height:1.45;color:var(--light)}
+#bench #bsource16{min-width:0}
+#bench #bsearch{width:100%}
+#bench #bclass[data-kind=entity]{color:var(--mint)}
+
+#bench .auditline [data-repair165]{margin-left:6px;color:var(--mint)}

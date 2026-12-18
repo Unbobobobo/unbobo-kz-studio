@@ -1,0 +1,78 @@
+<style>
+.uksDialog .apiEntry{display:flex;align-items:center;gap:18px;justify-content:space-between;flex:none}
+.uksDialog .apiEntry p{margin:0;font-size:12px;line-height:1.75;color:var(--subtle)}
+.uksDialog .apiEntry button{padding:8px 13px;background:var(--soft);font-weight:600;color:var(--fine)}
+.uksDialog .apiEntry button:hover{border-color:var(--fine)}
+#welcomeDialog .apiEntry{margin:0 30px;padding:11px 0;border-top:1px solid var(--stroke)}
+#welcomeDialog .apiEntry button{min-width:104px;white-space:nowrap}
+#welcomeDialog .apiEntry p:has(#welcomePricing){text-wrap:pretty}
+#welcomePricing{display:block;margin-top:4px}
+#welcomePricing,#apiDialog #apiPricing{text-wrap:balance}
+#apiDialog #apiPricing{padding:8px 12px;margin:9px 0;background:var(--soft);border-left:3px solid var(--fine);font-size:12px;line-height:1.65}
+#apiTryStatus{white-space:pre-line}
+@media(max-height:720px){#welcomeDialog .apiEntry{padding-block:8px}}
+@media(max-width:525px){#welcomeDialog .apiEntry{margin-inline:17px;gap:10px}#welcomeDialog .apiEntry button{min-width:88px;padding-inline:6px}}
+#settingsDialog .apiEntry{padding-top:16px;margin-top:14px;border-top:1px solid var(--stroke)}
+#apiDialog{width:800px}
+#apiDialog .apiBody{min-height:0;overflow:auto;padding:23px 26px 18px}
+#apiDialog h2{font-size:21px;margin:0}
+#apiDialog p{font-size:13px;line-height:1.7;margin:4px 0 0;color:var(--subtle)}
+#apiDialog .apiGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:17px 0 14px}
+#apiDialog .apiGrid[hidden]{display:none}#apiDialog fieldset{margin:0;min-width:0;border:1px solid var(--stroke);border-radius:12px;padding:16px;background:var(--soft)}
+#apiDialog .apiLine{display:flex;gap:6px;justify-content:space-between;align-items:center}
+#apiDialog h3{font-size:16px;color:var(--heading)}
+#apiDialog .apiState{font-size:12px;color:var(--subtle)}
+#apiDialog .apiState[data-ready=yes]{color:var(--fine)}
+#apiDialog label{display:block;cursor:default}
+#apiDialog :is(input,select){background:var(--surface);border-color:var(--stroke);color:var(--heading);border-radius:6px;padding:8px 10px;width:100%;margin-top:5px;height:39px}
+#apiDialog input{font:13px ui-monospace,Consolas,monospace}
+#apiDialog input::placeholder{color:var(--subtle);font:12px system-ui,sans-serif}
+#apiDialog .apiField{margin-top:13px}
+#apiDialog .apiMini,#apiDialog a{color:var(--fine);font-size:12px;padding:0;background:none;border:none;text-decoration:none}
+#apiDialog .apiMini:hover,#apiDialog a:hover{text-decoration:underline;text-underline-offset:3px}
+#apiDialog .apiHelp{min-height:38px;margin:4px 0;color:var(--subtle);font-size:12px;line-height:1.6}
+#apiDialog .apiEnv{font-size:11px;margin-top:10px;letter-spacing:0;color:var(--subtle)}
+#apiDialog code{color:var(--copy);font-size:12px;overflow-wrap:anywhere}
+#apiDialog .actions{flex:none;padding:14px 26px;gap:10px}
+#apiNotice{color:var(--fine);font-size:12px;flex:1;min-width:160px;overflow-wrap:anywhere}
+#apiNotice[data-error=yes]{color:#ffb398}
+html[data-theme=light] #apiNotice[data-error=yes]{color:#ac3a10}
+@media(max-width:680px){#apiDialog .apiGrid{grid-template-columns:1fr}#apiDialog .apiBody{padding:18px}#apiDialog .actions{padding:12px 18px}#apiDialog .actions>span{flex-basis:100%}}
+@media(max-height:520px){#welcomeDialog .apiEntry{margin:0 18px;padding:7px 0}#welcomeDialog .welcomeHead{padding:9px 18px}#welcomeDialog .welcomeHead h2{display:none}}
+</style>
+<dialog id="apiDialog" class="uksDialog" aria-labelledby="apiTitle" aria-describedby="apiIntro">
+ <div class="apiBody">
+  <h2 id="apiTitle">AI 与 API</h2>
+  <p id="apiIntro">可只配置一项，也可分别选用不同平台。默认使用本地模式，离线制图和编译都无需密钥。</p>
+  <p id="apiPricing"><!--API_PRICING--></p>
+  <div class="apiGrid" id="apiGrid"></div>
+  <p>主动请求在线识别、预览或生成时，UKS 会发送描述和选用的参考图。AI 配光建议仅发送描述、设置和统计。不会自动发送整个工程。</p>
+  <p>手填密钥仅供本次运行使用，退出 UKS.exe 后清除。留空沿用同平台密钥，清除后会尝试读取环境变量。</p>
+ </div>
+ <div class="actions">
+  <span role="status" id="apiNotice"></span><button id="apiClose">关闭</button><button class="go" id="apiSave" disabled>应用配置</button>
+ </div>
+</dialog>
+<style>
+.uksDialog .apiEntry button{flex-shrink:0}
+#apiDialog .apiEnv{display:flex;align-items:center;gap:5px;justify-content:space-between}
+#apiDialog .apiEnv .apiMini{font-weight:600}
+#apiTry{width:480px}
+#apiTry .tryBody{padding:24px 26px;overflow:auto}
+#apiTry h2{font-size:18px;margin:0 0 5px}
+#apiTry p{font-size:13px;margin:9px 0 0}
+#apiTryTarget{overflow-wrap:anywhere;color:var(--fine)}
+#apiTryPrompt{padding:12px 14px;background:var(--soft);border-radius:8px}
+#apiTryStatus{font-size:13px;color:var(--subtle)}
+#apiTryPicture{display:block;width:142px;height:142px;object-fit:cover;border-radius:8px;margin-top:14px;border:1px solid var(--stroke)}
+#apiTryPicture[hidden],#apiTrySend[hidden]{display:none}
+</style>
+<dialog id="apiTry" class="uksDialog" aria-labelledby="apiTryTitle">
+ <div class="tryBody">
+  <h2 id="apiTryTitle"></h2><div id="apiTryTarget"></div>
+  <p id="apiTryPrompt"></p>
+  <img id="apiTryPicture" alt="本次测试生成的砖墙纹理" hidden>
+  <p role="status" id="apiTryStatus"></p>
+ </div>
+ <div class="actions"><button id="apiTryClose" autofocus>取消</button><button class="go" id="apiTrySend">发送一次测试</button></div>
+</dialog>

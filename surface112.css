@@ -1,0 +1,28 @@
+#bench .pane.surfaceOn:not(.uksFlying) .viewhint,#bench .pane.uksFlying .surfacePanel{display:none}
+#bench .surfacePanel{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);background:color-mix(in srgb,var(--surf) 95%,transparent);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 18px #08131f42;max-width:calc(100% - 14px);width:max-content;font-size:12px;padding:6px 10px;pointer-events:none;line-height:1.4}
+#bench .surfaceStatus{text-align:center;color:var(--mint);font-weight:600;letter-spacing:.15px;font-variant-numeric:tabular-nums}
+#bench .surfacePanel.invalid .surfaceStatus{color:#ff9a90}
+html[data-theme="light"] #bench .surfacePanel.invalid .surfaceStatus{color:#ac2d21}
+#bench .surfaceRow{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:5px}
+#bench .surfaceRow label{display:flex;flex-direction:row;align-items:center;gap:4px;color:var(--light);font-size:12px;flex:1;min-width:0}
+#bench .surfaceRow input[type=number]{width:60px;min-width:0;padding:3px 4px;text-align:center}
+#bench .surfaceRow input::-webkit-inner-spin-button{display:none}
+#bench .surfaceRow button{padding:3px 9px;flex:none}
+#bench .ph #bsurface3{font-weight:650}
+@container(max-width:540px){
+ #bench .ph:has(#bsurface3){gap:3px;left:6px;right:6px}
+ #bench .ph:has(#bsurface3) button{padding:4px;font-size:11px}
+ #bench .ph:has(#bsurface3) .badge{padding:4px;gap:0;font-size:0}
+ #bench .ph:has(#bsurface3) .badge b{font-size:11px}
+ #bench .surfacePanel{padding:5px 7px;bottom:6px;font-size:11px}
+ #bench .surfaceRow{gap:5px}
+ #bench .surfaceRow label{gap:2px;font-size:11px}
+ #bench .surfaceRow button{padding:3px 6px;font-size:11px}
+ #bench .surfaceRow input[type=number]{width:49px}
+}
+@container(max-width:330px){#bench .ph:has(#bsurface3) .badge{display:none}}
+@container(max-width:380px){
+ #bench .surfaceRow input[type=number]{width:45px}
+ #bench .surfaceRow{gap:3px}
+ #bench .surfaceRow button{padding:3px 4px}
+}

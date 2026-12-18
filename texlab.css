@@ -1,0 +1,122 @@
+/* Texture workshop. Both preparation modes share one temporary library. */
+#bench #btxDialog,#bench #btex{
+ --tx-tint:color-mix(in srgb,var(--mint) 9%,var(--surf));
+ --tx-edge:color-mix(in srgb,var(--mint) 42%,var(--border));
+ --tx-base:color-mix(in srgb,var(--bg) 80%,var(--surf));
+ padding:0;overflow:hidden
+}
+#bench #btxDialog{width:min(1110px,96vw);max-width:96vw;height:min(700px,94dvh)}
+#bench #btxDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#bench #btex{width:min(826px,94vw)}
+#bench #btex .tcols{padding:18px 22px 20px;max-height:calc(94dvh - 66px);overflow:auto}
+#bench .txBar,#bench .txTabs{display:flex;min-width:0;gap:8px;align-items:center}
+#bench .txHeader,#bench .txFooter{padding:13px 19px}
+#bench .txHeader{border-bottom:1px solid var(--border)}
+#bench .txHeader strong{font-size:17px;margin-right:12px;white-space:nowrap}
+#bench .txHeader strong svg{color:var(--mint);width:20px;height:20px}
+#bench .txHeader small{font-size:12px;color:var(--light)}
+#bench .txHeader .txClose{font-size:22px;width:32px;padding:0;height:32px}
+#bench .txTabs{background:var(--tx-base);border:1px solid var(--border);padding:3px;border-radius:9px;gap:2px}
+#bench .txTabs button{background:none;border-color:transparent;color:var(--light);padding:4px 14px;font-size:13px}
+#bench .txTabs button:hover,#bench .txTabs button.active,#bench #btxDialog .txAccent{
+ color:var(--mint);background:var(--tx-tint);border-color:var(--tx-edge);font-weight:600}
+#bench #btxDialog .txAccent:hover{background:color-mix(in srgb,var(--mint) 18%,var(--surf))}
+#btxDialog .txBody{display:grid;grid-template-columns:clamp(215px,20vw,248px) minmax(0,1fr) clamp(262px,25vw,296px);min-height:0}
+#btxDialog .txBody>div{min-width:0;min-height:0}
+#btxDialog .txQueue{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:9px;padding:16px 12px;border-right:1px solid var(--border);background:var(--surf)}
+#btxDialog .txQueue button{flex:1;padding-inline:6px}
+#btxDialog .txQueue .txQueueTitle{padding:0 4px}
+#bench #btxDialog .txQueueTitle button,#bench #btxAllRoles{flex:none;padding:2px 5px}
+#btxDialog .txQueueFoot{border-top:1px solid var(--border);padding-top:12px}
+#btxList{overflow:auto;scrollbar-width:thin}
+#btxList:empty:before{content:attr(data-empty-label);display:block;color:var(--light);font-size:12px;line-height:1.75;padding:10px 6px}
+#btxDialog .txItem{display:flex;align-items:center;gap:7px;min-width:0;padding:6px 6px 6px 8px;border:1px solid transparent;border-radius:8px;margin-bottom:4px}
+#btxDialog .txItem.current{border-color:var(--tx-edge);background:var(--tx-tint)}
+#btxDialog .txItem:hover{background:var(--tx-tint)}
+#bench #btxList .txItem button{display:flex;align-items:center;gap:8px;justify-content:flex-start;min-width:0;border:0;background:transparent;padding:0;text-align:left;color:inherit}
+#btxList .txItem canvas{width:43px;height:43px;border-radius:5px;flex:none}
+#btxList .txItem span{min-width:0;display:block}
+#btxList .txItem b,#btxList .txItem small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+#btxList .txItem b{font:600 12px/1.7 ui-monospace,Consolas,monospace}
+#btxList .txItem.invalid b{color:var(--gold)}
+#btxList .txItem small{color:var(--light)}
+#btxDialog .txCenter{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px 18px 11px}
+#bench #btxDialog .txTools button,#bench #btxDialog .txMeta button{padding:4px 8px}
+#btxCaption{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#btxDrop{border:1px dashed var(--border);border-radius:10px;position:relative;display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr);min-height:0;min-width:0;overflow:hidden;
+ background:radial-gradient(color-mix(in srgb,var(--light) 17%,transparent) .9px,transparent 1.1px) 50% 50%/16px 16px,var(--tx-base)}
+#btxDrop.loaded{border-style:solid}
+#bench #btxEmpty{height:100%;width:100%;color:inherit;background:transparent;border:0;flex-direction:column;gap:8px}
+#bench #btxEmpty svg{color:var(--mint);width:78px;height:78px;margin-bottom:6px}
+#bench #btxEmpty strong{font-size:15px}
+#btxEmpty span,#btxEmpty small,#btxDemo>span{color:var(--light);font-size:12px}
+#bench #btxDrop.over,#bench #btxDrop:has(#btxEmpty:hover){border-color:var(--mint)}
+#bench #btxPreview,#bench #btxSource{display:block;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;image-rendering:pixelated}
+#bench #btxSource{cursor:crosshair;touch-action:none;image-rendering:auto}
+#btxDemo{width:100%;display:grid;place-items:center;gap:16px;padding:18px}
+#btxSamples{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,47vh);gap:10px}
+#btxSamples div{min-width:0;text-align:center;font-size:12px;color:var(--light)}
+#btxSamples canvas{display:block;width:100%;aspect-ratio:1;border-radius:7px;margin-bottom:5px}
+#btxDialog .txMeta{min-height:29px}
+#btxInfo{font-variant-numeric:tabular-nums;line-height:1.5}
+#bench #btxSide{background:var(--surf);border-left:1px solid var(--border);padding:17px 18px;overflow:auto;scrollbar-width:thin}
+#btxDialog .txStack{display:flex;flex-direction:column;gap:12px}
+#btxDialog .txSection{font-size:14px;font-weight:650}
+#btxDialog .txDivider{height:1px;background:var(--border);margin:1px 0}
+#bench #btxDialog label{display:flex;gap:5px;flex-direction:column;min-width:0}
+#bench #btxDialog .txInline{flex-direction:row;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
+#bench #btxDialog input:not([type=checkbox]),#bench #btxDialog select{width:100%}
+#bench #btxDialog input[type=range]{padding:0;border:0;accent-color:var(--mint);cursor:pointer}
+#bench #btxDialog input[type=checkbox]{flex:none;accent-color:var(--mint);cursor:pointer}
+#btxDialog .txGrid,#btxRoles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#btxRoles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#bench #btxRoles label{justify-content:center;border:1px solid var(--border);border-radius:6px;padding:6px 2px}
+#bench #btxRoles label:has(:checked){background:var(--tx-tint);color:var(--mint);border-color:var(--tx-edge)}
+#bench #btxDialog textarea{resize:vertical;min-height:64px;line-height:1.5}
+#bench #btxReference{gap:4px}
+#bench #btxReference button{padding-inline:6px;flex:1;white-space:nowrap}
+#btxRefThumb{width:32px;height:32px;flex:none;border-radius:5px}
+#btxPalette{display:flex;border:1px solid var(--border);border-radius:5px;overflow:hidden}
+#btxPalette i{width:24px;height:17px}
+#btxFamily .txBar:has(#btxEngine){align-items:flex-end}
+#btxFamily .txFlex{flex:1}
+#btxSeedLabel{width:80px}
+#btxDialog .txHint,#btxStatus,#btxError{font-size:12px;line-height:1.55;color:var(--light);overflow-wrap:anywhere}
+#bench #btxDialog button:disabled,#bench #btxDialog input:disabled,#bench #btxDialog select:disabled{opacity:.48;cursor:default}
+#btxDialog .txFooter{border-top:1px solid var(--border)}
+#btxDialog .txFooter button{white-space:nowrap;flex:none}
+#btxDialog .txFeedback{min-width:0;max-height:52px;overflow:auto;scrollbar-width:thin}
+#btxError{color:var(--gold)}
+#bench #btxAdd{padding-inline:18px}
+#bench #btxName,#bench #btxPrefix{text-transform:uppercase}
+#bench #btxQuick,#bench #bwad{white-space:nowrap;flex:none;padding-inline:6px}
+#bench .matb>.hd{gap:6px}
+@media(max-width:1100px){
+ #bench #btxSide{padding-inline:13px}
+ #btxDialog .txQueue{padding-inline:10px}
+ #btxDialog .txCenter{padding-inline:13px}
+ #bench #btxQuick,#bench #bwad{padding-inline:4px}
+}
+@media(max-height:710px){
+ #bench .txHeader,#bench .txFooter{padding-block:9px}
+ #btxDialog .txStack{gap:8px}
+ #bench #btxSide{padding-block:12px}
+ #btxDialog .txQueue,#btxDialog .txCenter{padding-block:12px}
+ #bench #btxDialog .txGrid{gap:8px}
+ #bench #btex .tfields{gap:9px}
+ #bench #btex .tcols{padding-block:13px}
+}
+#bench .matb.txDrag{outline:2px dashed var(--mint);outline-offset:-5px;background:color-mix(in srgb,var(--surf) 91%,var(--mint))}
+#bench .matb>.hd{white-space:nowrap}
+#bench #btexnum{white-space:nowrap;min-width:0;text-overflow:ellipsis;overflow:hidden}
+#bench #btxExpand{gap:2px;font-size:13px;padding:0;letter-spacing:.3px;font-weight:650;color:inherit}
+#bench #btxExpand svg{width:13px;height:13px;color:var(--light)}
+#bench #btxExpand:hover,#bench #btxExpand[aria-pressed=true]{color:var(--mint);background:transparent}
+#bench #btxExpand[aria-pressed=true] svg{transform:rotate(180deg)}
+#binspector.txExpanded>div:not(.matb){display:none}
+#bench #binspector.txExpanded .matb{min-height:0;height:100%}
+#bench #btiles{overscroll-behavior:contain}
+#bench #btxList{overscroll-behavior:contain}
+#bench #btxCaption{font-size:12px}
+#bench #btxDialog .txTools>*:not(#btxCaption,.spc){flex:none}
+@media(max-width:1100px){#bench .matb>.hd{gap:4px}}

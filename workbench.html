@@ -1,0 +1,220 @@
+<style>
+html[data-kz="off"] [data-kz-only]{display:none!important}
+#bench #bmodeLabel{font-size:11px;line-height:18px;border:1px solid var(--border);padding:1px 7px;color:var(--light);border-radius:5px;white-space:nowrap}
+html[data-kz="off"] #bench .topb #bfileName{display:inline-block}
+@media(max-width:910px){#bench #bmodeLabel{display:none}}
+#bench{--surf:#191f27;--border:#313945;--light:#98aabd;--mint:#72e8c0;display:grid;grid-template-columns:minmax(580px,1fr) 286px;grid-template-rows:60px 46px minmax(350px,1fr) auto 29px;background:#10151c;color:#e5edf4;height:100dvh;min-width:940px;min-height:640px;font-size:13px;line-height:1.45;letter-spacing:.05px}
+#classic[hidden],#bench [hidden],#bench[hidden]{display:none!important}
+#bench *{box-sizing:border-box}
+#bench button,#bench input,#bench textarea,#bench select{font-size:12px;color:#d7e0e9;border:1px solid #34404d;background:#232c37;border-radius:6px;line-height:18px;padding:6px 10px;width:auto;max-width:100%;box-shadow:none}
+#bench button{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:500;transition:background .12s}
+#bench svg{width:16px;height:16px;flex:none}
+#bench button:hover{background:#324252;color:white}
+#bench input,#bench select,#bench textarea{background:#11171f;color:#edf4fb;font-variant-numeric:tabular-nums;min-width:0}
+#bench input[type=number]{font:12px/18px Consolas,monospace;padding:5px 6px}
+#bench input[type=checkbox]{margin:0;width:14px;height:14px}
+#bench input[type=file]{display:none}
+#bench button.ghost{background:transparent;border-color:transparent;color:#b9c9db}
+#bench button.ghost:hover{background:#25313e;color:white}
+#bench button.active,#bench button.ghost.active{background:#173b36;color:var(--mint);border-color:#306659}
+#bench .primary{color:#0e3128;background:var(--mint);border-color:var(--mint);font-weight:700}
+#bench .primary:hover{background:#a0f3d7}
+#bench .rowb{display:flex;align-items:center;gap:7px;min-width:0}
+#bench .topb,#bench .subb,#bench .footb{grid-column:1/-1;padding:0 16px;border-bottom:1px solid var(--border);background:#181e26;gap:6px}
+#bench .topb{background:#151a21}
+#bench .subb{padding:0 12px;gap:5px}
+#bench .word{font-size:21px;font-weight:800;letter-spacing:-.7px}
+#bench .word svg{width:33px;height:33px}
+#bench .word small{color:#7b92a9;font-size:11px;font-weight:600;letter-spacing:1px;margin-left:1px}
+#bench .spc{flex:1;min-width:2px}
+#bench .vr{height:21px;width:1px;background:#343d48;margin:0 6px;flex:none}
+#bench .subb button,#bench .subb select{padding:5px 9px}
+#bench .subb small{font-size:11px;opacity:.55;margin-left:3px}
+#bench .subb input{width:58px}
+#bench .note,#bench label{color:var(--light);font-size:12px}
+#bench .subb label{flex-direction:row;align-items:center}
+#bfileName{max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#bviews{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;min-height:0;gap:2px;background:#34404c;position:relative}
+#bviews.solo{grid-template-columns:1fr;grid-template-rows:1fr}
+#bviews.solo>.pane:not(.maxed){display:none}
+#bench .pane{overflow:hidden;min-width:0;min-height:0;position:relative;background:#101620}
+#bench .pane>canvas{width:100%;height:100%;position:absolute;inset:0;touch-action:none;outline:0}
+#bench .ph{position:absolute;left:11px;right:10px;top:10px;display:flex;align-items:center;gap:6px;pointer-events:none;z-index:1}
+#bench .ph>*{pointer-events:auto}
+#bench .ph .badge{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:#c1ceda;padding:5px 9px;background:#19222eeb;border:1px solid #344353;border-radius:6px;pointer-events:none}
+#bench .badge b{font:600 11px Consolas,monospace;color:#71dfc0}
+#bench .ph button{padding:5px 6px;background:#19222ee0}
+#bench .ph .spc{pointer-events:none}
+#bench .ph button.active{background:#183b36}
+#bench .viewhint{position:absolute;bottom:9px;left:12px;pointer-events:none;color:#8397ac;font:11px/16px Consolas,monospace;text-shadow:0 1px 3px #000}
+#binspector{grid-row:3/5;grid-column:2;background:var(--surf);border-left:1px solid var(--border);overflow:auto;scrollbar-width:thin;scrollbar-color:#41505f transparent;display:flex;flex-direction:column}
+#bench .cardb{padding:14px;border-bottom:1px solid var(--border)}
+#bench .hd{font-size:13px;font-weight:650;letter-spacing:.5px;display:flex;align-items:center;gap:6px;margin:0 0 11px}
+#bench .hd small{color:#9aabbf;margin-left:auto;font-weight:400;letter-spacing:0}
+#bench .labelb{color:var(--light);font-size:12px;display:block;margin:10px 0 6px}
+#bench .smallb{font-size:11px;padding:4px 7px}
+#bench .trip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#bench .trip label{background:#10161e;display:flex;flex-direction:row;align-items:center;padding-left:7px;font:11px Consolas,monospace;color:#ff9b83;border:1px solid #323d4a;border-radius:5px}
+#bench .trip label:nth-child(2){color:#78dfb2}
+#bench .trip label:nth-child(3){color:#81aff5}
+#bench .trip input{border:none;min-width:0;width:100%;padding:5px 1px;background:transparent}
+#bench .rowb.even>*{flex:1;min-width:0;padding:5px 4px}
+#bench #bclass{color:var(--mint);font:12px Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bench #btiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:auto;scrollbar-width:thin;min-height:110px;padding-right:2px;grid-auto-rows:min-content}
+#bench #btiles button{padding:3px;border-radius:6px;display:block;overflow:hidden;font:10px/19px Consolas,monospace;text-overflow:ellipsis}
+#bench #btiles canvas{width:100%;height:54px;display:block;object-fit:cover;border-radius:4px}
+#bench .matb{display:flex;flex-direction:column;min-height:315px;flex:1;gap:8px;overflow:hidden}
+#bench .aimsg{color:#abceff}
+#bench .aibar{grid-column:1;padding:12px;border-top:1px solid var(--border);background:#171e28}
+#bench .aibar .promptb{border:1px solid #394958;background:#111821;border-radius:9px;padding:6px 7px 6px 13px}
+#bench .aibar .promptb:focus-within{border-color:#4d9b89}
+#bench .aibar input{flex:1;background:transparent;border:none;outline:none;font-size:13px;padding:5px}
+#bench .aibar .lead{color:#85ebca;font-weight:600;flex:none}
+#bench .aibar .lead svg{width:18px;height:18px}
+#bench .aibar select{padding:5px;background:#1a2530}
+#bench .footb{background:#131921;border-top:1px solid var(--border);font-size:11px;gap:16px;color:#92a6ba;white-space:nowrap;overflow:hidden}
+#bmsg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#98d8c7}
+#bench #bmsg.warn{color:#ffc37a}
+#bench dialog{background:#1a222c;border:1px solid #3b485a;max-height:94vh;max-width:95vw;padding:22px;color:#ecf2fa;border-radius:13px;width:520px;box-shadow:0 24px 100px #0009}
+#bench dialog::backdrop{background:#05090fb8;backdrop-filter:blur(4px)}
+#bench dialog .hd{font-size:17px}
+#bench dialog p{font-size:13px;color:#b7c6d6;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+#bench dialog textarea{width:100%;font-size:13px;line-height:1.65}
+#bench #btex{width:790px}
+#bench .tcols{display:grid;grid-template-columns:1fr 324px;gap:22px}
+#bench #bout{width:100%;aspect-ratio:1;display:block;border-radius:8px;background:#101620}
+#bench .tfields{display:flex;flex-direction:column;gap:12px;min-width:0}
+#bench .tfields .rowb label{flex:1;min-width:0}
+#bench .tfields label input:not([type=checkbox]),#bench .tfields label select{width:100%}
+#bench .tfields .rowb .inline{flex-direction:row;align-items:center;white-space:nowrap}
+#bench .meter{color:#f6cf91;font-size:12px;background:#2b2926;border:1px solid #4b4133;border-radius:5px;padding:6px;margin-top:8px;font-variant-numeric:tabular-nums}
+#bench .acbtn{margin-left:3px}
+#bench .subb #bhandleLabel{white-space:nowrap}
+#bench .banner{color:#facd90;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#bench #bplaninfo{font-size:12px;margin-top:8px;color:#d3e4f4}
+#bench #bplaninfo span{flex:1}
+#bench .quiet{color:#8ea4bc}
+@media(max-width:1260px){#bench .word small,#bench .subb small,#bench .wide{display:none}#bench{grid-template-columns:minmax(580px,1fr) 264px}#bench .topb,#bench .subb{gap:3px;padding:0 8px}#bench .subb button,#bench .topb button{padding:5px 7px}}
+@media(max-width:1080px){#bench .topb button svg,#bench .subb button svg,#bench #bfileName,#bench .narrow{display:none}#bench .vr{margin:0 3px}}
+#bench .attrgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:46vh;overflow:auto;padding-right:5px;margin:12px 0}
+#bench .attrgrid label{min-width:0;overflow-wrap:anywhere}
+#bench .attrgrid .inline{display:flex;flex-direction:row}
+#bench .flaglist{display:grid;gap:4px}#bench .flagscol{display:grid;gap:5px;min-width:0;color:var(--light);font-size:12px}#bench .flagscol input{min-width:0}
+#bench .auditline{padding:11px 12px;border-radius:6px;background:#121a23}
+#bench .auditline button{margin-top:5px}
+#bench .auditline b{font-size:13px;color:#ffcf8f}
+#bench #bpoint{max-width:160px}
+#bench .subb{overflow-x:auto;scrollbar-width:thin}
+#bench .subb>*{flex-shrink:0}
+#bench .subb .spc{flex:1}
+#bench .matb{min-height:285px}
+#bench .subb label{white-space:nowrap}
+#bench summary{cursor:pointer;color:var(--mint)}
+#bench #bfileName{cursor:text}
+#bench .cardb{padding:12px}
+@media(max-width:1440px){#bench .subb small{display:none}#bench .subb button{padding:5px 7px}}
+@media(max-width:1160px){#bench .subb button svg,#bench .topb button svg{display:none}#bench .subb button{padding:5px 6px}}
+@media(max-width:1020px){#bench .topb button{padding:5px}#bench .subb{gap:2px}}
+</style>
+<div id="bench">
+<div class="topb rowb">
+<div class="word rowb" title="{{UKS_TITLE}}" aria-label="{{UKS_TITLE}}"><svg viewBox="0 0 36 36"><path d="M2 21 12 15 22 21 12 27Z" fill="#56c3a9"/><path d="M14 13 24 7 34 13 24 19Z" fill="#91f5ce"/><path d="M2 23 12 29 12 34 2 28ZM14 29 22 24 22 29 14 34Z" fill="#397970"/><path d="M14 15 24 21 24 26 14 20ZM26 21 34 16 34 21 26 26Z" fill="#68bfa7"/></svg>UKS <small>V{{UKS_VERSION}}</small></div>
+<i class="vr"></i><button class="ghost" id="bnew" data-ic="new">新建</button><button class="ghost" id="bopen" data-ic="open" title="打开 UKS、MAP、JMF、RMF、WAD 或地图 ZIP，BSP 和 RES 可只读检查">打开</button><button class="ghost" id="bsave" data-ic="save" title="保存工程 Ctrl+S">保存</button><button id="bsaveAs">工程另存为…</button><input id="bfiles" type="file" accept=".map,.jmf,.rmf,.wad,.json,.zip,.bsp,.res,.mdl,.spr,.wav,.mp3,.tga,.bmp,.bik,.txt" multiple>
+<i class="vr"></i><span id="bfileName" data-uks-value></span><span id="bmodeLabel" title="在设置中开启 KZ 地图创作增强" hidden>CS 1.6 · 普通</span><span class="spc"></span><input type="file" id="bfgdfile" accept=".fgd" multiple><button id="bfgd" class="ghost" title="载入实体定义文件，可多选">载入 FGD</button><button class="ghost" title="独立路线草稿，转入编辑器后与原稿分开保存" id="bclassic" data-kz-only data-ic="route">KZ 路线</button><button id="brefOpen" data-kz-only class="ghost" title="人物尺寸、板距、跳高、滑坡、切固体、空中加速与转弯">KZ 速查</button><button class="ghost" id="bmaker" data-ic="magic">纹理工坊</button>
+<i class="vr"></i><button class="ghost" id="bcheck">地图检查</button><button id="bzip" data-ic="down">导出 MAP</button><button class="primary" id="bcompile" data-ic="play">生成 BSP</button>
+<button class="ghost" id="bsettings" aria-haspopup="dialog" title="设置 · 语言、KZ 地图创作增强、界面皮肤、建模快捷键、3D 飞行、AI 与 API、作者介绍"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>设置</button>
+</div>
+<div class="subb rowb">
+<button class="ghost" id="bundo" data-ic="undo" title="撤销 Ctrl+Z"></button><button class="ghost" id="bredo" data-ic="redo" title="重做 Ctrl+Shift+Z"></button><i class="vr"></i>
+<button class="ghost active" data-mode="select" data-ic="cursor">选择<small>V</small></button><button class="ghost" data-mode="block" data-ic="box">方块<small>B</small></button><button class="ghost" data-mode="poly" data-ic="poly">轮廓<small>P</small></button><button class="ghost" data-mode="cut" data-ic="cut" title="C 拖线预览与切换保留侧，Enter 应用">切割<small>C</small></button><button class="ghost" data-mode="vertex" title="顶点与整边编辑 X · 多选可联动共用顶点">顶点<small>X</small></button><button class="ghost" data-mode="hole" title="贯穿矩形挖孔 H">挖孔<small>H</small></button><button class="ghost" data-mode="point" data-ic="pin" aria-label="放置点实体">点实体<small>E</small></button>
+<i class="vr"></i><label>网格<select id="bsnap"><option>1</option><option>2</option><option>4</option><option>8</option><option selected>16</option><option>32</option><option>64</option><option>128</option></select></label>
+<label title="俯视图为 Z，正视图为 Y，侧视图为 X">起面<input type="number" id="blevel" value="0"></label><label id="bthickLabel">厚度<input id="bthick" type="number" min="1" value="32"></label>
+<select id="bpoint" hidden><option>light</option><option>info_player_start</option><option>info_teleport_destination</option><option>info_target</option><option>ambient_generic</option><option>env_glow</option></select>
+<span class="spc"></span><button id="bisolate" class="ghost" title="只看选区 / 恢复全部　I">隔离</button><button id="bfit" class="ghost" data-ic="fit" title="适配全部视图 · A">全图</button><button id="broom" class="ghost" data-ic="room" title="包围当前场景，缺少时添加出生点和灯光">加外壳</button><button id="bhelp" aria-label="操作帮助" class="ghost" data-ic="help" title="操作帮助"></button>
+</div>
+<div class="commandBar rowb" aria-label="编辑工具">
+<button class="ghost" id="bgeometry" title="切割预览、批量挖孔、顶点焊接、旋转、镜像、倾斜与凸包合并">几何工具 <span>⌄</span></button>
+<button class="ghost" id="buvPlus" title="锁定、展开、贴合及批量替换">批量贴图与 UV</button>
+<i class="vr"></i>
+<button class="ghost" id="bgroups" title="分组、可见组与颜色　G">分组管理</button>
+<button class="ghost" id="bbasicEntity" aria-haspopup="dialog" aria-keyshortcuts="Control+Shift+T">实体预设</button>
+<button class="ghost" id="bentities">实体管理</button>
+<button class="ghost" id="bpaths">机关路径</button>
+<button class="ghost" id="bcameras">相机与底图</button>
+<button class="ghost" id="bassets">场景资源</button>
+<i class="vr"></i>
+<button class="ghost" id="blandscape" title="山体、峡谷与岩壁生成，局部笔刷塑形">地形工坊</button>
+<button id="bmodel" class="ghost" title="多段切割、倒角、推拉、挤出、内缩与阵列">快速建模</button>
+<button id="brockify" class="ghost" title="选中固体，生成岩石并保护原落脚面">岩石化</button>
+<button class="ghost" id="bjump" data-kz-only  title="先选起跳台，Shift 再选落点">试算跳跃</button>
+<button class="ghost" id="bdebug">编译诊断</button>
+<span class="spc"></span>
+<button class="ghost" id="bbackup" title="自动备份与恢复"><span id="bbackStatus"></span>恢复中心</button>
+<button class="ghost" id="bnative">导出 JMF / RMF</button>
+</div>
+<div id="bviews" role="group" aria-label="三视图和 3D 透视图"></div>
+<div id="binspector">
+<div class="cardb">
+<div class="hd">对象属性<small id="bselnum"></small><button id="bmacro14" class="smallb ghost" title="录制、保存和重复一组操作" aria-haspopup="dialog">操作录制</button><button id="bprops" class="smallb ghost" data-ic="edit" title="实体键值与世界属性"></button></div>
+<div class="rowb"><span id="bclass"></span><span class="spc"></span><button class="smallb" id="bsimilar14" title="按当前对象筛选相似项" aria-haspopup="dialog">选相似</button><button class="smallb" id="bfocus" title="F 键">聚焦</button></div>
+<button id="brefineSelected" hidden title="本地预览选区修改。岩石化、等分、倒角、挤出与阵列也可在底栏直接输入">文字修改选区</button>
+<div class="linkedPath12" id="blinkedPath" hidden><div id="blinkedPathName"></div><div class="linkedActions12"><button id="bpathEdit" title="更改整条路径的节点、材质和参数">编辑路径</button><button id="bpathExtend" title="复用这些节点另建岩壁，不改原构件">沿线加岩壁</button><button id="bpathDetach" title="保留全部固体，解除整条路径的参数关联">解除</button></div></div>
+<button id="blandEdit" hidden title="用完整的地形参数和笔触重新生成这组固体">重新塑形</button>
+<div class="meter" id="bmeter"  hidden></div><div id="btrans"></div>
+<div class="rowb inspectorActions166"><button id="bconvert" title="将多个固体绑定为一个实体，或转回世界 · Ctrl+T">固体转实体</button><button id="bdup">复制并偏移</button><button id="brot">旋转 90°</button><button id="bdelete">删除</button></div>
+</div>
+<div class="rowb even brushActions166" role="group" aria-label="固体挖空与布尔运算"><button id="bhollow">挖空</button><button id="bcsg" title="批量挖孔，最后选中的凸固体默认用作切刀">CSG 相减</button><button id="bsky">制作天空墙</button></div><div class="cardb matb">
+<div class="hd" style="margin:0"><button id="btxExpand" class="ghost" title="展开材质库，暂时收起对象属性" aria-pressed="false">材质库 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg></button><small id="btexnum"></small><button class="smallb" id="btxQuick" title="从图片制作纹理，可多选或拖入">图片制纹理</button><button class="smallb" id="bwad">导入 WAD</button></div>
+<input type="file" id="bwfile" accept=".wad" multiple><input id="bsearch" type="search" placeholder="搜索当前分类中的纹理"><div class="texture16 rowb"><select id="bsource16" aria-label="按来源筛选纹理"></select><button id="bprev16" aria-label="上一页">‹</button><span id="bpage16"></span><button id="bnext16" aria-label="下一页">›</button></div>
+<div class="rowb"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mint)" id="bmaterial" translate="no"></span><span class="spc"></span><button id="buv" class="smallb">面 UV</button><button id="bextract" class="smallb" title="导出选中的纹理" data-ic="down">WAD</button></div>
+<div class="rowb even"><button id="bface">贴到当前面</button><button id="ball">贴到所选物体</button></div>
+<button class="banner" id="bmissing" hidden></button><div id="btiles"></div>
+</div></div>
+<div class="aibar"><div class="rowb promptb"><span class="lead rowb" data-ic="magic">智能建造</span><button class="ghost" id="bspatial" title="用选区定位岩壁、地形或拱门，检查跳台净空和周围固体">空间建造</button><button class="ghost" id="blayout" title="多行生成构件，用 @ X Y Z 设置独立偏移">组合建造</button><button class="ghost" id="bvision" title="从俯视草图、红点或高度图生成固体，也可使用自己的视觉 API"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 4-4 3 3 5-6 5 6"/></svg>参考图建造</button><input id="bprompt" maxlength="1600" aria-label="建造指令" placeholder="选中一个跳台，输入「向右生成 6 级台阶，每级升高 16」"><select id="bengine"><option value="local">本地规则</option><option value="online">在线规划</option></select><button id="bpreview" class="primary">预览建造</button></div><div id="bplaninfo" class="rowb" hidden>
+ <span role="status" aria-live="polite"><strong id="bplanTitle"></strong><small id="bplanDetail"></small></span>
+ <button id="bvisionAdjust" hidden>调整参考图</button>
+ <button id="blandAdjust" hidden>调整地形</button>
+ <button id="bspaceAdjust"  hidden>调整位置</button>
+ <button id="bcancel">放弃</button>
+ <button id="bplanRoute" data-kz-only class="primary" hidden>带入 KZ 路线</button>
+ <button id="baccept" class="primary" hidden>应用到地图</button>
+</div>
+<div id="brefineBar" hidden>
+ <div class="rowb refineLine">
+  <label for="brefineInput">继续修改</label>
+  <button id="brefineScope" title="本轮修改目标。点击在指令前加入“全部”">全部</button>
+  <input id="brefineInput" maxlength="240" aria-label="继续修改预览" placeholder="把第 3 个跳台抬高 16" autocomplete="off" spellcheck="false">
+  <button id="brefineRun" title="仅更新预览（Enter）。常用指令在本机处理。">更新预览</button>
+  <span class="vr"></span>
+  <button id="brefineUndo" data-ic="undo" title="撤销上一步预览" aria-label="撤销上一步预览"></button>
+  <button id="brefineRedo" data-ic="redo" title="重做预览" aria-label="重做预览"></button>
+  <button id="brefineHistory" title="查看修改记录，回到指定步骤">修改记录</button>
+ </div>
+ <div id="brefineError" role="alert" hidden></div>
+</div></div>
+<div class="rowb footb"><span id="bmsg" role="status"></span><span id="bcoord"></span><span id="bcount"></span><span id="bconn"></span></div>
+<!--GUIDE-->
+<!--VISION-->
+<dialog id="bmodal"><div class="hd"><span id="btitle"></span><span class="spc"></span><button data-dismiss>×</button></div><p id="bdesc"></p><div id="bfields"></div><div class="rowb" id="bactions" style="flex-wrap:wrap;justify-content:flex-end;margin-top:14px"></div><div id="berror" class="banner"></div></dialog>
+<!--TEXLAB-->
+<dialog id="btex" aria-label="纹理工坊 · 单张制作"><div class="txBar txHeader">
+ <strong class="rowb" data-ic="magic">纹理工坊</strong>
+ <div class="txTabs"><button aria-pressed="true" class="active">单张制作</button><button id="bopenBatch">批量处理</button><button id="bopenSet">成套生成</button></div>
+ <span class="spc"></span><small>WAD3　·　256 × 256</small><button class="ghost txClose" aria-label="关闭纹理工坊" data-dismiss>×</button></div>
+<div class="tcols"><div class="tfields">
+<div class="rowb even"><button id="btextMode" class="active">文生图</button><button id="bimageMode">图生图</button></div>
+<div class="rowb" id="brefRow" hidden><button id="brefLoad">选参考图</button><button id="brefCurrent">用当前纹理</button><input type="file" id="brefFile" accept="image/png,image/jpeg,image/webp"><canvas width="42" height="42" id="bref"></canvas></div>
+<label>纹理描述<textarea id="btexturePrompt" data-uks-default maxlength="1800" rows="3">青灰色的旧砖墙，石灰勾缝，表面粗糙</textarea></label>
+<div class="rowb"><label>生成方式<select id="btextureEngine"><option value="local">本地程序纹理</option><option value="online">在线生成</option></select></label><button id="btextureAPI" hidden>配置 API</button><label id="bseedLabel">随机种子<input type="number" value="31" id="bseed"></label></div>
+<label id="bweightLabel" hidden>重绘强度<input type="range" min="0" max="100" value="48" id="bweight"></label>
+<div class="note" id="bprivacy"></div>
+<div class="rowb"><button class="primary" id="brender" style="flex:1">生成预览</button><button id="bvariation">换一版</button></div>
+<div class="banner" id="btinfo" role="status"></div>
+</div><div class="tfields">
+<canvas id="bout" width="512" height="512"></canvas>
+<div class="rowb"><label class="inline"><input type="checkbox" id="bmirror">镜像拼接</label><label class="inline"><input type="checkbox" id="brepeat" checked>检查 2 × 2 拼缝</label></div>
+<label>纹理名 · 最多 15 位英文字母、数字或下划线<input id="btname" maxlength="15" value="UKS_BRICK01"></label>
+<div class="rowb even"><button id="btxSend" title="把本次生成结果作为新的原图，继续裁切、处理拼缝或打包">送入批量</button><button id="btwad">另存 WAD</button><button class="primary" id="btadd">加入材质库</button></div>
+</div></div>
+</dialog>
+</div>

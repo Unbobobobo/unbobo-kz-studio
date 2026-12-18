@@ -1,0 +1,33 @@
+#bench #bsky16Dialog{width:min(950px,95vw);padding:0;overflow:hidden}
+#bench #bsky16Dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+#bench #bsky16Dialog .sky16Head,#bench #bsky16Dialog .sky16Foot,#bench #bsky16Dialog .sky16Bar,#bench #bsky16Dialog .sky16Extra{display:flex;align-items:center;gap:9px}
+#bench #bsky16Dialog .sky16Head{padding:12px 18px;border-bottom:1px solid var(--border)}
+#bench #bsky16Dialog .sky16Head strong{font-size:17px;margin-right:8px}
+#bench #bsky16Dialog .sky16Head span,#bench #bsky16Dialog small,#bench #bsky16Dialog .sky16Bar{font-size:12px;color:var(--light);line-height:1.55}
+#bench #bsky16Dialog #bsky16Close{height:30px;width:30px;font-size:22px;margin-left:auto;padding:0}
+#bench #bsky16Dialog .sky16Body{display:grid;grid-template-columns:minmax(0,1fr) 275px;gap:20px;padding:18px 20px 12px;overflow:auto}
+#bench #bsky16Dialog .sky16Stage{min-width:0}
+#bench #bsky16View{display:block;width:100%;height:auto;cursor:grab;touch-action:none;border-radius:9px;background:#18222f;outline-offset:2px}
+#bench #bsky16View:active{cursor:grabbing}
+#bench #bsky16Dialog .sky16Bar{justify-content:space-between;flex-wrap:wrap;gap:3px;padding:5px 0}
+#bench #bsky16Heading{font-variant-numeric:tabular-nums;color:var(--mint)}
+#bench #bsky16Dialog .sky16Tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#bench #bsky16Dialog .sky16Tiles button{flex-direction:column;gap:4px;padding:3px 3px 4px;font:11.5px/16px Consolas,monospace;min-width:0}
+#bench #bsky16Dialog .sky16Tiles canvas{display:block;border-radius:4px;width:100%;height:auto}
+#bench #bsky16Dialog .sky16Form{margin:0;padding:0 0 0 18px;min-width:0;border:0;border-left:1px solid var(--border);display:flex;flex-direction:column;gap:10px}
+#bench #bsky16Dialog .sky16Form>label{display:grid;gap:4px;font-size:12px}
+#bench #bsky16Dialog .sky16Form>label input,#bench #bsky16Dialog .sky16Form>label select{width:100%;min-width:0}
+#bench #bsky16Dialog .sky16Picks{display:grid;grid-template-columns:1fr 1.12fr;gap:6px}
+#bench #bsky16Dialog .sky16Picks button{white-space:nowrap;padding:6px 4px}
+#bench #bsky16Dialog .sky16Ranges{display:grid;gap:8px;border-top:1px solid var(--border);padding-top:11px}
+#bench #bsky16Dialog .sky16Ranges label{display:grid;grid-template-columns:34px minmax(0,1fr) 41px;align-items:center;gap:6px;font-size:12px}
+#bench #bsky16Dialog .sky16Ranges input{width:100%;height:21px;padding:0;margin:0;accent-color:var(--mint)}
+#bench #bsky16Dialog .sky16Ranges output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mint)}
+#bench #bsky16Dialog .sky16Extra{justify-content:space-between}
+#bench #bsky16Dialog .sky16Message{margin:0 20px 11px;color:var(--light);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+#bench #bsky16Dialog .sky16Error{color:var(--gold);font-weight:550}
+#bench #bsky16Dialog .sky16Foot{border-top:1px solid var(--border);padding:12px 20px}
+#bench #bsky16Dialog .sky16Foot small{flex:1}
+#bench #bsky16Dialog .sky16Foot button{flex:none;white-space:nowrap}
+@media(max-height:680px){#bench #bsky16Dialog .sky16Body{padding-block:12px 9px}#bench #bsky16Dialog .sky16Head,#bench #bsky16Dialog .sky16Foot{padding-block:9px}}
+@media(max-width:790px){#bench #bsky16Dialog .sky16Body{grid-template-columns:1fr}#bench #bsky16Dialog .sky16Form{padding:0;border:0}#bench #bsky16Dialog .sky16Foot{flex-wrap:wrap}#bench #bsky16Dialog .sky16Foot small{flex-basis:100%}}

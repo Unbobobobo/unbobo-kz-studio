@@ -1,0 +1,65 @@
+/* The model stays on a neutral background when users change the editor skin. */
+#bench #bmodal:has(#brockPanel){width:min(1030px,95vw);max-height:96dvh;padding:19px 22px 17px;overscroll-behavior:contain}
+#bench #bmodal:has(#brockPanel)>.hd{margin-bottom:0}
+#bench #bmodal:has(#brockPanel) #bdesc{font-size:12px;color:var(--light);margin:0 0 14px}
+#bench #bmodal:has(#brockPanel) #bactions{padding-top:13px;border-top:1px solid var(--border)}
+#bench #brockApply{min-width:114px}
+#bench #brockPanel{display:grid;grid-template-columns:minmax(0,1fr) clamp(318px,33vw,354px);gap:22px;min-width:0}
+#brockPanel .rkLeft{min-width:0;display:grid;grid-template-rows:minmax(265px,1fr) auto auto;gap:12px}
+#brockPanel .rkScene{min-height:0;position:relative;overflow:hidden;border-radius:10px;background:radial-gradient(circle,#c5dbf01a .8px,transparent 1px) center/18px 18px,radial-gradient(ellipse at 50% 44%,#2c4054,#182b3a 57%,#0f1e2d);box-shadow:inset 0 0 0 1px #394d5d;isolation:isolate;color:#c5d4e6}
+#brockPreview{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#brockPanel :is(.rkOverlay,.rkInstructions,.rkMode){position:absolute;pointer-events:none;font-size:11.5px;color:#b8cada;line-height:17px;text-shadow:0 1px 2px #081825}
+#brockPanel .rkOverlay{display:flex;align-items:center;gap:10px;left:14px;top:13px;font-variant-numeric:tabular-nums}
+#brockPanel .rkOverlay strong{font-weight:600;font-size:12px;color:#a5f3d7;display:flex;align-items:center;gap:7px}
+#brockPanel .rkOverlay strong:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#brockPanel [data-before="true"] .rkOverlay strong{color:#ffe0a6}
+#brockPanel .rkInstructions{left:14px;bottom:11px}
+#brockPanel .rkMode{right:14px;top:13px}
+#brockPanel .rkTools,#brockPanel .rkChecks{display:flex;align-items:center;gap:7px;white-space:nowrap}
+#bench #brockPanel .rkTools button{font-size:12px;padding:4px 10px}
+#bench #brockPanel label.inline{display:flex;flex-direction:row;align-items:center;gap:7px;font-size:12px;color:inherit;cursor:pointer}
+#bench #brockPanel label.inline:has(input:disabled){cursor:default;color:var(--light)}
+#brockPanel .rkTools .inline+.inline{margin-left:8px}
+#brockPanel .rkSummary{display:grid;align-content:center;gap:3px;min-height:54px;border:1px solid var(--border);border-radius:8px;padding:9px 12px;background:var(--surf);font-size:12px;line-height:18px;color:var(--light);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#brockPanel .rkSummary strong{color:var(--mint);font-size:13px}
+#brockPanel .rkSummary.rkWarning{border-color:color-mix(in srgb,var(--gold) 50%,var(--border));background:color-mix(in srgb,var(--gold) 6%,var(--surf))}
+#brockPanel .rkSummary.rkWarning strong{color:var(--gold)}
+#brockPanel .rkSettings{min-width:0;display:grid;align-content:space-between;gap:17px;font-size:12.5px}
+#brockPanel .rkSettings b{font-weight:600}
+#brockPanel .rkBlock{min-width:0;display:grid;gap:8px}
+#brockPanel .rkStyles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#bench #brockPanel .rkStyles button{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;padding:8px 2px 6px}
+#bench #brockPanel .rkStyles svg{width:36px;height:30px}
+#bench #brockPanel button.active{font-weight:650}
+#brockPanel .rkMeasure{display:flex;align-items:center;gap:13px;white-space:nowrap;min-width:0}
+#brockPanel .rkMeasure b{min-width:66px}
+#bench #brockPanel #brockAmount{flex:1;min-width:40px;width:0;cursor:pointer;margin:0;padding:0;background:none;border:none;accent-color:var(--mint)}
+#brockPercent{min-width:38px;text-align:right;color:var(--mint);font-variant-numeric:tabular-nums}
+#brockPanel .rkDensity{display:grid;flex:1;grid-template-columns:repeat(3,1fr);gap:6px}
+#bench #brockPanel .rkDensity button{padding-block:4px}
+#brockPanel .rkShape{gap:13px}
+#brockPanel .rkProtect{display:grid;gap:7px;padding:13px 0;border-block:1px solid var(--border)}
+#brockPanel .rkChecks{gap:20px}
+#brockPanel .rkProtect small{font-size:12px;color:var(--light);line-height:18px}
+#brockPanel .rkTexture{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px}
+#brockChip{width:34px;height:34px;display:block;border:1px solid var(--border);border-radius:6px}
+#brockPanel .rkPair{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 32%}
+#brockPanel .rkShuffle{display:flex;gap:7px;min-width:0}
+#bench #brockPanel :is(select,input[type=number]){width:100%;min-width:0}
+#bench #brockShuffle{padding:5px 11px;flex:none}
+@media(max-height:730px){
+ #bench #bmodal:has(#brockPanel){padding:13px 17px}
+ #bench #bmodal:has(#brockPanel) #bdesc{margin:0 0 10px}
+ #bench #bmodal:has(#brockPanel) #bactions{margin-top:11px!important;padding-top:10px}
+ #brockPanel .rkLeft{gap:9px;grid-template-rows:minmax(244px,1fr) auto auto}
+ #brockPanel .rkSettings{gap:12px}
+ #brockPanel .rkBlock{gap:6px}
+ #brockPanel .rkShape{gap:10px}
+ #brockPanel .rkProtect{padding:10px 0;gap:6px}
+ #bench #brockPanel .rkStyles button{padding:5px 2px 4px;gap:2px}
+ #bench #brockPanel .rkStyles svg{width:31px;height:27px}
+}
+@media(max-width:1100px){
+ #bench #brockPanel{gap:16px}
+ #bench #brockPanel .rkTools button{padding-inline:7px}
+}

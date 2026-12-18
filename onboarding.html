@@ -1,0 +1,233 @@
+<style>
+#bench .topb button{flex-shrink:0}
+#bench .topb #bfileName{min-width:0}
+@media(max-width:1370px){#bench .topb{gap:4px;padding-inline:11px}#bench .topb button{padding-inline:7px}}
+@media(max-width:1230px){#bench .topb #bfileName{max-width:113px}#bench .topb .word small{display:none}#bench .topb button{padding-inline:6px}}
+@media(max-width:1050px){#bench .topb{padding-inline:7px;gap:2px}#bench .topb .vr{margin:0 3px}#bench .topb .word{font-size:18px}#bench .topb button{padding-inline:5px}}
+.uksDialog{
+ --surface:#18212c;--copy:#cdd9e5;--subtle:#9aaec1;--heading:#f4f8fc;
+ --stroke:#344453;--soft:#131b24;--fine:#75e8c0;--cta:#76e8bf;--ctatext:#092f26;
+ color:var(--copy);background:var(--surface);border:1px solid var(--stroke);border-radius:17px;
+ padding:0;margin:auto;box-shadow:0 30px 90px #0006,0 4px 18px #0002;overflow:hidden;
+ max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);font-size:14px
+}
+html[data-theme="light"] .uksDialog{
+ --surface:#fff;--copy:#364f60;--heading:#102e3d;--subtle:#516b7b;--stroke:#cfdee6;--soft:#f4f8fa;
+ --fine:#06765d;--cta:#06765d;--ctatext:white;box-shadow:0 25px 90px #16374947,0 4px 16px #16374918
+}
+.uksDialog[open]{display:flex;flex-direction:column}
+.uksDialog::backdrop{background:#07111dcc;backdrop-filter:blur(4px)}
+html[data-theme="light"] .uksDialog::backdrop{background:#112f455e}
+.uksDialog :is(button,input,a):focus-visible{outline:2px solid var(--fine);outline-offset:3px}
+.uksDialog h2{letter-spacing:.1px;color:var(--heading)}
+.uksDialog p{font-size:14px;line-height:1.8;margin:0 0 10px;color:var(--copy)}
+.uksDialog button{padding:9px 19px;border-radius:8px;color:var(--copy);border:1px solid var(--stroke);background:var(--surface)}
+.uksDialog button:hover{background:var(--soft)}
+.uksDialog .go{font-weight:650;font-size:14px;display:inline-flex;align-items:center;gap:16px;justify-content:center;color:var(--ctatext);background:var(--cta);border:1px solid transparent;min-width:122px}
+.uksDialog .go:hover{filter:brightness(1.08);background:var(--cta)}
+.uksDialog .actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:16px 28px;background:var(--soft);gap:12px;border-top:1px solid var(--stroke)}
+.uksDialog label{flex-direction:row;align-items:center;gap:8px;color:var(--copy);font-size:13px;cursor:pointer}
+.uksDialog :is(input[type=checkbox],input[type=radio]){accent-color:var(--fine);width:16px;height:16px;margin:0;cursor:pointer}
+#welcomeDialog{width:666px}
+#welcomeCopy p,#welcomeDialog .apiEntry p{text-wrap:balance}
+#welcomeDialog .welcomeHead{position:relative;overflow:hidden;background:linear-gradient(118deg,#122c36 2%,#104340 100%);flex:0 0 auto;padding:23px 30px 25px;isolation:isolate}
+#welcomeDialog .level{height:100%;width:auto;position:absolute;right:0;top:0;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 22%)}
+#welcomeDialog .brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:550;color:#b9eddb}
+#welcomeDialog .brand svg{width:26px;height:26px}
+#welcomeDialog .version{font:600 11px/17px ui-monospace,Consolas,monospace;color:#aaefd7;border:1px solid #7df6ca59;letter-spacing:1px;padding-inline:5px;border-radius:5px}
+#welcomeDialog h2{color:#f4fffc;font-size:28px;line-height:1.15;letter-spacing:.2px;margin-top:13px;font-weight:700}
+#welcomeCopy{padding:22px 30px;overflow:auto;min-height:0;overscroll-behavior:contain}
+#welcomeCopy p:first-child{font-size:15px;color:var(--heading);font-weight:550}
+#welcomeCopy p:nth-child(3){color:var(--heading);font-weight:600}
+#welcomeCopy .independence{color:var(--subtle);font-size:13px;line-height:1.65;border-left:3px solid var(--fine);padding:1px 0 1px 12px;margin:14px 0}
+#welcomeCopy .contact{display:flex;align-items:center;gap:12px;color:var(--subtle);font-size:13px;margin:16px 0 11px}
+#welcomeCopy .contact a{font-size:14px;font-weight:550;color:var(--fine);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb, currentColor 42%, transparent)}
+#welcomeCopy .thanks{color:var(--subtle);font-size:13px;margin:0}
+#settingsDialog{width:526px}
+#settingsDialog .settingsBody{padding:24px 26px;overflow:auto;min-height:0}
+#settingsDialog h2{font-size:20px;margin:0 0 19px}
+#settingsDialog .settingsHead{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:0 8px}
+#settingsHotkeys{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 9px;color:var(--fine);background:var(--soft)}
+#settingsHotkeys:hover{border-color:var(--fine)}
+#hotkeysDialog{width:544px}
+#hotkeysDialog .keysBody{padding:23px 26px 16px;overflow:auto;min-height:0}
+#hotkeysTitle{font-size:20px;margin:0 0 7px}
+#hotkeysDialog p{font-size:13px;color:var(--subtle);line-height:1.65}
+#hotkeysDialog .keyProfileRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:var(--heading);font-weight:600}
+#toolKeyProfile{width:auto;min-width:160px;max-width:100%;padding:6px 9px;color:var(--heading);background:var(--soft);border:1px solid var(--stroke);border-radius:6px;font-size:13px}
+#toolKeyProfileHint{margin:6px 0 12px}
+#toolKeyList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+#toolKeyList button{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:11px 10px;font-size:14px}
+#toolKeyList kbd{display:grid;place-items:center;min-width:30px;height:26px;color:var(--heading);background:var(--soft);font:600 15px ui-monospace,Consolas,monospace;border:1px solid var(--stroke);border-bottom-width:2px;border-radius:6px}
+#toolKeyList button:is(:hover,[aria-pressed=true]){border-color:var(--fine);color:var(--fine);background:var(--soft)}
+#toolKeyList button[aria-pressed=true] kbd{color:var(--ctatext);background:var(--cta);border-color:transparent}
+#hotkeysDialog .keyFeedback{border-top:1px solid var(--stroke);padding-top:11px;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hotkeysDialog #toolKeyStatus{margin:0;color:var(--fine);font-weight:550}
+#hotkeysDialog #swapToolKey{flex:none;padding:5px 10px;font-size:13px}
+#hotkeysDialog .actions{flex:none;justify-content:flex-end}
+#hotkeysDialog #resetToolKeys{margin-right:auto;color:var(--fine);background:none;border:none;padding-inline:0}
+#hotkeysDialog #saveToolKeys:disabled{opacity:.5;cursor:default}
+@media(max-width:540px){#toolKeyList{grid-template-columns:repeat(2,minmax(0,1fr))}#hotkeysDialog .actions button{min-width:0;padding-inline:10px}#settingsHotkeys{margin-bottom:10px}}
+@media(max-width:395px){#toolKeyList{grid-template-columns:1fr}}
+#settingsDialog .kzMode{margin-bottom:14px;padding:10px 13px;border:1px solid var(--stroke);border-radius:10px;background:var(--soft)}
+#settingsDialog .kzMode label{display:flex;justify-content:space-between;color:var(--heading);font-weight:600;font-size:14px}
+#settingsDialog #kzModeHint{font-size:12px;line-height:1.55;color:var(--subtle);margin:4px 0 0}
+#settingsDialog #kzEnhanced{appearance:none;display:flex;align-items:center;flex:none;width:38px;height:22px;padding:3px;background:var(--subtle);border:0;border-radius:16px}
+#settingsDialog #kzEnhanced::before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:var(--surface)}
+#settingsDialog #kzEnhanced:checked{background:var(--cta)}
+#settingsDialog #kzEnhanced:checked::before{transform:translateX(16px);background:var(--ctatext)}
+@media(prefers-reduced-motion:no-preference){#settingsDialog #kzEnhanced::before{transition:transform .14s ease}}
+@media(forced-colors:active){#settingsDialog #kzEnhanced{appearance:auto}#settingsDialog #kzEnhanced::before{display:none}}
+@media(max-height:720px){
+ #settingsDialog .kzMode{padding-block:7px;margin-bottom:10px}
+ #welcomeDialog .welcomeHead{padding:16px 30px 18px}
+ #welcomeDialog h2{margin-top:7px;font-size:25px}
+ #welcomeDialog #welcomeCopy{padding-block:15px}
+ #welcomeDialog #welcomeCopy p{margin-block:0 7px;line-height:1.65}
+ #welcomeDialog #welcomeCopy .thanks{margin:0}
+ #welcomeDialog .actions{padding-block:12px;flex:none}
+}
+#settingsDialog fieldset{padding:0;margin:0;min-width:0;border:none}
+#settingsDialog legend{padding:0 0 9px;font-size:14px;font-weight:600}
+#settingsDialog .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+#settingsDialog .themes label{padding:8px 8px 10px;display:grid;grid-template-columns:16px auto;gap:10px 8px;border:1px solid var(--stroke);border-radius:10px;background:var(--soft)}
+#settingsDialog .themes label:has(input:checked){border-color:var(--fine);box-shadow:inset 0 0 0 1px var(--fine);color:var(--fine);font-weight:650}
+#settingsDialog .mini{grid-column:1/-1;height:67px;display:block;border-radius:5px;overflow:hidden;border:1px solid #8598a459}
+#settingsDialog .mini svg{width:100%;height:100%;display:block}
+#settingsDialog .flightSettings{border-top:1px solid var(--stroke);padding-top:14px;margin-top:17px}
+#settingsDialog .flightSettings .flightHeading{display:flex;align-items:center;justify-content:space-between;color:var(--heading);margin-bottom:9px}
+#settingsDialog #resetFlight{padding:2px 0;background:none;border:0;font-size:12px;color:var(--fine)}
+#settingsDialog #resetFlight:hover{text-decoration:underline;text-underline-offset:3px}
+#settingsDialog .flightLine{display:grid;grid-template-columns:105px minmax(80px,1fr) 78px;gap:10px;align-items:center;padding:5px 0}
+#settingsDialog .flightLine input{padding:0;margin:0;border:0;accent-color:var(--fine);cursor:pointer;background:none}
+#settingsDialog .flightLine output{color:var(--heading);font-size:13px;font-weight:550;text-align:right;font-variant-numeric:tabular-nums}
+#settingsDialog .flightSettings p{font-size:12px;line-height:1.5;margin:6px 0 0;color:var(--subtle)}
+#settingsDialog #settingsStatus{margin:11px 0 0;font-size:12px;color:var(--subtle)}
+#settingsDialog .actions>button:first-child{padding-left:0;border:none;background:none;color:var(--fine)}
+@media(max-height:610px){#welcomeDialog .welcomeHead{padding:15px 24px}#welcomeDialog h2{font-size:24px;margin-top:6px}#welcomeCopy{padding:16px 24px}.uksDialog .actions{padding:12px 24px}}
+@media(max-width:525px){#welcomeDialog .level{opacity:.4}#welcomeCopy{padding:17px}#settingsDialog .themes{grid-template-columns:1fr}#settingsDialog .mini{display:none}.uksDialog .actions{padding-inline:17px}}
+</style>
+<dialog class="uksDialog" id="welcomeDialog" aria-labelledby="welcomeTitle" aria-describedby="welcomeCopy">
+<div class="welcomeHead">
+  <svg class="level" aria-hidden="true" viewBox="0 0 312 128" fill="none">
+    <defs>
+      <pattern id="uksGrid" width="44" height="24" patternUnits="userSpaceOnUse"><path d="M0 0 44 24M44 0 0 24" stroke="#7dddb8" stroke-width=".6" opacity=".27"/></pattern>
+      <linearGradient id="uksFade"><stop stop-color="#122f37"/><stop offset="1" stop-color="#123136" stop-opacity="0"/></linearGradient>
+      <linearGradient id="uksStone" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#227368"/><stop offset="1" stop-color="#164a45"/></linearGradient>
+    </defs>
+    <path fill="url(#uksGrid)" d="M0 0H312V128H0z"/><path fill="url(#uksFade)" d="M0 0H130V128H0z"/>
+    <g stroke="#7ab9a8" stroke-width=".8" opacity=".36"><path d="m28 70 57-31 32 17v22L60 109 28 92Zm0 0 32 17 57-31M60 87v22M205 11l32-17m-32 17 44 24 66-36m-66 36v32l66-36M205 11v32l44 24"/></g>
+    <g stroke="#83e8c5" stroke-linejoin="round" stroke-width=".85">
+      <path fill="url(#uksStone)" d="m195 52 45 24v73l-45-24z"/><path fill="#113a3e" d="m240 76 50-27v74l-50 26z"/>
+      <path fill="#49ac91" d="m195 52 50-27 45 24-50 27z"/><path stroke="#bbf4d8" d="m203 52 42-22 36 19-41 22z"/>
+      <path fill="url(#uksStone)" d="m114 83 33 18v43l-33-18z"/><path fill="#134343" d="m147 101 40-22v44l-40 21z"/>
+      <path fill="#71d5ae" d="m114 83 40-22 33 18-40 22z"/>
+      <path fill="#1c605b" d="m32 119 37 20v19l-37-20z"/><path fill="#164841" d="m69 139 37-20v19l-37 20z"/>
+      <path fill="#308979" d="m32 119 37-20 37 20-37 20z"/>
+    </g>
+    <path d="M68 115 Q114 42 150 80 Q193 -2 242 48" stroke="#e3ffcb" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 4"/>
+    <circle cx="150" cy="80" r="3.2" fill="#f3ffdb" stroke="#27836c"/>
+    <path d="M242 48V11" stroke="#e1ffe8" stroke-width="1.8" stroke-linecap="round"/><path d="m243 11 23 6-23 7z" fill="#ffdc91"/>
+    <ellipse cx="242" cy="48" rx="6" ry="2.7" stroke="#d0ffd9"/>
+  </svg>
+  <div class="brand"><!--LOGO-->Unbobo KZ Studio <span class="version">V{{UKS_VERSION}}</span></div>
+  <div class="languageHead"><h2 id="welcomeTitle"><!--TITLE--></h2><select id="welcomeLanguage" class="uksLanguage" aria-label="界面语言" title="界面语言"><!--LANGUAGES--></select></div>
+</div>
+<div id="welcomeCopy"><!--INTRO--></div>
+<div class="apiEntry"><p>UKS 可离线识别草图。接入 API 后，还能解析复杂参考图、规划场景和生成纹理。<span id="welcomePricing"><!--API_PRICING--></span></p><button id="welcomeAPI">AI 与 API</button></div>
+<div class="apiEntry"><p id="welcomeCompilerHint" role="status">将地图编译为 BSP 需要 VHLT。编辑和保存工程无需编译器。</p><button id="welcomeCompiler" aria-haspopup="dialog" aria-controls="compilerDialog" aria-describedby="welcomeCompilerHint">BSP 编译器</button></div>
+<div class="actions">
+  <label><input type="checkbox" id="welcomeSkip">下次不再显示</label>
+  <button class="go" id="welcomeEnter" autofocus>进入 UKS<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
+</div>
+</dialog>
+<dialog class="uksDialog" id="settingsDialog" aria-labelledby="settingsTitle">
+ <div class="settingsBody">
+  <div class="settingsHead">
+   <h2 id="settingsTitle">设置 <span style="font-size:12px;letter-spacing:.15px;font-weight:500;color:var(--subtle);margin-left:8px">Unbobo KZ Studio　V{{UKS_VERSION}}</span></h2>
+   <button id="settingsHotkeys" aria-haspopup="dialog" aria-controls="hotkeysDialog"><svg width="17" height="15" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="1" y="2" width="20" height="14" rx="3"/><path d="M5 6h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M5 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 12h6"/></svg>建模快捷键</button>
+  </div>
+  <label class="languageRow" for="settingsLanguage">语言<select class="uksLanguage" id="settingsLanguage"><!--LANGUAGES--></select></label>
+  <div class="kzMode">
+   <label for="kzEnhanced">KZ 地图创作增强<input type="checkbox" role="switch" id="kzEnhanced" aria-describedby="kzModeHint"></label>
+   <p id="kzModeHint"></p>
+  </div>
+  <fieldset>
+   <legend>界面皮肤</legend>
+   <div class="themes"><!--THEMES--></div>
+   <div class="solidSkins">
+    <label><input type="radio" name="uksTheme" value="red"><span aria-hidden="true"></span>红色</label>
+    <label><input type="radio" name="uksTheme" value="yellow"><span aria-hidden="true"></span>黄色</label>
+    <label><input type="radio" name="uksTheme" value="green"><span aria-hidden="true"></span>绿色</label>
+    <label><input type="radio" name="uksTheme" value="blue"><span aria-hidden="true"></span>蓝色</label>
+   </div>
+  </fieldset>
+  <p id="settingsStatus" role="status"></p>
+  <div class="flightSettings" role="group" aria-labelledby="flightSettingsTitle">
+   <div class="flightHeading"><b id="flightSettingsTitle">3D 飞行</b><button id="resetFlight" aria-label="恢复默认飞行设置">恢复默认</button></div>
+   <div class="flightLine"><label for="lookSensitivity">鼠标灵敏度</label><input type="range" min="25" max="300" step="5" value="100" id="lookSensitivity"><output for="lookSensitivity" id="lookSensitivityValue">100%</output></div>
+   <div class="flightLine"><label for="flightSpeed">默认飞行速度</label><input type="range" min="60" max="1920" step="30" value="480" id="flightSpeed"><output for="flightSpeed" id="flightSpeedValue">480 u/s</output></div>
+   <p>飞行时用滚轮临时调速，按住 Shift 加速。</p>
+  </div>
+  <div class="apiEntry toolEntries">
+   <button id="settingsAPI"><strong>AI 与 API</strong><span>选择模型，填写 API Key</span></button>
+   <button id="settingsCompiler"><strong>BSP 编译器</strong><span id="settingsCompilerState">配置外部 VHLT</span></button>
+  </div>
+ </div>
+ <div class="actions"><button id="settingsAbout">查看作者介绍</button><button id="settingsSupport">请我喝瓶可乐</button><button class="go" id="settingsClose">完成</button></div>
+</dialog>
+<dialog class="uksDialog" id="hotkeysDialog" aria-labelledby="hotkeysTitle" aria-describedby="toolKeyHint">
+ <div class="keysBody">
+  <h2 id="hotkeysTitle">建模快捷键</h2>
+  <label class="keyProfileRow" for="toolKeyProfile">键位方案<select id="toolKeyProfile" aria-describedby="toolKeyProfileHint"><option value="uks">UKS 默认</option><option value="jack">J.A.C.K.（常用键位）</option></select></label>
+  <p id="toolKeyProfileHint"></p>
+  <p id="toolKeyHint">点选下方工具，再按一个英文字母改键。按 Esc 取消当前改键。</p>
+  <div id="toolKeyList" role="group" aria-labelledby="hotkeysTitle"></div>
+  <p>Ctrl+3 定位 3D，Ctrl+E 居中三视图。[ 和 ] 调网格步长，加 Shift 同步缩放。键位保存在本机。</p>
+  <div class="keyFeedback"><p id="toolKeyStatus" role="status"></p><button id="swapToolKey" hidden>交换按键</button></div>
+ </div>
+ <div class="actions"><button id="resetToolKeys">恢复默认</button><button id="cancelToolKeys">取消</button><button class="go" id="saveToolKeys">应用</button></div>
+</dialog>
+<dialog class="uksDialog" id="supportDialog" aria-labelledby="supportTitle">
+ <div class="supportBody">
+  <div class="supportHead">
+   <svg width="48" height="60" viewBox="0 0 48 60" fill="none" aria-hidden="true">
+    <g transform="rotate(12 23 30)" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
+     <path d="M19 8v8c0 5-6 8-6 14v20q0 5 5 5h12q5 0 5-5V30c0-6-6-9-6-14V8Z" fill="var(--soft)"/>
+     <path d="M13 31q13-5 22 0v12q-10-4-22 0Z" fill="var(--fine)" stroke="var(--fine)"/>
+     <path d="M17 37q5-5 9-2t5-1" stroke="var(--surface)"/>
+     <path d="M18 4h12v5H18zM18 48v2m2-25 2-4"/>
+    </g>
+    <path d="M7 13v8m-4-4h8m29 1v5m-2.5-2.5h5" stroke="var(--fine)" stroke-width="2" stroke-linecap="round"/>
+   </svg>
+   <div><h2 id="supportTitle">请我喝瓶可乐</h2><span id="supportAmount">5 元</span><span class="perBottle"> / 瓶</span></div>
+  </div>
+  <p>谢谢你喜欢 UKS！支持完全自愿，每次仅接受 5 元。无论是否支持，UKS 的制图功能都免费开放。</p>
+  <p id="supportStatus"><!--SUPPORT--></p>
+ </div>
+ <div class="actions"><button id="supportClose">返回设置</button></div>
+</dialog>
+<dialog class="uksDialog" id="compilerDialog" aria-labelledby="compilerTitle">
+ <div class="compilerBody">
+  <div class="compilerHead"><h2 id="compilerTitle">BSP 编译器</h2><span id="compilerStatus" role="status">正在检查…</span></div>
+  <p>只有生成 BSP 时需要 VHLT。制图、保存工程和导出 MAP、WAD 可直接使用。</p>
+  <div class="compilerBox">
+   <div id="compilerPath"></div>
+   <ul id="compilerPrograms" aria-label="编译程序检查"></ul>
+   <!--COMPILER_NOTICE-->
+  </div>
+  <p id="embeddedHint" hidden>自用开发版已内置 VHLT，可直接生成 BSP。需要其他版本时，可选择外部目录。</p>
+  <div id="compilerSteps">
+  <h3 id="compilerStepsTitle">首次配置</h3>
+  <ol>
+   <li><a id="compilerLink" target="_blank" rel="noopener noreferrer" href="{{VHLT_RELEASE}}">打开 VHLT V34 发布页 ↗</a>，在 Assets 中下载 <strong>Vluzacn.s.ZHLT.v34.zip</strong>。标有 Source code 的压缩包仅含源码。</li>
+   <li>完整解压工具包，保留程序旁的配置文件和资源。</li>
+   <li>点“选择目录”，选 <strong>tools</strong> 文件夹或上一级。四项齐全后自动保存，无需重启。</li>
+  </ol>
+  </div>
+ </div>
+ <div class="compilerFoot">
+  <p id="compilerFeedback" role="status"></p>
+  <div class="actions"><button id="compilerClose">返回设置</button><button id="compilerRestore" hidden>恢复内置</button><button id="compilerChoose" class="go">选择目录</button></div>
+ </div>
+</dialog>

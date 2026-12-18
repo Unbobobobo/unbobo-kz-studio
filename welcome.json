@@ -1,0 +1,13 @@
+{
+  "title": "欢迎来到 UKS",
+  "paragraphs": [
+    "大家好，我是 Unbobo，aka 波宝。",
+    "伟大，无需多言！在 GPT-6.3 Astra Ultra 的帮助下，我终于手搓出了这个 UKS。",
+    "立志于比 J.A.C.K. 更中文、比 Hammer 更现代、用起来更有手感的 UKS，堂堂登场！",
+    "UKS 会持续更新，免费使用。AI 加手搓，难免会出错。欢迎大家指出不足，也欢迎提出建议。"
+  ],
+  "apiPricing": "使用 API 可能会产生费用。价格由你本人选择接入的 API 提供方制定，相关事宜请直接咨询该提供方。UKS 与各 API 提供方无任何关联或合作关系。",
+  "independence": "UKS 是一款独立开发的 GoldSrc 地图编辑器，参考了经典地图编辑器的工作流程，并提供 MAP、RMF、JMF、WAD 等文件格式的兼容支持。UKS 与 J.A.C.K.、Valve Hammer Editor 无官方关联。",
+  "email": "eezzcsgo@gmail.com",
+  "thanks": "鸣谢 xiaodu 和大萌新奈奈！"
+}

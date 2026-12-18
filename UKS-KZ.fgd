@@ -1,0 +1,213 @@
+// Unbobo KZ Studio · 常用 GoldSrc 制图属性
+@BaseClass = NameAndTarget
+[
+ targetname(target_source) : "名称"
+ target(target_destination) : "目标"
+]
+@BaseClass = Display
+[
+ rendermode(choices) : "渲染方式" : 0 =
+ [
+  0 : "正常"
+  1 : "按颜色"
+  2 : "按纹理"
+  3 : "光晕"
+  4 : "固态透明"
+  5 : "叠加"
+ ]
+ renderamt(integer) : "渲染强度" : 255
+ rendercolor(color255) : "渲染颜色" : "255 255 255"
+]
+@BaseClass = Direction
+[
+ angles(string) : "方向" : "0 0 0"
+]
+@SolidClass base(NameAndTarget, Display) = func_door : "移动门或跳台"
+[
+ angles(string) : "方向" : "90 0 0"
+ speed(integer) : "移动速度" : 100
+ wait(string) : "复位等待（秒）" : "1"
+ lip(integer) : "保留厚度" : 4
+ spawnflags(flags) =
+ [
+  1 : "初始打开" : 0
+  8 : "穿过实体" : 0
+  32 : "切换模式" : 0
+  256 : "只允许使用键触发" : 0
+ ]
+]
+@SolidClass base(NameAndTarget, Display) = func_button : "计时或触发按钮"
+[
+ wait(string) : "复位延时" : "1"
+ speed(integer) : "速度" : 40
+ sounds(integer) : "按钮声音" : 14
+ spawnflags(flags) =
+ [
+  1 : "按下时位置固定" : 1
+  32 : "切换模式" : 0
+  256 : "接触触发" : 0
+ ]
+]
+@SolidClass base(NameAndTarget, Display) = func_wall : "实体墙"
+[
+]
+@SolidClass base(NameAndTarget, Display) = func_illusionary : "无碰撞装饰"
+[
+]
+@SolidClass base(NameAndTarget, Display) = func_wall_toggle : "可开关墙体"
+[
+ spawnflags(flags) =
+ [
+  1 : "初始关闭" : 0
+ ]
+]
+@SolidClass base(NameAndTarget) = trigger_teleport : "传送区域"
+[
+]
+@SolidClass base(NameAndTarget) = trigger_multiple : "重复触发区域"
+[
+ wait(string) : "重复等待" : "1"
+ delay(string) : "触发延时" : "0"
+]
+@SolidClass base(NameAndTarget) = trigger_once : "单次触发区域"
+[
+ delay(string) : "触发延时" : "0"
+]
+@PointClass base(Direction) = info_player_start : "CT 出生点"
+[
+]
+@PointClass base(Direction) = info_player_deathmatch : "T 出生点"
+[
+]
+@PointClass base(NameAndTarget,Direction) = info_teleport_destination : "传送落点"
+[
+]
+@PointClass base(NameAndTarget) = light : "点光源"
+[
+ _light(color255) : "红 绿 蓝 亮度" : "255 239 213 400"
+ style(choices) : "灯光样式" : 0 =
+ [
+  0 : "恒定"
+  1 : "闪烁"
+  2 : "缓慢明暗变化"
+ ]
+ spawnflags(flags) =
+ [
+  1 : "初始熄灭" : 0
+ ]
+]
+@PointClass base(Direction) = light_environment : "环境光"
+[
+ _light(color255) : "红 绿 蓝 亮度" : "255 244 210 200"
+ pitch(integer) : "俯仰角" : -60
+]
+
+@PointClass base(NameAndTarget) = path_corner : "平台路径节点"
+[
+ wait(string) : "停留时间" : "0"
+ speed(integer) : "新速度" : 0
+ message(target_destination) : "经过时触发"
+]
+@PointClass base(NameAndTarget) = path_track : "轨道节点"
+[
+ altpath(target_destination) : "备用路径"
+ speed(integer) : "速度" : 0
+]
+@PointClass base(NameAndTarget,Display,Direction) = cycler : "静态模型预览"
+[
+ model(studio) : "模型路径"
+ body(integer) : "子模型" : 0
+ skin(integer) : "皮肤" : 0
+]
+@PointClass base(NameAndTarget,Display) = env_sprite : "精灵"
+[
+ model(sprite) : "精灵路径"
+ scale(string) : "缩放" : "1"
+ framerate(integer) : "帧率" : 10
+]
+@PointClass = infodecal : "贴花"
+[
+ texture(decal) : "贴花名"
+]
+@SolidClass base(NameAndTarget,Display,Direction) = func_conveyor : "传送带"
+[
+ speed(integer) : "速度" : 100
+]
+@SolidClass base(NameAndTarget,Display) = func_train : "移动平台"
+[
+ speed(integer) : "运行速度" : 100
+]
+@SolidClass base(NameAndTarget) = trigger_hurt : "接触触发区"
+[
+ dmg(integer) : "强度，负值可回血" : -100
+ damagetype(integer) : "类型" : 0
+ spawnflags(flags) =
+ [
+  1 : "仅触发一次目标" : 0
+  2 : "初始关闭" : 0
+  8 : "排除玩家" : 0
+  16 : "仅玩家可触发目标" : 0
+  32 : "仅作用于玩家" : 0
+ ]
+]
+
+// UKS • VHLT 静态几何与常用 CS 1.6 场景实体
+@SolidClass = func_detail : "细节固体（编译时合入世界）"
+[
+ zhlt_detaillevel(integer) : "细节等级" : 1
+ zhlt_clipnodedetaillevel(integer) : "碰撞细节等级" : 1
+ zhlt_chopdown(integer) : "切割相邻面的降级量" : 0
+ zhlt_chopup(integer) : "被切割时的升级量" : 0
+ zhlt_coplanarpriority(integer) : "共面优先级" : 0
+ zhlt_noclip(choices) : "玩家碰撞" : 0 =
+ [
+  0 : "保留碰撞"
+  1 : "允许穿过"
+ ]
+]
+@SolidClass = func_group : "编译世界组"
+[
+]
+@SolidClass base(NameAndTarget,Display) = func_rotating : "旋转物体"
+[
+ speed(integer) : "旋转速度" : 100
+ spawnflags(flags) =
+ [
+  1 : "启动时旋转" : 0
+  2 : "反向" : 0
+  4 : "沿 X 轴" : 0
+  8 : "沿 Y 轴" : 0
+ ]
+]
+@SolidClass base(NameAndTarget,Display) = func_door_rotating : "旋转门"
+[
+ speed(integer) : "转动速度" : 100
+ wait(string) : "复位延时" : "3"
+ distance(integer) : "转过角度" : 90
+]
+@SolidClass base(NameAndTarget,Display) = func_plat : "升降平台"
+[
+ speed(integer) : "移动速度" : 150
+ height(integer) : "行程高度" : 128
+]
+@SolidClass base(NameAndTarget) = trigger_gravity : "重力区域"
+[
+ gravity(string) : "重力倍率" : "1"
+]
+@SolidClass base(NameAndTarget,Direction) = trigger_push : "推力区"
+[
+ speed(integer) : "推动速度" : 100
+]
+@PointClass base(NameAndTarget) = multi_manager : "多目标管理器"
+[
+]
+@PointClass base(NameAndTarget) = trigger_relay : "触发中继"
+[
+ delay(string) : "延时" : "0"
+ triggerstate(choices) : "触发状态" : 0 =
+ [
+  0 : "关闭"
+  1 : "开启"
+  2 : "切换"
+ ]
+]

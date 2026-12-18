@@ -1,0 +1,149 @@
+/* Longer labels must not force the 3D viewport or its controls off-screen. */
+.uksDialog .languageHead,.uksDialog .languageRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#settingsDialog .languageRow{padding-bottom:14px;font-weight:600;color:var(--heading);font-size:14px}
+.uksDialog select.uksLanguage{appearance:auto;width:auto;min-width:136px;max-width:100%;border-radius:7px;border:1px solid var(--stroke);font:500 14px/1.4 system-ui,sans-serif;padding:6px 10px;background:var(--soft);color:var(--heading);cursor:pointer}
+.uksDialog select.uksLanguage:focus-visible{outline:2px solid var(--fine);outline-offset:3px}
+#welcomeDialog .languageHead{margin-top:12px}
+#welcomeDialog .languageHead h2{margin:0;flex:1 1 220px}
+#welcomeDialog #welcomeLanguage{color-scheme:dark;color:#edfff9;background:#103438;border-color:#609188;min-width:118px}
+html:not(:lang(zh)) #settingsDialog .flightLine{grid-template-columns:minmax(126px,1.7fr) minmax(80px,2fr) 78px}
+html:not(:lang(zh)) #settingsDialog .themes{grid-template-columns:repeat(3,minmax(0,1fr))}
+html:not(:lang(zh)) #settingsDialog .themes label{min-width:0;white-space:normal;overflow-wrap:anywhere}
+html:not(:lang(zh)) #toolKeyList button{white-space:normal;line-height:1.25;padding-inline:9px}
+html:not(:lang(zh)) .uksDialog .actions{flex-shrink:0}
+html:not(:lang(zh)) #welcomeDialog{width:736px}
+html:not(:lang(zh)) #welcomeDialog .apiEntry p{text-wrap:pretty}
+html:not(:lang(zh)) #welcomeDialog .apiEntry button{white-space:normal}
+html:not(:lang(zh)) #welcomeCopy p{text-wrap:pretty}
+html:not(:lang(zh)) #bench .menu16{width:max-content;max-width:calc(100vw - 24px)}
+html:not(:lang(zh)) #bench .topb #bfileName{flex:0 1 136px;min-width:0}
+html:not(:lang(zh)) #bench :is(.topb,.subb) button{padding-inline:7px}
+html:not(:lang(zh)) #bench .attrgrid label,html:not(:lang(zh)) #bench dialog label{overflow-wrap:anywhere}
+@media(max-width:1280px){
+ html:not(:lang(zh)) #bench .topb{gap:3px;padding-inline:6px}
+ html:not(:lang(zh)) #bench .topb button{padding-inline:5px}
+ html:not(:lang(zh)) #bench .topb .word small{display:none}
+}
+@media(max-height:700px){
+ html:not(:lang(zh)) #welcomeDialog .apiEntry{padding-block:6px}
+ html:not(:lang(zh)) #welcomeDialog .apiEntry p{font-size:12px;line-height:1.45}
+ html:not(:lang(zh)) #welcomeDialog .welcomeHead{padding-block:12px}
+}
+html:not(:lang(zh)) #settingsDialog{width:558px}
+html:not(:lang(zh)) #settingsDialog .settingsHead{align-items:center;margin-bottom:13px}
+html:not(:lang(zh)) #settingsDialog .settingsHead h2{margin:0}
+html:not(:lang(zh)) #settingsDialog .toolEntries button{min-width:0;grid-template-columns:minmax(0,1fr) auto;white-space:normal}
+html:not(:lang(zh)) #bench .inspectorActions166{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+html:not(:lang(zh)) #bench .inspectorActions166 button,html:not(:lang(zh)) #bench #binspector .even button{white-space:normal;line-height:1.2;min-height:28px;min-width:0;padding-inline:4px}
+html:not(:lang(zh)) #bench .matb>.hd{display:flex;flex-wrap:wrap;gap:5px;letter-spacing:0}
+html:not(:lang(zh)) #bench .matb>.hd #btxExpand{flex:none;letter-spacing:0}
+html:not(:lang(zh)) #bench .matb>.hd #btexnum{display:none}
+html:not(:lang(zh)) #bench .matb>.hd #btxQuick{margin-left:auto}
+html:not(:lang(zh)) #bench .matb>.hd :is(#btxQuick,#bwad){padding-inline:4px}
+html:not(:lang(zh)) #bench .matb #bmaterialMenu16{padding-inline:3px}
+html:not(:lang(zh)) #bench .brush16>div{grid-template-columns:minmax(96px,31%) minmax(0,1fr)}
+html:not(:lang(zh)) #bench .aibar .promptb{gap:5px;padding-inline:7px}
+html:not(:lang(zh)) #bench .aibar .promptb button{padding-inline:6px}
+html:not(:lang(zh)) #bench .aibar .promptb #bprompt{min-width:105px}
+html:not(:lang(zh)) #bench .ph:has(.directStrip){flex-wrap:wrap;gap:3px;left:6px;right:6px}
+html:not(:lang(zh)) #bench .ph:has(.directStrip) button{font-size:11px;padding-inline:4px}
+html:not(:lang(zh)) #bench .ph:has(.directStrip) .badge{display:none}
+html:not(:lang(zh)) #bench .ph:has(.directStrip) .spc{min-width:0}
+html:not(:lang(zh)) #bench .topb #bfileName{flex-shrink:2}
+html:not(:lang(zh)) #bench .topb .bar16 button{gap:5px;padding-inline:6px}
+html:not(:lang(zh)) #bench .subb button[data-mode]{font-size:13px;gap:4px}
+html:not(:lang(zh)) #bench .subb{gap:4px}
+html:not(:lang(zh)) #bench .pv13Host:not(.uksFlying)>.viewhint{max-width:calc(100% - 245px);font-family:system-ui,sans-serif}
+@media(max-width:1260px){
+ html:not(:lang(zh)) #bench :is(.topb,.subb) button svg{display:none}
+ html:not(:lang(zh)) #bench .topb #bfileName{max-width:84px}
+ html:not(:lang(zh)) #bench .topb .word .version{display:none}
+ html:not(:lang(zh)) #bench .aibar .promptb .lead{display:none}
+}
+@media(max-width:1120px){
+ html:not(:lang(zh)) #bench .topb button,html:not(:lang(zh)) #bench .topb .bar16 button{padding-inline:3px;font-size:12px}
+ html:not(:lang(zh)) #bench .topb{gap:3px}
+ html:not(:lang(zh)) #bench .topb .vr{margin-inline:1px}
+ html:not(:lang(zh)) #bench .promptb button{font-size:12px}
+}
+html:not(:lang(zh)) #bench .matb :is(#buv,#bextract){flex-shrink:0;padding-inline:5px}
+html:not(:lang(zh)) #bench #bmaterial{min-width:0;flex:1}
+html:not(:lang(zh)) #bench .matb>.hd{gap:3px}
+html:not(:lang(zh)) #bench #btxExpand{font-size:12px}
+html:not(:lang(zh)) #bench #btxExpand svg{width:10px}
+html:not(:lang(zh)) #bench .matb>.hd :is(#btxQuick,#bwad){padding-inline:3px}
+html:not(:lang(zh)) #bench #bengine{max-width:120px}
+html:not(:lang(zh)) #bench .footb{min-width:0}
+html:not(:lang(zh)) #bench .footb>*{min-width:0}
+html:not(:lang(zh)) #bench #bmsg{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(min-height:590px) and (max-height:639px){#bench{min-height:100dvh}}
+html:not(:lang(zh)) #bench #bsky16Dialog .sky16Picks button,
+html:not(:lang(zh)) #bench #bsky16Variation,
+html:not(:lang(zh)) #bench #btxDialog :is(.txQueue button,#btxEmpty,#btxAllApply),
+html:not(:lang(zh)) #bench .rowb:has(#btxSend) button,
+html:not(:lang(zh)) #allTop{white-space:normal;min-width:0;line-height:1.3;padding-inline:4px;overflow-wrap:anywhere}
+html:not(:lang(zh)) #bench #btxDialog .txQueueTitle .txInline{min-width:max-content;gap:4px}
+html:not(:lang(zh)) #bench #btxDialog .txQueueTitle{gap:3px;flex-wrap:wrap}
+html:not(:lang(zh)) #bench #btxDialog #btxEmpty :is(strong,span,small){max-width:96%;text-wrap:balance}
+html:not(:lang(zh)) #texUI > .titlebar{flex-wrap:wrap;gap:3px}
+html:not(:lang(zh)) #bench #bsky16Dialog .sky16Ranges label{grid-template-columns:75px minmax(0,1fr) 40px}
+html:not(:lang(zh)) #bench #bdesc .helpSpace168{margin-inline-start:.27em}
+/* Keep the class name, texture name and far end of the tool strip accessible. */
+html:not(:lang(zh)) #bench{grid-template-rows:50px auto 0 minmax(250px,1fr) auto 27px}
+html:not(:lang(zh)) #bench:has(#brefineBar:not([hidden])){grid-template-rows:50px auto 0 minmax(225px,1fr) auto 27px}
+html:not(:lang(zh)) #bench .subb{min-height:48px;flex-wrap:wrap;align-content:center;padding-block:4px;row-gap:3px;overflow:visible}
+html:not(:lang(zh)) #bench .subb label{gap:4px}
+html:not(:lang(zh)) #bench .subb button[data-mode]{padding-inline:6px;letter-spacing:normal}
+html:not(:lang(zh)) #bench .subb input{width:52px}
+html:not(:lang(zh)) #bench .subb select{padding-inline:5px}
+html:not(:lang(zh)) #bench #binspector .rowb:has(>#bclass){gap:4px}
+html:not(:lang(zh)) #bench #bclass{white-space:normal;line-height:16px;min-width:0;overflow-wrap:anywhere}
+html:not(:lang(zh)) #bench #bclass~button{padding-inline:5px;flex-shrink:0}
+html:not(:lang(zh)) #bench .matb .rowb:has(>#bmaterial){flex-wrap:wrap;gap:4px}
+html:not(:lang(zh)) #bench .matb #bmaterial{flex:1 0 max-content;max-width:100%;font-size:12px}
+html:not(:lang(zh)) #bench .matb :is(#buv,#bextract){padding-inline:4px}
+html:not(:lang(zh)) #bench .matb #bextract svg{display:none}
+html:not(:lang(zh)) #classic .titlebar{flex-wrap:wrap;gap:5px}
+html:not(:lang(zh)) #classic .titlebar>button{flex-shrink:0}
+html:not(:lang(zh)) #classic .signNote button{white-space:normal}
+html:not(:lang(zh)) #classic #presets button{padding-inline:3px}
+html:not(:lang(zh)) #classic .three label{display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+@media(max-width:1410px){
+ html:not(:lang(zh)) #bench .subb button[data-mode] svg{display:none}
+ html:not(:lang(zh)) #bench .subb{gap:3px;padding-inline:6px}
+}
+@media(max-width:1170px){
+ html:not(:lang(zh)) #bench .subb :is(button,button[data-mode]){font-size:12px;padding-inline:4px}
+ html:not(:lang(zh)) #bench .subb label{font-size:11px}
+ html:not(:lang(zh)) #bench .subb input{width:45px}
+}
+html:not(:lang(zh)) #classic .two button,html:not(:lang(zh)) #classic #partLoad{white-space:normal;overflow-wrap:anywhere;line-height:1.3;min-width:0;padding-inline:4px}
+html:not(:lang(zh)) #classic #partPanel :is(.two,.flex){min-width:0}
+html:not(:lang(zh)) #classic #partKind{max-width:100%}
+html:not(:lang(zh)) #bench #blighting15 header>div{gap:7px;flex-wrap:wrap}
+html:not(:lang(zh)) #bench #blighting15 header>div strong{font-size:17px}
+html:not(:lang(zh)) #bench #blighting15 nav button{padding-inline:7px}
+html:not(:lang(zh)) #bench #blighting15 aside .l15bar{flex-wrap:wrap;gap:5px}
+html:not(:lang(zh)) #bench #blighting15 :is(.l15bar,aside) button,
+html:not(:lang(zh)) #bench #btxReference button{white-space:normal;overflow-wrap:anywhere;line-height:1.3;min-width:0}
+html:not(:lang(zh)) #bench #blighting15 .l15bar .spc{min-width:0}
+html:not(:lang(zh)) #bench #blighting15 .l15slider{grid-template-columns:90px minmax(0,1fr) 51px}
+html:not(:lang(zh)) #bench #blighting15 .l15colors label{gap:4px;white-space:nowrap}
+html:not(:lang(zh)) #bench #blighting15 .l15step button{flex-shrink:0}
+html:not(:lang(zh)) #bench #blighting15 .l15step small{text-wrap:balance}
+html:not(:lang(zh)) #bench #blighting15 #bl15Presets button{min-width:0;grid-template-columns:minmax(0,1fr);padding-inline:3px;overflow-wrap:normal}
+html:not(:lang(zh)) #bench #blighting15 #bl15Metrics small{font-size:11px;line-height:1.25;padding-inline:3px;overflow-wrap:anywhere}
+html:not(:lang(zh)) #bench #btxReference{flex-wrap:wrap}
+@media(max-width:1060px){
+ html:not(:lang(zh)) #bench #blighting15 nav button{padding-inline:5px}
+ html:not(:lang(zh)) #bench #blighting15 .l15visual>.l15bar{gap:4px}
+ html:not(:lang(zh)) #bench #blighting15 .l15visual>.l15bar button{padding-inline:6px}
+}
+html:not(:lang(zh)) #bench #blpMenu13{width:309px;grid-template-columns:minmax(0,1fr);overflow-x:hidden}
+html:not(:lang(zh)) #bench #blpMenu13 button{white-space:normal;min-width:0;line-height:1.3;padding-inline:5px}
+html:not(:lang(zh)) #bench #blpMenu13 .pv13Modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+html:not(:lang(zh)) #bench #blpMenu13 .pv13Muted{overflow-wrap:anywhere}
+html:not(:lang(zh)) #bench .refineLog button{min-width:0;grid-template-columns:90px minmax(0,1fr);white-space:normal}
+html:not(:lang(zh)) #bench .refineLog :is(b,small){min-width:0;white-space:normal;line-height:1.35}
+html:not(:lang(zh)) #bench #btxDialog #btxRoles{grid-template-columns:repeat(2,minmax(0,1fr))}
+html:not(:lang(zh)) #bench #btxDialog #btxRoles label{min-width:0;white-space:normal;line-height:1.25}
