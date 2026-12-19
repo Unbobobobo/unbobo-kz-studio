@@ -91,7 +91,7 @@ Preview13=(()=>{
  function sync(){
   syncRetry();
   const current=labels[kind];
-  lpLabel.textContent=kind==='edit'?'光照':current;
+  lpLabel.textContent=kind==='edit'?'光照':kind==='live'?'光照 · 实时':kind==='full'?'光照 · 全亮':current;
   lp.classList.toggle('active',kind!=='edit');
   for(const [id,n] of Object.entries(choices)){
    n.classList.toggle('active',kind===id);n.setAttribute('aria-pressed',String(kind===id))

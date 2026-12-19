@@ -1,8 +1,8 @@
-# Unbobo KZ Studio V1.69 桌面版源码
+﻿# Unbobo KZ Studio V1.71 桌面版源码
 
 ## Windows x64 公开版
 
-需要 Node.js 22.2+ 和 Go 1.24+。在 Windows 或 macOS 的源码根目录运行下列命令。
+需要 Node.js 22.2+ 和 Go 1.24+。从源码根目录运行下面的命令。Windows 和 macOS 都能构建 Windows x64 包。
 
     node build-webview.cjs
 
@@ -14,7 +14,7 @@ VHLT 不随公开构建分发。用户可按 README.txt 第 11 节配置自己�
 
 · Windows 成品用 Wails v2.12.0 和系统 WebView2 Runtime。桌面窗口从内部资源服务读取页面，并在同一进程里调用现有 Go 功能。
 · webview167.go 映射既有本机接口，限制虚拟地址和请求范围。文件和资源接口分别处理授权、读取和写入。webview167_ui.js 提供编辑器调用的原生桥接。大文件使用分片，保存前复核原工程及临时文件。
-· 桌面标题和界面版本沿用 desktop/package.json。appVersion 更新为 1.69，schemaVersion 仍为 2。开发版如果保留 V1.66 至 V1.68 的设置文件，可继续读取 KZ 模式、皮肤和键位。资源目录可在对应版本重新关联。
+· 桌面标题和界面版本沿用 desktop/package.json。appVersion 更新为 1.71，schemaVersion 仍为 2。开发版如果保留 V1.66 至 V1.70 的设置文件，可继续读取 KZ 模式、皮肤和键位。资源目录可在对应版本重新关联。
 · Windows 启动需要微软官方 WebView2 Evergreen Runtime。安装参考 [微软下载说明](https://developer.microsoft.com/microsoft-edge/webview2/#download)。V1.66 可从此前归档取回。
 
 ## 内置语言
@@ -33,7 +33,16 @@ VHLT 不随公开构建分发。用户可按 README.txt 第 11 节配置自己�
 - F6 和智能布光使用实时灯光。F7 由 light13.js 读取 BSP 表面及光照贴图，model_light169.js 在模型或有效 zhlt_copylight 目标下方采样，区分未取到光和黑色样本。只读预览不改写工程、BSP 或 MDL。
 - 执行 node model_light169.test.js --vhlt /path/to/bin 可用本机 VHLT 验证实际 BSP。运行 node make.js 后，可在本地 Electron 测试环境运行 qa09/model169.cjs。设置 UKS_TEST_VHLT 为本机 VHLT 的 bin 目录即可包含 F7 的实编译像素对比。Electron 仅供开发测试。
 
-## 验证 V1.69
+## V1.70 透视图变换手柄
+
+`gizmo170_ui.js` 和 `gizmo170.css` 为 3D 透视图提供局部预览手柄。变换通过 `Transform170.plan/apply` 走同一套 MAP 几何校验和撤销事务，不在拖动阶段改写原工程。`qa09/gizmo170.cjs` 使用离线 Electron 测试拖动、平面、旋转、缩放、轴心、UV、撤销、取消、锁定、点实体、实体归属、组合、试跳隔离、语言和窄窗口。`qa09/transform170_vhlt.cjs` 会将变换后的 MAP 交给本机 VHLT，检查 BSP 顶点、贴图、func_door 键值、光照、VIS 和 UKS 隐藏署名。
+
+## V1.71 菜单与界面说明
+
+- 更新菜单时，同步检查顶栏“界面说明”、操作帮助、README.txt 和中英文词条。核对普通模式与 KZ 模式的入口、选区相关命令的可用状态，以及切换菜单前后的键盘焦点。
+- 运行 node make.js 后，在本地 Electron 测试环境执行 qa09/menus171.cjs。另用 qa09/workbench16.cjs 和 qa09/keys166.cjs 检查常用操作与快捷键。在 Windows 真机检查系统缩放下的菜单边界和原生文件窗口。
+
+## 验证 V1.71
 
 先运行 node make.js。离线编辑器逻辑由 node testall.js 验证。之后运行 go test -tags webview,desktop,production . 检查本机服务。在 macOS 上执行带 Wails 的测试需要 Xcode Command Line Tools。使用 CGO_ENABLED=1，并将 -framework UniformTypeIdentifiers 加到 CGO_LDFLAGS。Windows 的生产构建本身使用 CGO_ENABLED=0。WebView2 原生输入和 CS 1.6 游戏内回归需要 Windows 真机。
 
@@ -75,9 +84,9 @@ workbench.js 区分两种启动内容并按偏好切换工具、建造提示和�
 - formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
 - ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图。lidu_materials.js 生成公开示例的同名替代纹理，package/build 目录含 Three.js 离线构建。
 - reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
-- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 的第 01 节“欢迎来到 UKS”与开屏共用同一份介绍和鸣谢，修改时请同步更新 welcome.json。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.69。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 的第 01 节“欢迎来到 UKS”与开屏共用同一份介绍和鸣谢，修改时请同步更新 welcome.json。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.71。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
 - studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
-- compiler_ui.js 显示四项编译程序的状态、简短免责声明和许可链接。studio.go 按版本和本机设置检查工具，仅在生成 BSP 时调用编译器。自用版用编译时标记选择已校验的运行库目录，恢复内置时只清空 VHLT 的路径。
+- compiler_ui.js 显示四项编译程序的状态、简短免责声明和许可链接。studio.go 按版本和本机设置检查工具，仅在生成 BSP 时调用编译器。公开版要求使用者自行配置外部 VHLT，恢复默认时只清空 VHLT 的路径。
 
 ## 验证范围
 
@@ -92,7 +101,7 @@ V1.66 的键位与菜单
 
 V1.65 的制图体验与工程可靠性
 
-- `workbench16.js` 校验编辑后的几何，重排锁定对象的索引，按来源筛选和分页显示材质。`workbench16_ui.js` 管理文件、编辑、建造和地图菜单、选区属性、锁定与定位快捷键。`clip16.js` 在内存保留选区快照，粘贴时重建组、完整建造路径及常见目标引用，解决重名纹理。完整路径粘贴时按新位置重建标准 UV，普通固体遵循 UV 锁。剪切、粘贴和锁定都需要检查撤销、重做与失败回滚。
+- `workbench16.js` 校验编辑后的几何，重排锁定对象的索引，按来源筛选和分页显示材质。`workbench16_ui.js` 管理工作台菜单、选区属性、锁定与定位快捷键。`clip16.js` 在内存保留选区快照，粘贴时重建组、完整建造路径及常见目标引用，解决重名纹理。完整路径粘贴时按新位置重建标准 UV，普通固体遵循 UV 锁。剪切、粘贴和锁定都需要检查撤销、重做与失败回滚。
 - `workbench.js` 在地图检查中调用 `Edit16.repair`，只为通过几何校验的冗余面提供手动清理。检查材质或 UV 冲突、锁定、撤销和重做。实体属性应验证标志与高级文本双向同步，错误重试仍须写回当前工程。
 - `construction12.js` 用 `binding: 'bhop'` 标记整排路径。`kz115_ui.js` 提供选齐整排操作，`path114_ui.js` 按原成员顺序更新每个独立下沉的 func_door。测试部分转换、保持件数、逐块键值、分组和保存重开。
 - `save16_ui.js` 检查工程上限并在手动保存前回读 MAP 与内嵌 WAD。`desktop/main.cjs` 关联本机工程，写入同目录临时文件并核对新旧文件内容。工程名变化、跨工程撤销、取消保存及外部修改都需单独验证。

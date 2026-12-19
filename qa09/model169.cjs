@@ -70,7 +70,7 @@ app.whenReady().then(async()=>{
  try{
   await w.loadFile(path.join(dir,'index.html'));await wait(360);wc.focus();
   await run("if($('welcomeDialog').open)$('welcomeEnter').click();window.Q=testModel169;window.P=UKS.Preview13;true");
-  await check("UKS.webgl&&UKS.version==='1.69'&&P.mode==='edit'","Initial renderer");
+  await check("UKS.webgl&&UKS.version==='"+require('../desktop/package.json').version+"'&&P.mode==='edit'","Initial renderer");
   await run("UKS.importContent([{name:'model169.map',bytes:new TextEncoder().encode("+JSON.stringify(source)+")}],true);UKS.choose(null);Q.frame();window.project169=UKS.project();true");
   await check('P.modelStatus.total===3&&P.modelStatus.missing===3&&!P.modelStatus.shown','Missing asset count');
   await click('blp13');await check("!$('blpModels').hidden&&$('blpModels').textContent.includes('补齐资源')",'Missing files shortcut');

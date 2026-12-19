@@ -99,7 +99,5 @@ if(personal){
 }
 fs.writeFileSync(path.join(dest,guideName),guide);
 fs.copyFileSync(path.join(root,historyName),path.join(dest,historyName));
-for(const notice of ['LICENSE','LICENSE_NOTES.md','COPYRIGHT.md','THIRD_PARTY_NOTICES.md']){
- fs.copyFileSync(path.join(root,notice),path.join(dest,notice));
-}
+for(const notice of ['LICENSE','LICENSE_NOTES.md','COPYRIGHT.md','THIRD_PARTY_NOTICES.md']) fs.copyFileSync(path.join(root,notice),path.join(dest,notice));
 console.log('Windows x64 WebView2 build ready:',output);

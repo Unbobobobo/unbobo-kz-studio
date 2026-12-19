@@ -751,7 +751,7 @@
   ["仍有 {0} 张未找到，请手动导入配套 WAD。","Still missing {0}. Import the matching WAD manually."],
   ["请先补齐贴图。缺少 {0}","Resolve missing textures first. Missing {0}"],
   ["已从本机匹配 {0} 张缺失纹理。Ctrl+Z 可撤销本次匹配。","Matched {0} missing textures locally. Ctrl+Z to undo."],
-  ["缺少配套 WAD 纹理，请关闭此窗口，在材质库点「导入 WAD」后再生成 BSP。\n{0}","WAD textures missing. Close this window, import WAD in the material library and rebuild the BSP.\n{0}"],
+  ["缺少配套 WAD 纹理，请关闭此窗口，在“纹理”菜单点“导入 WAD”后再生成 BSP。\n{0}","WAD textures missing. Close this window, choose Texture → Import WAD and rebuild the BSP.\n{0}"],
   ["{0}回传区、落点和点光源 · Ctrl+Shift+T","{0}return zones, destinations and point lights · Ctrl+Shift+T"],
   ["{0} · VIS Fast / 1 次反弹","{0} · Fast VIS / 1 bounce"],
   ["进深 {0}","Depth {0}"],

@@ -52,7 +52,9 @@ const LightingUI15=(()=>{
  $('bench').append(d);
  const n=id=>b('l15'+id),entry=wbtn('智能布光　›',()=>{b('lpClose').click();open()});
  entry.id='bsmart15';entry.title='智能补光、按路线重布或清除全图光源';entry.setAttribute('aria-haspopup','dialog');
- b('lpBake').before(entry);
+ const related=el('div',null,'lightBlock171');
+ related.append(entry,el('small','补光、按路线重布、清除光源和灯具安装'));
+ b('lpBake').before(related);
  const state={preset:'factory',op:'fill',compare:false};
  let current=null,computed=null,full=null,local=null,anchor=null,generation=0,request=0,working=false;
  const valid=()=>d.open&&anchor&&revision===anchor.rev&&projectKey14===anchor.key&&items===anchor.items&&anchor.selected===selIds.join();

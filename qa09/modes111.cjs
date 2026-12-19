@@ -22,9 +22,11 @@ app.whenReady().then(async()=>{
   await run("$('settingsClose').click();true");await wait(60);
   await run("$('bsceneMenu16').click();true");
   assert(await run("['bclassic','brefOpen','bjump'].every(k=>($(k).offsetWidth>0)==="+on+"&&$(k).disabled!=="+on+")"));
-  await run("$('bmakeMenu16').click();true");
-  assert(await run("['bmodel','bmaker','brockify','bvision','blandscape','bcompile','bprompt'].every(k=>$(k).offsetWidth>0)"));
-  await run("$('bmakeMenu16').click();true");
+  for(const [id,buttons] of [['bmakeMenu16',['bmodel','brockify','blandscape']],['bmaterialMenu16',['bmaker','bwad']],['bsmartMenu16',['bvision','bspatial','blayout']]]){
+   await run("$('"+id+"').click();true");
+   assert(await run(JSON.stringify([...buttons,'bcompile','bprompt'])+".every(k=>$(k).offsetWidth>0)"),id)
+  }
+  await run("$('bsmartMenu16').click();true");
  };
  try{
   await boot();await shot('welcome');

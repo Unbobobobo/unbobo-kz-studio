@@ -37,7 +37,7 @@ function tinted(t,rgb){
  return {...t,name:'UB_TINT',bytes}
 }
 const entries=[...unpack(KZLab.wad()),...unpack(buildWad())];
-// Companion frames and SKY must be available to VHLT as well as the editor.
+// Public builds generate LIDU replacement frames from UKS-owned procedural textures.
 entries.push(...LiduMaterials.create(entries));
 // Keep only the indexed image data and palette in projects. All WAD headers are rebuilt locally.
 const PHOTO_PIX=256*256*85/64,PHOTO_LEN=PHOTO_PIX+768;

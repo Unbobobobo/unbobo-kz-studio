@@ -33,7 +33,7 @@ const Advanced=(()=>{
   }else fail('不支持的几何变换。');
   return M
  }
- function affine(list,M,origin,locked=api.uvLock,translation=[0,0,0]){
+ function affineRows(list,M,origin,locked=api.uvLock,translation=[0,0,0]){
   if(!list.length)fail('请先选择对象。');
   if(![...M.flat(),...origin,...translation].every(Number.isFinite))fail('变换参数无效。');
   const co=M.map((_,j)=>cross(M[(j+1)%3],M[(j+2)%3])),det=dot(M[0],co[0]);
@@ -60,6 +60,10 @@ const Advanced=(()=>{
    if(same){const g=I.geo(rows);[g.lo,g.hi].forEach(checkXYZ)}else checked(rows);
    return rows
   });
+  return changes
+ }
+ function affine(list,M,origin,locked=api.uvLock,translation=[0,0,0]){
+  const changes=affineRows(list,M,origin,locked,translation);
   list.forEach((it,j)=>{if(it.point)it.e.kv.origin=changes[j];else B.change(it,changes[j])});
   return changes
  }
@@ -293,6 +297,6 @@ const Advanced=(()=>{
   }
   return {count,jobs}
  }
- const api={matrix,affine,cut,applyCuts,merge,applyMerge,vertices,weld,volume,uv,fitFace,wrapAxes,scaleTexture,validAxes,textures,uvLock:true};
+ const api={matrix,affine,affineRows,cut,applyCuts,merge,applyMerge,vertices,weld,volume,uv,fitFace,wrapAxes,scaleTexture,validAxes,textures,uvLock:true};
  return api
 })();

@@ -73,7 +73,7 @@ app.whenReady().then(async()=>{
   await chk("['切割与布尔','3D 建造','选区编辑'].join()===[...document.querySelectorAll('.geometryTitle166')].map(n=>n.textContent).join()&&!/快速建模|智能岩石化|组合建造|3D 材质刷/.test($('bfields').innerText)",'Geometry categories leave other tools in their own menus');
   await run("$('bmodal').close();true");
   await click("$('bmaterialMenu16')");
-  await chk("$('bmaterialBrush166').offsetWidth&&$('bmaterialMenu16Menu').contains($('buvPlus'))&&$('bmaterialMenu16Menu').contains($('bfaceUV166'))",'Texture tools share a material library menu');
+  await chk("$('bmaterialBrush166').offsetWidth&&$('bmaterialMenu16Menu').contains($('buvPlus'))&&$('bmaterialMenu16Menu').contains($('buv'))",'Texture actions share the Texture menu');
   await key('Escape');
   await click("$('bsceneMenu16')");
   await chk("$('bsky16').nextElementSibling===$('bsky')&&$('bsky').offsetWidth>0",'Sky materials and sky wall are adjacent');

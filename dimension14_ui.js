@@ -66,7 +66,7 @@ DimensionUI14=(()=>{
   guide.dataset.axis=a;guide.style.display=''
  }
  function current(){
-  if(!ren||$('bench').hidden||inspection||Preview13?.immersive||pending||mode!=='select'||boxMode||poly||
+  if(!ren||Gizmo170?.dragging||$('bench').hidden||inspection||Preview13?.immersive||pending||mode!=='select'||boxMode||poly||
     directTool?.enabled||surfaceTool?.enabled||b('push3').classList.contains('active')||pane.classList.contains('uksFlying')||
     !b('lpMenu13')?.hidden||b('directTools')?.parentElement.classList.contains('expanded')||selIds.length!==1||
     !v3.clientWidth||!v3.clientHeight||Cut107.pending)return null;

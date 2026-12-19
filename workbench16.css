@@ -96,3 +96,56 @@ html[data-theme] #bench .subb button.ghost[data-mode].active{
 #bench #bclass[data-kind=entity]{color:var(--mint)}
 
 #bench .auditline [data-repair165]{margin-left:6px;color:var(--mint)}
+
+/* V1.71. Keep individual tools in a single menu and leave the canvas height intact. */
+#bench .topb .bar16{background:none;border:0;padding:0}
+#bench .menuTrigger171:not(.bar16 button)::after{content:"";flex:none;width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1.5px) rotate(45deg);opacity:.7}
+#bench .topb #bmaterialMenu16::after{content:"";color:currentColor}
+#bench .topb .bar16 button,#bench .topb #boutputMenu16{font-weight:550;gap:6px}
+#bench .topb #buiGuide{gap:5px;font-weight:550}
+#bench .topb #buiGuide svg{width:16px;height:16px}
+#bench .topb #bfileName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bench .topb .menuTrigger171[aria-expanded=true],#bench .aibar .menuTrigger171[aria-expanded=true]{background:color-mix(in srgb,currentColor 12%,transparent)}
+#bench .menu16 button{font-weight:500;white-space:nowrap;letter-spacing:normal;justify-content:flex-start;width:100%}
+#bench .menu16 :is(#btxQuick,#bwad,#blayout,#brefineSelected,#bbasicEntity,#bmacro14){padding:7px 10px;margin:0;color:inherit;font-size:13px;min-height:34px;border:0;text-align:left}
+#bench .menu16 #brefineSelected:hover,#bench .menu16 #brefineSelected:focus-visible{color:var(--mint);background:color-mix(in srgb,var(--mint) 11%,var(--surf))}
+#bench #bsmartMenu16{gap:7px;padding:5px 10px 5px 3px;color:var(--mint);font-size:13px;font-weight:650}
+#bench #bsmartMenu16 svg{width:17px;height:17px}
+#bench #bsmartMenu16Menu{min-width:202px}
+#bench #bsmartMenu16Menu button svg,#bench .menu16 #bmaker svg{display:none}
+#bench .promptb #bprompt{border-radius:0;border-left:1px solid var(--border);padding-left:12px}
+#bench .topb .bar16 button::after{color:inherit}
+#bench #bprecise171{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
+#bench #bprecise171 summary{display:flex;align-items:center;justify-content:space-between;list-style:none;line-height:22px;font-size:12px;font-weight:560}
+#bench #bprecise171 summary::-webkit-details-marker{display:none}
+#bench #bprecise171 summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translate(-4px,-1px) rotate(45deg)}
+#bench #bprecise171[open] summary::after{transform:translate(-4px,2px) rotate(225deg)}
+#bench #bprecise171 summary:hover,#bench #bprecise171[open] summary{color:var(--mint)}
+#bench #bclass[role=button]{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+#bench #bclass[role=button]:hover{text-decoration:underline}
+#bench #bmodal:has(.uiGuide171){width:min(710px,94vw);padding:21px 24px;overflow:auto}
+#bench #bmodal:has(.uiGuide171) #bdesc{margin:7px 0 14px;line-height:1.55;color:var(--light)}
+#bench .uiGuide171{font-size:13px;line-height:1.5;max-height:55vh;max-height:55dvh;overflow:auto;border:1px solid var(--border);border-radius:10px;scrollbar-width:thin}
+#bench .uiGuideRow171{display:grid;grid-template-columns:minmax(0,1.53fr) minmax(0,1fr);align-items:center;gap:16px;padding:9px 14px}
+#bench .uiGuideRow171+.uiGuideRow171{border-top:1px solid var(--border)}
+#bench .uiGuideRow171 [role=cell]:last-child{color:var(--mint);font-weight:610}
+#bench .uiGuideRow171:first-child{position:sticky;top:0;background:color-mix(in srgb,var(--mint) 8%,var(--surf));font-size:12px;font-weight:650;box-shadow:0 1px var(--border)}
+#bench .guideNote171{display:grid;gap:3px;margin:12px 1px 0;font-size:12px;line-height:1.6;color:var(--light)}
+#bench #bmodal:has(.uiGuide171) #bactions button:first-child{margin-right:auto}
+#bench #blpMenu13 #bsmart15{margin-top:3px}
+#bench #blpMenu13 #blpBake{margin-top:0}
+#bench .pv13Menu .lightBlock171{display:grid;gap:7px;border-top:1px solid var(--border);padding-top:9px}
+#bench .pv13Menu .lightBlock171 small{color:var(--light);line-height:1.45;font-size:11.5px}
+#bench .pv13Menu .lightBlock171 button{width:100%}
+@media(max-width:1200px){
+ #bench .topb #buiGuide svg,#bench .topb .word small{display:none}
+ #bench .topb .bar16 button{padding-inline:5px;gap:5px}
+}
+@media(max-width:1050px){
+ #bench .topb .bar16{gap:1px}
+ #bench .topb #bfileName{max-width:100px;min-width:28px}
+ #bench .topb .bar16 button::after{display:none}
+ #bench .topb .bar16 button{padding-inline:4px}
+ html:not(:lang(zh)) #bench .topb .bar16 button{padding-inline:3px}
+}
+#bench #bprecise171:not([open]) #btrans{display:none}

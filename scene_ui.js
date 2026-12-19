@@ -247,19 +247,21 @@ let boxMode=false,boxDrag=null;
 const boxBtn=wbtn('框选',toggleBox,'smallb');boxBtn.id='bbox3';boxBtn.title='框住 3D 物体中心，Shift 拖动可追加';panes[3].querySelector('.ph').insertBefore(boxBtn,b('stamp'));
 function toggleBox(){boxMode=!boxMode;boxBtn.classList.toggle('active',boxMode);v3.style.cursor=boxMode?'crosshair':'';msg(boxMode?'拖出矩形选择投影中心在框内的物体。Shift 追加，Esc 退出。':'已切回 3D 环绕。')}
 function startBox(e){
- const n=el('div',null,'box10');panes[3].append(n);boxDrag={n,start:loc(e,v3),add:e.shiftKey||e.ctrlKey||e.metaKey}
+ const n=el('div',null,'box10');panes[3].append(n);boxDrag={n,start:loc(e,v3),add:e.shiftKey||e.ctrlKey||e.metaKey,single:e.altKey}
 }
 function moveBox(e){
  const [x,y]=loc(e,v3),[a,d]=boxDrag.start;Object.assign(boxDrag.n.style,{left:Math.min(x,a)+'px',top:Math.min(y,d)+'px',width:Math.abs(x-a)+'px',height:Math.abs(y-d)+'px'})
 }
 function cancelBox(){boxDrag?.n.remove();boxDrag=null}
 function finishBox(e){
- const {start:[a,d],add}=boxDrag,[x,y]=loc(e,v3);cancelBox();
+ const {start:[a,d],add,single}=boxDrag,[x,y]=loc(e,v3);cancelBox();
  if(Math.hypot(a-x,d-y)<=4){orbit2={x:e.clientX,y:e.clientY,btn:0};return false}
  const set=new Set(add?selIds:[]);
  for(const i of items){if(!visibleItem(i)||!isolated&&!i.point&&(hiddenShell&&shell(i)||isTrigger(i)))continue;
   const t=new T.Vector3(...i.g.center).project(cam2);if(t.z< -1||t.z>1)continue;const xx=(1+t.x)*v3.clientWidth/2,yy=(1-t.y)*v3.clientHeight/2;
-  if((xx-a)*(xx-x)<=0&&(yy-d)*(yy-y)<=0)set.add(i.id)
+  if((xx-a)*(xx-x)<=0&&(yy-d)*(yy-y)<=0){
+   if(!single&&!ignoreGroups)for(const member of sceneGroup(i.id))set.add(member);else set.add(i.id)
+  }
  }
  selIds=[...set];fi=-1;cleanPlan();inspect();draw();world3();msg('已框选 '+selIds.length+' 项，按 F 聚焦。');return true
 }

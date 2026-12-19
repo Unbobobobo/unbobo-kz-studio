@@ -194,7 +194,7 @@ window.uksBindFlight=function({canvas,pane,button,hint,available,getPose,setPose
 const Flight=window.uksBindFlight({
  canvas:v3,pane:panes[3],button:b('fly'),hint:panes[3].querySelector('.viewhint'),
  canMenu:()=>Quick14?.available(),onMenu:e=>guard(()=>Quick14.view(e)),
- available:()=>!Quick14?.opened&&!Workbench16.menuOpen&&!$('bench').hidden&&!Preview13?.playing&&!!ren&&!inspection&&!drag&&!boxDrag&&!orbit2&&!FaceDrag.dragging&&!surfaceTool?.dragging&&!directTool?.dragging,
+ available:()=>!Gizmo170?.dragging&&!Quick14?.opened&&!Workbench16.menuOpen&&!$('bench').hidden&&!Preview13?.playing&&!!ren&&!inspection&&!drag&&!boxDrag&&!orbit2&&!FaceDrag.dragging&&!surfaceTool?.dragging&&!directTool?.dragging,
  getPose:()=>pose,setPose:p=>{pose=p},render,
  cancelDrag:()=>{directTool?.navigate();surfaceTool?.navigate();cancelBox();orbit2=null}
 });

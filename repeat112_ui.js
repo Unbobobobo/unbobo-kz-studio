@@ -48,7 +48,7 @@ const Repeat112=(()=>{
   if(!Array.isArray(d)||d.length!==3||!d.every(Number.isFinite))bad('请输入有效的三轴位移。');
   return d.map(v=>+v.toFixed(6))
  }
- function execute(op){
+ function execute(op,prepared=null){
   const list=selected();if(!list.length)bad('请先选择要编辑的对象。');
   const box=B.bounds(list);
   let saved=op;
@@ -66,6 +66,7 @@ const Repeat112=(()=>{
   try{
    Advanced.uvLock=op.lock;
    if(op.kind==='copy')copyLinked(op.delta,notice+(shortcut()?' 按 '+shortcut()+' 继续复制。':' 点“再次复制”保持同一步距。'));
+   else if(prepared)edit(()=>Transform170.apply(prepared),notice);
    else if(op.kind==='move')edit(()=>B.move(list,op.delta),notice);
    else if(op.kind==='quarter')edit(()=>B.rotate(list,op.view),notice);
    else{
@@ -97,5 +98,5 @@ const Repeat112=(()=>{
   if(amount%360===0)bad('请输入非整圈的旋转角度。');
   execute({kind:'angle',axis,amount,origin:origin&&[...origin],lock})
  }
- return {run,inspect,command,copy,move,rotate,angle}
+ return {run,inspect,command,copy,move,rotate,angle,commitPreview:execute}
 })();

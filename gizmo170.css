@@ -1,0 +1,31 @@
+/* The transparent layer cannot intercept a click or take keyboard focus. */
+#bench #bgizmo170{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+#bench #bgizmo170 canvas{width:100%;height:100%;display:block;pointer-events:none}
+#bench #bperspective.gzHot{cursor:pointer}
+#bench #bperspective.gzDragging{cursor:grabbing}
+#bench #bgizmoDock170{position:absolute;left:9px;top:50%;transform:translateY(-50%);z-index:3;color:inherit;user-select:none}
+#bench #bgizmoDock170 :is(.gzTools,#bgizmoOptions170){display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:9px;background:var(--surf);border:1px solid var(--border);box-shadow:0 3px 12px #03162938}
+#bench #bgizmoDock170 button{gap:5px;font-size:11.5px;line-height:18px;font-weight:600;white-space:nowrap;border:1px solid transparent;padding:4px 6px;border-radius:5px;background:transparent}
+#bench #bgizmoDock170 button:hover{background:color-mix(in srgb,var(--mint) 10%,var(--surf))}
+#bench #bgizmoDock170 button.active{background:color-mix(in srgb,var(--mint) 14%,var(--surf));color:var(--mint);border-color:color-mix(in srgb,var(--mint) 28%,var(--surf))}
+#bench #bgizmoDock170 .gzTools svg{width:16px;height:16px;flex:none}
+#bench #bgizmoDock170 #bgzOptions{color:var(--light);justify-content:center}
+#bench #bgizmoDock170 #bgzDone{color:var(--mint)}
+#bench #bgizmoDock170.gzBusy{pointer-events:none;opacity:.55}
+#bench #bgizmoDock170.gzCompact .gzTools span{display:none}
+#bench #bgizmoDock170.gzSmall{top:auto;bottom:8px;transform:none}
+#bench #bgizmoDock170.gzSmall .gzTools{flex-direction:row;padding:2px}
+#bench #bgizmoDock170.gzSmall .gzTools button{padding:2px 4px}
+#bench #bgizmoDock170.gzSmall.gzAdjust .gzTools button:nth-child(-n+3){display:none}
+#bench #bgizmoDock170 #bgizmoOptions170{position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);font-size:12px;gap:9px;padding:11px;width:min(255px,calc(var(--gz-width) - 102px));max-height:calc(var(--gz-height) - 88px);overflow:auto;scrollbar-width:thin}
+#bench #bgizmoDock170.gzSmall #bgizmoOptions170{top:auto;left:0;bottom:calc(100% + 4px);transform:none;width:min(290px,calc(var(--gz-width) - 20px));gap:5px;padding:7px}
+#bench #bgizmoDock170 #bgizmoOptions170 label{display:flex;align-items:center;gap:7px}
+#bench #bgizmoOptions170 input[type=checkbox]{margin:0;accent-color:var(--mint);width:14px;height:14px}
+#bench #bgizmoOptions170 select{margin-left:auto;padding:3px 8px;font-size:12px}
+#bench #bgizmoOptions170 .gzPivots{display:flex;gap:2px;flex-wrap:wrap}
+#bench #bgizmoOptions170 .gzPivots button{flex:auto;border-color:var(--border);padding:3px 5px}
+#bench #bgizmoOptions170 small{font-size:11.5px;line-height:1.5;color:var(--light)}
+#bench #bgizmoMeter170{position:absolute;z-index:4;left:50%;transform:translateX(-50%);pointer-events:none;background:#0e1b2ef2;color:#e9faff;border:1px solid #88dacf88;border-radius:7px;padding:5px 10px;text-align:center;box-shadow:0 2px 9px #02152555;font:600 12px/17px Consolas,monospace;white-space:pre-wrap;width:max-content;max-width:calc(100% - 20px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#bench #bgizmoMeter170.error{background:#411c25f5;color:#ffe2de;border-color:#ff8678}
+#bench .gzVisible:has(.gzSmall)>.viewhint{display:none}
+#bench .pane #bgizmoDock170 [hidden],#bench .pane :is(#bgizmo170,#bgizmoMeter170,#bgizmoDock170)[hidden]{display:none!important}
