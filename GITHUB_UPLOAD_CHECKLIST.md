@@ -13,12 +13,12 @@
 
 只使用本干净快照的提交。此仓库的根提交须已排除原 WAD。旧候选的 Git 历史和发行 ZIP 仍含原纹理，不可上传。发布前核对 Git 的可达文件树及 Release ZIP。
 
-## Release v1.72
+## Release v1.73
 
-- [ ] 创建标签 `v1.72`。
+- [ ] 创建标签 `v1.73`。
 - [ ] 标记为预发布。
-- [ ] 上传 `release/UKS-1.72-Public-Windows-x64.zip` 和 `release/UKS-1.72-GitHub-Source.zip`。
-- [ ] 发布说明使用 `RELEASE_NOTES_V1.72.md`。
+- [ ] 上传 `release/UKS-1.73-Public-Windows-x64.zip` 和 `release/UKS-1.73-GitHub-Source.zip`。
+- [ ] 发布说明使用 `RELEASE_NOTES_V1.73.md`。
 - [ ] 说明 Windows 真机、WebView2 和 CS 1.6 游戏内验证仍需外部测试。
 - [ ] 在发布页面提供 VHLT V34 上游链接，不把 VHLT 打进公开 ZIP。
 

@@ -128,7 +128,7 @@ const Workbench16=(()=>{
   const old=current;current=null;old.panel.hidden=true;old.button.setAttribute('aria-expanded','false');
   if(restore)old.button.focus({preventScroll:true})
  }
- const menuItems=panel=>[...panel.querySelectorAll('button:not([hidden]):not(:disabled)')].filter(n=>n.offsetWidth);
+ const menuItems=panel=>[...panel.querySelectorAll('[role="menuitem"]:not([hidden]):not(:disabled)')].filter(n=>n.offsetWidth);
  const assigned=new Set();
  function group(id,name,rows,{anchor=nav,before=null,refresh=()=>{}}={}){
   const panel=el('div',null,'menu16'),button=el('button',name,'ghost menuTrigger171');
@@ -158,7 +158,7 @@ const Workbench16=(()=>{
    panel.style.left=Math.max(6,Math.min(innerWidth-panel.offsetWidth-8,r.left))+'px';
    panel.scrollTop=0;menuItems(panel)[0]?.focus({preventScroll:true})
   };
-  panel.addEventListener('click',e=>{if(e.target.closest('button'))close(true)},true);
+  panel.addEventListener('click',e=>{if(e.target.closest('[role="menuitem"]'))close(true)},true);
   return button
  }
  group('fileMenu','文件',[
@@ -190,7 +190,7 @@ const Workbench16=(()=>{
   ['map16','地图属性',()=>editEntity16([])],['sky16','选择或制作天空盒',()=>SkyUI16.open()],'sky','-',
   ['basicEntity',null,null,'Ctrl+Shift+T'],['convert',null,null,'Ctrl+T'],'entities','paths','fgd','-','assets','cameras','jump']);
  group('materialMenu','纹理',[
-  'maker','txQuick','-','wad','extract','-',['materialBrush166','3D 材质刷',()=>directTool.open('paint'),'4'],'uv','uvPlus'
+  'maker','txQuick','-','upkTextures','wad','extract','-',['materialBrush166','3D 材质刷',()=>directTool.open('paint'),'4'],'uv','uvPlus'
  ]);
  b('extract').textContent='导出当前纹理 WAD';
  b('extract').title='只导出材质库中当前选中的纹理';
@@ -291,6 +291,11 @@ const Workbench16=(()=>{
     e.stopImmediatePropagation();e.preventDefault();return
    }
    e.stopImmediatePropagation();
+   if(e.key===' '&&current.panel.contains(e.target)&&e.target.matches('a[role="menuitem"]')){
+    e.preventDefault();
+    if(!e.repeat)e.target.click();
+    return
+   }
    if(!['Enter',' '].includes(e.key)){
     e.preventDefault();
     if(!e.isComposing&&!['Control','Shift','Alt','Meta'].includes(e.key))close(true)

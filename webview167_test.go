@@ -107,6 +107,8 @@ func TestWebviewExternalLinks167(t *testing.T) {
 	for _, address := range []string{
 		"https://github.com/twhl-community/VHLT-V34/releases/tag/V34",
 		"https://aistudio.google.com/app/apikey",
+		"https://uks-kz-textures.encouragingoasis8.chatgpt.site/",
+		"https://uks-kz-textures.encouragingoasis8.chatgpt.site/models",
 		"mailto:eezzcsgo@gmail.com",
 	} {
 		if _, ok := allowedExternal167(address); !ok {
@@ -117,6 +119,8 @@ func TestWebviewExternalLinks167(t *testing.T) {
 		"https://github.com:443/", "https://github.com@other.example/", "https://other.example/github.com",
 		"http://github.com", "file:///tmp/file", "https://github.com\\@other.example/",
 		"mailto:eezzcsgo@gmail.com?subject=extra", "//github.com",
+		"http://uks-kz-textures.encouragingoasis8.chatgpt.site/",
+		"https://uks-kz-textures.encouragingoasis8.chatgpt.site.example.com/",
 	} {
 		if _, ok := allowedExternal167(address); ok {
 			t.Errorf("external link should be rejected: %s", address)

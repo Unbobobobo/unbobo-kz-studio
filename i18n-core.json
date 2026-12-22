@@ -7,6 +7,8 @@
   ["路线","Route"],
   ["速查","Quick Reference"],
   ["纹理工坊","Textures"],
+  ["UPK 纹理库","UPK Texture Library"],
+  ["在默认浏览器中打开 UPK 纹理库","Open the UPK Texture Library in your default browser"],
   ["地图检查","Check Map"],
   ["导出 MAP","Export MAP"],
   ["生成 BSP","Build BSP"],

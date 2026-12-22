@@ -9,8 +9,10 @@
 #bench .bar16 [aria-expanded=true]{background:color-mix(in srgb,currentColor 16%,transparent)}
 #bench .menu16{position:fixed;background:var(--surf);padding:6px;border:1px solid var(--border);border-radius:10px;box-shadow:0 15px 40px #0004;display:grid;gap:2px;z-index:90;min-width:222px;max-height:calc(100dvh - 68px);overflow:auto}
 #bench .menu16 hr{border:none;background:var(--border);width:100%;height:1px;margin:4px 0}
-#bench .menu16 button{background:transparent;text-align:left;justify-content:flex-start;gap:8px;height:34px;font-size:13px;padding:7px 10px;border:0;color:inherit}
-#bench .menu16 button:hover,#bench .menu16 button:focus-visible{outline:0;color:var(--mint);background:color-mix(in srgb,var(--mint) 11%,var(--surf))}
+#bench .menu16 :is(button,a[role=menuitem]){background:transparent;text-align:left;justify-content:flex-start;gap:8px;height:34px;font-size:13px;padding:7px 10px;border:0;color:inherit}
+#bench .menu16 a[role=menuitem]{display:flex;align-items:center;border-radius:6px;text-decoration:none;font-weight:500;white-space:nowrap}
+#bench .menu16 a[role=menuitem]::after{content:"↗";margin-left:auto;color:var(--light);font-size:12px}
+#bench .menu16 :is(button,a[role=menuitem]):is(:hover,:focus-visible){outline:0;color:var(--mint);background:color-mix(in srgb,var(--mint) 11%,var(--surf))}
 #bench .menu16 button:disabled{opacity:.44}
 #bench .menu16 [data-shortcut]::after{content:attr(data-shortcut);margin-left:auto;font-size:11px;color:var(--light)}
 #bench .menu16 #bbackup span{order:2;color:var(--light);margin-left:auto;font-size:11px}

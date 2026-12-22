@@ -228,7 +228,8 @@ func allowedExternal167(raw string) (string, bool) {
 	switch link.Hostname() {
 	case "platform.openai.com", "platform.claude.com", "aistudio.google.com", "platform.deepseek.com",
 		"platform.minimax.cn", "console.volcengine.com", "platform.kimi.com", "bailian.console.aliyun.com",
-		"kz-rush.ru", "github.com", "kreedz.com", "jwchong.com":
+		"kz-rush.ru", "github.com", "kreedz.com", "jwchong.com",
+		"uks-kz-textures.encouragingoasis8.chatgpt.site":
 		return link.String(), true
 	default:
 		return "", false

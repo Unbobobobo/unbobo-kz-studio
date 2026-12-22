@@ -11,7 +11,8 @@ console.log('Menu QA',tmp);
 setTimeout(()=>app.exit(2),85000);
 app.whenReady().then(async()=>{
  const w=new BrowserWindow({show:false,useContentSize:true,width:1440,height:900,webPreferences:{backgroundThrottling:false}});
- const c=w.webContents,errors=[];
+ const c=w.webContents,errors=[],external=[];
+ c.setWindowOpenHandler(({url})=>{external.push(url);return {action:'deny'}});
  const run=s=>c.executeJavaScript(s,true),value=JSON.stringify;
  c.session.webRequest.onBeforeRequest((r,reply)=>{const cancel=/^(https?|wss?):/.test(r.url);if(cancel)errors.push(r.url);reply({cancel})});
  c.on('console-message',e=>{if(e.level==='error')errors.push(e.message)});
@@ -58,7 +59,7 @@ app.whenReady().then(async()=>{
    view:['isolate','fit','center3','center2','restoreView166','scaleIn','scaleOut'],
    make:['geometry','model','rot','landscape','rockify','room'],
    scene:['map16','sky16','sky','basicEntity','convert','entities','paths','fgd','assets','cameras','jump'],
-   material:['maker','txQuick','wad','extract','materialBrush166','uv','uvPlus'],
+   material:['maker','txQuick','upkTextures','wad','extract','materialBrush166','uv','uvPlus'],
    output:['check','review171','debug','zip','native','publish171'],
    smart:['text171','refineSelected','spatial','layout','vision']
   };
@@ -80,6 +81,17 @@ app.whenReady().then(async()=>{
   await menu('smart');await click('btext171');await test("document.activeElement===$('bprompt')&&$('bprompt').value==='do not replace this'",'focus preserves prompt');
   await pop('smart','vision','bvisionDialog');await pop('smart','layout');
   await pop('material','maker','btex');await pop('material','txQuick','btxDialog');
+  const upk='https://uks-kz-textures.encouragingoasis8.chatgpt.site/';
+  await menu('material');
+  await key('Down');
+  await key('Down');
+  await test("document.activeElement===$('bupkTextures')",'UPK entry reachable by keyboard');
+  await key('Enter');
+  await test("!UKS.Workbench16.menuOpen&&document.activeElement===$('bmaterialMenu16')",'link activation restores focus');
+  await menu('material');
+  await click('bupkTextures');
+  assert.deepEqual(external,[upk,upk],'link requests the texture homepage in a separate window');
+  await test("UKS.project()===map171",'opening UPK leaves the current project intact');
   await pop('output','check');await pop('output','debug');await pop('output','native');
   await pop('scene','basicEntity');await pop('make','geometry');
   await menu('output');
@@ -125,11 +137,14 @@ function functionSetup(){
    return bad
   };
   window.menu171=id=>{
-   const panel=$(id),buttons=[...panel.querySelectorAll('button')],missing=[];
-   for(const b of buttons)for(const text of [b.innerText,b.title,b.getAttribute('aria-label'),b.dataset.shortcut]){
+   const panel=$(id),entries=[...panel.querySelectorAll('[role=menuitem]')],missing=[];
+   for(const b of entries)for(const text of [b.innerText,b.title,b.getAttribute('aria-label'),b.dataset.shortcut]){
     if(/[一-龥]/.test(text||''))missing.push(text)
    }
-   return {keys:buttons.map(n=>n.id.slice(1)),blank:buttons.some(n=>!n.innerText.trim()||typeof n.onclick!=='function'),
+   const invalid=entry=>!entry.innerText.trim()||(entry.tagName==='A'
+    ? !(entry.href&&entry.target==='_blank'&&entry.relList.contains('noopener')&&entry.relList.contains('noreferrer'))
+    : typeof entry.onclick!=='function');
+   return {keys:entries.map(n=>n.id.slice(1)),blank:entries.some(invalid),
     fits:inside171(panel),single:document.querySelectorAll('.menu16:not([hidden])').length===1,missing}
   };
   window.pickFiles171=(name,body)=>{
