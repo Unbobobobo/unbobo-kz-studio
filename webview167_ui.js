@@ -54,7 +54,8 @@
  async function openFiles(mode){
   const reply=await send('open',{mode});
   if(reply.error)throw Error(reply.error);
-  return (reply.files||[]).map(wrapFile);
+  if(reply.canceled||!reply.files?.length)return [];
+  return reply.files.map(wrapFile);
  }
  async function saveBytes(name,bytes,{project=false,handle='',as=false}={}){
   const result=await send('save-begin',{name,project,handle,as,size:bytes.byteLength});

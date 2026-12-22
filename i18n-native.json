@@ -13,5 +13,12 @@
   ["WebView2 进程已停止。请重新打开 UKS，并在恢复中心检查未保存的工程。","The WebView2 process stopped. Restart UKS and check the Recovery Center for unsaved projects."],
   ["导入 WAD","Import WAD"],
   ["{0} 文件","{0} files"],
-  ["选择 VHLT 编译器目录","Choose VHLT compiler folder"]
+  ["选择 VHLT 编译器目录","Choose VHLT compiler folder"],
+  ["选择一张图片","Select an image"],
+  ["选择纹理图片","Select texture images"],
+  ["图片文件","Image files"],
+  ["选择底图文件","Choose a backdrop image"],
+  ["选择天空盒六面图","Choose skybox faces"],
+  ["选择天空盒全景图","Choose a skybox panorama"],
+  ["请选择支持的图片格式。","Choose a supported image format."]
 ]

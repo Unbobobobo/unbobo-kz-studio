@@ -1,4 +1,56 @@
 'use strict';
+// A file input's cancel event bubbles. It must never be handled as Esc
+// on the enclosing texture, reference, or settings dialog.
+document.addEventListener('change',e=>{
+ const input=e.target;
+ if(input instanceof HTMLInputElement&&input.type==='file'&&!input.files?.length)e.stopPropagation()
+},true);
+document.addEventListener('cancel',e=>{
+ const input=e.target;
+ if(input instanceof HTMLInputElement&&input.type==='file')e.stopPropagation()
+},true);
+
+async function imageFile172(file){
+ if(file instanceof Blob)return file;
+ const ext=file.name.split('.').pop().toLowerCase();
+ const mime={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',bmp:'image/bmp',tga:'image/x-tga'}[ext];
+ if(!mime)throw Error('请选择支持的图片格式。');
+ return new File([await file.arrayBuffer()],file.name,{type:mime})
+}
+
+function bindImagePicker172(input,mode,receive,report){
+ let pending=false;
+ input.onchange=()=>{
+  const files=Array.from(input.files);input.value='';
+  if(files.length)Promise.resolve().then(()=>receive(files)).catch(report)
+ };
+ if(!window.UKSWebView||!window.uksDesktop?.nativeOpen)return;
+ input.addEventListener('click',async e=>{
+  e.preventDefault();
+  if(pending||input.disabled)return;
+  const dialog=input.closest('dialog'),source=document.activeElement;
+  let gone=false;
+  const closed=()=>{gone=true};
+  const active=()=>!gone&&input.isConnected&&(!dialog||dialog.open);
+  if(!active())return;
+  pending=true;
+  dialog?.addEventListener('close',closed,{once:true});
+  try{
+   const files=await window.uksDesktop.nativeOpen(mode);
+   if(!active())return;
+   if(!files?.length){
+    if(source?.isConnected&&(!dialog||dialog.contains(source)))source.focus({preventScroll:true});
+    return
+   }
+   // Multi-file tools consume each ticket just before decoding that image.
+   // A cancelled picker never enters the loader or resets existing work.
+   const picked=input.multiple?files:[await imageFile172(files[0])];
+   if(active())await receive(picked)
+  }catch(err){if(active())report(err)}
+  finally{pending=false;dialog?.removeEventListener('close',closed)}
+ })
+}
+
 function uksLightCanvas(){return document.documentElement.dataset.theme==='light'}
 function uksModalKey(e){
  if(!document.querySelector('dialog[open]'))return false;
@@ -564,7 +616,7 @@ async function openPic(file){
  inks=[];$('intro').hidden=true;ref.hidden=false;drop.classList.add('loaded');$('imgUI').hidden=false;paintRef();say('已载入参考图。可在图中按行进顺序点选，或识别红色标点。')
  }catch{say('图片解码失败。',true)}
 }
-$('picture').onchange=e=>{openPic(e.target.files[0]);e.target.value=''};$('replace').onclick=()=>$('picture').click();
+bindImagePicker172($('picture'),'image',files=>openPic(files[0]),e=>say(e.message,true));$('replace').onclick=()=>$('picture').click();
 drop.onclick=e=>{if(!photo){$('picture').click();return}if(e.target!==ref)return;
  const box=ref.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top,r=Math.min(box.width/ref.width,box.height/ref.height),u=(x-(box.width-ref.width*r)/2)/r,v=(y-(box.height-ref.height*r)/2)/r;
  if(u<0||v<0||u>ref.width||v>ref.height)return;

@@ -344,6 +344,12 @@ func (a *webviewAssets167) selectDirectory(w http.ResponseWriter, r *http.Reques
 		}
 		target, err := a.pick()
 		if err != nil {
+			if webviewDialogCanceled167(err) {
+				status := grant.status()
+				status.Canceled = true
+				webviewAssetsJSON167(w, http.StatusOK, status)
+				return
+			}
 			webviewAssetsError167(w, http.StatusOK, "无法打开目录选择。")
 			return
 		}

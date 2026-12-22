@@ -16,7 +16,7 @@ const SkyUI16=(()=>{
   }
   if(!/\.(png|jpe?g|webp)$/i.test(file.name))bad('请选择 PNG、JPEG、WebP 或 TGA 图片。');
   let img;
-  try{img=await createImageBitmap(file)}catch{bad('图片无法解码，请检查文件格式和内容。')}
+  try{img=await createImageBitmap(await imageFile172(file))}catch{bad('图片无法解码，请检查文件格式和内容。')}
   try{
    const w=img.width,h=img.height;
    if(!w||!h||w>(pano?8192:2048)||h>(pano?4096:2048))bad(pano?'全景图最大为 8192 × 4096。':'单面图片最大为 2048 × 2048。');
@@ -167,7 +167,7 @@ const SkyUI16=(()=>{
   function picker(title,id,pano){
    const pick=button(title,id),input=bind(el('input'),id+'Files');input.type='file';input.multiple=!pano;
    input.accept='.tga,.png,.jpg,.jpeg,.webp';pick.onclick=()=>input.click();
-   input.onchange=()=>{const list=Array.from(input.files);input.value='';load(list,pano)};
+   bindImagePicker172(input,pano?'panorama':'skyFaces',list=>load(list,pano),e=>{block=e.message;refresh()});
    imports.append(pick,input)
   }
   picker('导入六面图','Six',false);picker('导入 2:1 全景图','Pano',true);

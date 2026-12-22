@@ -232,9 +232,9 @@ function cameraMenu(){
  let src='',fileLabel=el('small');
  const read=()=>{let d=sceneMeta.backdrops[+axis.value];src=d?.src||'';width.value=d?.width||1024;x.value=d?.x||0;y.value=d?.y||0;opacity.value=d?.opacity??35;fileLabel.textContent=src?'此视口已有底图':'此视口未设置底图'};
  read();axis.onchange=read;
- pick.onchange=async()=>{let f=pick.files[0];if(!f)return;let url=URL.createObjectURL(f),j=axis.value;
+ bindImagePicker172(pick,'backdrop',async ([f])=>{const url=URL.createObjectURL(f),j=axis.value;
   try{if(f.size>24<<20)throw Error('请选择小于 24 MB 的底图。');const img=await imageFromURL(url),scale=Math.min(1,2048/Math.max(img.width,img.height)),c=canvas(Math.max(1,Math.round(img.width*scale)),Math.max(1,Math.round(img.height*scale)));c.getContext('2d').drawImage(img,0,0,c.width,c.height);if(axis.value===j&&pick.isConnected){const candidate=c.toDataURL('image/webp',.91);if(candidate.length>6e6)throw Error('压缩后的底图过大。');src=candidate;fileLabel.textContent=f.name+' · '+c.width+' × '+c.height}}
-  catch(e){fileLabel.textContent=e.message}finally{URL.revokeObjectURL(url);pick.value=''}};
+  catch(e){fileLabel.textContent=e.message}finally{URL.revokeObjectURL(url)}},e=>{fileLabel.textContent=e.message});
  const update=drop=>{const backdrops=[...sceneMeta.backdrops],nums=[width,x,y,opacity].map(e=>e.valueAsNumber);
    if(!drop&&(!src||!nums.every(Number.isFinite)||nums[0]<=0||nums[0]>65536||nums[3]<0||nums[3]>100))bad('请先选择图片，填写正宽度、中心坐标和 0–100 的不透明度。');
    backdrops[+axis.value]=drop?null:{src,visible:true,width:nums[0],x:nums[1],y:nums[2],opacity:nums[3]};

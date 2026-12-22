@@ -123,6 +123,7 @@ const TextureLabUI=(()=>{
   const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,0,0,c.width,c.height);return c
  }
  async function fromFile(f){
+  if(f&&!(f instanceof Blob))f=await imageFile172(f);
   if(!f||!['image/png','image/jpeg','image/webp'].includes(f.type)||!f.size||f.size>24*1024*1024)bad('请选择 24 MB 以内的 PNG、JPG 或 WebP。');
   const url=URL.createObjectURL(f);
   try{return normalize(await imageFromURL(url))}finally{URL.revokeObjectURL(url)}
@@ -426,7 +427,7 @@ const TextureLabUI=(()=>{
  x('Dismiss').onclick=()=>cancel();
  x('API').onclick=()=>AISettings.open(()=>{if(dialog.open){if(failures.length&&failures[0].snapshot!==setting())failures=[];update()}});
  x('Pick').onclick=x('Empty').onclick=()=>x('File').click();
- x('File').onchange=wrap(e=>{const files=[...e.target.files];e.target.value='';return importImages(files)});
+ bindImagePicker172(x('File'),'images',importImages,e=>say('',e.message));
  x('Current').onclick=wrap(()=>{
   const t=material(mat);if(!t||t.name===S.MARK)bad('请先在地图中选择普通材质。');
   const opts=defaults();opts.seam='none';opts.fit='stretch';
@@ -484,7 +485,7 @@ const TextureLabUI=(()=>{
   writeControls();say('已按分类命名 '+selected.length+' 张纹理。')
  });
  x('RefPick').onclick=()=>x('RefFile').click();
- x('RefFile').onchange=wrap(e=>{const f=e.target.files[0];e.target.value='';return loadRef(f)});
+ bindImagePicker172(x('RefFile'),'image',files=>loadRef(files[0]),e=>say('',e.message));
  x('RefUse').onclick=wrap(()=>{if(current)setReference(thumb(current.texture))});
  x('RefClear').onclick=()=>setReference(null);
  x('Prompt').oninput=x('Seed').oninput=x('Engine').onchange=styleChanged;

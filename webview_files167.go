@@ -4,6 +4,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -19,6 +20,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -237,15 +239,34 @@ func (p webviewFingerprint167) matches(other webviewFingerprint167) bool {
 	return p.hash == other.hash && webviewSameFile167(p.info, other.info)
 }
 
+// A picker mode controls both the native filter and the allowed results.
+// The renderer supplies the mode only, never a file path or filter.
+type pickerSpec172 struct {
+	title, label, pattern string
+	multiple              bool
+	maxBytes              int64
+}
+
+var openSpecs172 = map[string]pickerSpec172{
+	"map":      {"打开地图、工程或资源", "UKS 工程、地图与相关资源", "*.json;*.map;*.jmf;*.rmf;*.wad;*.zip;*.bsp;*.res;*.mdl;*.spr;*.wav;*.mp3;*.tga;*.bmp;*.bik;*.txt", true, webviewOpenLimit167},
+	"wad":      {"导入 WAD", "GoldSrc WAD 文件", "*.wad", true, webviewOpenLimit167},
+	"image":    {"选择一张图片", "图片文件", "*.png;*.jpg;*.jpeg;*.webp", false, 24 << 20},
+	"images":   {"选择纹理图片", "图片文件", "*.png;*.jpg;*.jpeg;*.webp", true, 24 << 20},
+	"backdrop": {"选择底图文件", "图片文件", "*.png;*.jpg;*.jpeg;*.webp;*.bmp", false, 24 << 20},
+	"skyFaces": {"选择天空盒六面图", "图片文件", "*.tga;*.png;*.jpg;*.jpeg;*.webp", true, 24 << 20},
+	"panorama": {"选择天空盒全景图", "图片文件", "*.tga;*.png;*.jpg;*.jpeg;*.webp", false, 64 << 20},
+}
+
 func webviewOpenExtension167(name, mode string) bool {
-	ext := strings.ToLower(filepath.Ext(name))
-	if mode == "wad" {
-		return ext == ".wad"
+	spec, ok := openSpecs172[mode]
+	if !ok {
+		return false
 	}
-	switch ext {
-	case ".map", ".jmf", ".rmf", ".wad", ".json", ".zip", ".bsp", ".res", ".mdl", ".spr",
-		".wav", ".mp3", ".tga", ".bmp", ".bik", ".txt":
-		return true
+	ext := strings.ToLower(filepath.Ext(name))
+	for _, pattern := range strings.Split(spec.pattern, ";") {
+		if pattern == "*"+ext {
+			return true
+		}
 	}
 	return false
 }
@@ -299,11 +320,27 @@ func (s *webviewFiles167) releasePrompt() {
 	s.prompt = false
 }
 
+// Wails normally returns no paths. Some hosts return a typed cancellation
+// or a short dialog status instead. Never hide a genuine disk or path error.
+func webviewDialogCanceled167(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, syscall.Errno(1223)) || errors.Is(err, syscall.Errno(0x800704c7)) {
+		return true
+	}
+	switch strings.ToLower(strings.TrimSpace(err.Error())) {
+	case "cancelled", "canceled", "cancelled by user", "canceled by user", "operation canceled", "operation cancelled", "user canceled", "user cancelled", "用户取消", "操作已取消":
+		return true
+	}
+	return false
+}
+
 func (s *webviewFiles167) pickOpen(mode string) ([]webviewOpened167, error) {
 	if mode == "" {
 		mode = "map"
 	}
-	if mode != "map" && mode != "wad" {
+	if _, ok := openSpecs172[mode]; !ok {
 		return nil, errors.New("请选择支持的打开类型。")
 	}
 	if s.open == nil || !s.reservePrompt() {
@@ -312,13 +349,23 @@ func (s *webviewFiles167) pickOpen(mode string) ([]webviewOpened167, error) {
 	defer s.releasePrompt()
 	paths, err := s.open(mode)
 	if err != nil {
+		if webviewDialogCanceled167(err) {
+			return []webviewOpened167{}, nil
+		}
 		return nil, errors.New("无法打开本机文件选择窗口。")
+	}
+	if len(paths) == 0 || len(paths) == 1 && paths[0] == "" {
+		return []webviewOpened167{}, nil
 	}
 	return s.grantOpen(paths, mode)
 }
 
 // Only trusted native pick or drop handlers may submit OS paths here.
 func (s *webviewFiles167) grantOpen(paths []string, mode string) ([]webviewOpened167, error) {
+	spec, ok := openSpecs172[mode]
+	if !ok || (!spec.multiple && len(paths) > 1) {
+		return nil, errors.New("请选择支持的打开类型。")
+	}
 	if len(paths) > 32 {
 		return nil, errors.New("每次最多打开 32 个文件。")
 	}
@@ -337,7 +384,7 @@ func (s *webviewFiles167) grantOpen(paths []string, mode string) ([]webviewOpene
 		if err != nil {
 			return nil, webviewConflict167
 		}
-		file, info, err := webviewReadFile167(root, target.name, webviewOpenCap167(target.name))
+		file, info, err := webviewReadFile167(root, target.name, min(spec.maxBytes, webviewOpenCap167(target.name)))
 		root.Close()
 		if err != nil {
 			return nil, errors.New("无法确认本机普通文件，或文件超过打开容量。")
@@ -521,6 +568,9 @@ func (s *webviewFiles167) begin(req webviewSaveRequest167) (string, error) {
 	if target.name == "" || req.As {
 		picked, err := s.save(req.Name, req.Project)
 		if err != nil {
+			if webviewDialogCanceled167(err) {
+				return "", nil
+			}
 			return "", errors.New("无法打开本机文件保存窗口。")
 		}
 		if picked == "" {

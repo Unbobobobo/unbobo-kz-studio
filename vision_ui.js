@@ -339,7 +339,7 @@ const VisionUI=(()=>{
  v('Restore').onclick=()=>{excluded.clear();error();paint();update()};
  v('Overlay').onchange=()=>{paint();update()};
  v('Pick').onclick=v('Empty').onclick=()=>v('File').click();
- v('File').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+ bindImagePicker172(v('File'),'image',files=>load(files[0]),e=>error(e.message));
  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
  drop.ondragleave=()=>drop.classList.remove('over');
  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');load(e.dataTransfer.files[0])};

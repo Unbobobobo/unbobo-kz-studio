@@ -4,9 +4,11 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -14,9 +16,111 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
+
+func TestPickerCancel172(t *testing.T) {
+	dir := t.TempDir()
+	for _, cancelErr := range []error{nil, context.Canceled, syscall.Errno(1223), syscall.Errno(0x800704c7), errors.New("cancelled by user")} {
+		host := &webviewContext167{}
+		host.files = newWebviewFiles167(func(mode string) ([]string, error) {
+			if !host.files.busy() || !host.beforeClose(context.Background()) || host.quitID != "" {
+				t.Fatal("file dialog must inhibit close requests")
+			}
+			return nil, cancelErr
+		}, func(string, bool) (string, error) { return "", cancelErr })
+		s := host.files
+		for mode := range openSpecs172 {
+			res, reply := filePost167(t, s, "open", map[string]string{"mode": mode})
+			requireStatus167(t, res, 200)
+			if files, ok := reply["files"].([]any); !ok || len(files) != 0 || s.busy() || len(s.grants) != 0 {
+				t.Fatalf("cancelled %s: %#v", mode, reply)
+			}
+		}
+		for _, req := range []webviewSaveRequest167{{Name: "map.uks.json", Project: true, As: true, Size: 1}, {Name: "tile.wad", Size: 42}} {
+			res, reply := filePost167(t, s, "save-begin", req)
+			requireStatus167(t, res, 200)
+			if reply["ok"] != false || reply["ticket"] != nil || s.busy() || len(s.projects) > 0 {
+				t.Fatalf("save cancellation: %#v", reply)
+			}
+		}
+		assets := newWebviewAssets167(filepath.Join(dir, "prefs.json"), func() (string, error) { return "", cancelErr })
+		for i := 0; i < 2; i++ {
+			resp := callWebviewAsset167(assets, "POST", "assets-select", "", "{}")
+			status := decodeWebviewAsset167[webviewAssetStatus167](t, resp)
+			if !status.Canceled || status.Configured || assets.choosing {
+				t.Fatalf("cancelled folder: %#v", status)
+			}
+		}
+		s.close()
+	}
+	if webviewDialogCanceled167(errors.New("cancelled folder: disk read failed")) {
+		t.Fatal("misclassified I/O failure")
+	}
+}
+
+func TestImagePickerRetry172(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "试用.JPG")
+	fileWrite167(t, file, []byte("picture"))
+	count := 0
+	s := newWebviewFiles167(func(string) ([]string, error) {
+		count++
+		switch count {
+		case 1:
+			return []string{""}, nil
+		case 2:
+			return nil, errors.New("unavailable")
+		default:
+			return []string{file}, nil
+		}
+	}, nil)
+	defer s.close()
+	if v, err := s.pickOpen("image"); err != nil || len(v) > 0 || s.busy() {
+		t.Fatal("cancel", err)
+	}
+	if _, err := s.pickOpen("image"); err == nil || s.busy() {
+		t.Fatal("real errors must be retriable")
+	}
+	images, err := s.pickOpen("image")
+	if err != nil || len(images) != 1 || images[0].Name != "试用.JPG" {
+		t.Fatal("retry", err)
+	}
+	buf, err := s.read(images[0].Ticket, 0, 7)
+	if err != nil || string(buf) != "picture" {
+		t.Fatal("ticket read", err)
+	}
+	for _, name := range []string{"test.txt", "foo.map", "foo.png.exe", "foo.wad", "foo.bmp", "sky.tga"} {
+		if webviewOpenExtension167(name, "images") {
+			t.Fatal("unexpected image type", name)
+		}
+	}
+	if !webviewOpenExtension167("a.bmp", "backdrop") || !webviewOpenExtension167("a.tga", "skyFaces") || webviewOpenExtension167("a.png", "map") {
+		t.Fatal("wrong picker scope")
+	}
+	if _, err := s.grantOpen([]string{file, file}, "image"); err == nil {
+		t.Fatal("extra single selection")
+	}
+	if _, err := s.grantOpen([]string{file, file}, "images"); err != nil {
+		t.Fatal("batch", err)
+	}
+	if _, err := s.pickOpen("unknown"); err == nil || count != 3 {
+		t.Fatal("unknown picker invoked")
+	}
+	huge := filepath.Join(dir, "large.png")
+	fileWrite167(t, huge, []byte("x"))
+	if err := os.Truncate(huge, 24<<20+1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.grantOpen([]string{huge}, "image"); err == nil {
+		t.Fatal("image size guard")
+	}
+	if _, err := s.grantOpen([]string{huge}, "panorama"); err != nil {
+		t.Fatal("panorama cap", err)
+	}
+}
 
 func fileRequest167(s *webviewFiles167, action, method string, query url.Values, body []byte) *httptest.ResponseRecorder {
 	target := "/files/" + action

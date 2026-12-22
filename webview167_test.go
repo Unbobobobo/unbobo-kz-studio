@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -12,6 +13,21 @@ import (
 	"strings"
 	"testing"
 )
+
+func TestWebviewBeforeCloseKeepsNativeDialogOpen167(t *testing.T) {
+	host := &webviewContext167{origin: "http://wails.localhost", session: "session-secret"}
+	host.files = newWebviewFiles167(nil, nil)
+	host.dialog.Lock()
+	defer host.dialog.Unlock()
+	if !host.beforeClose(context.Background()) {
+		t.Fatal("native dialog close must not quit the editor")
+	}
+	host.lifecycle.Lock()
+	defer host.lifecycle.Unlock()
+	if host.quitID != "" {
+		t.Fatal("native dialog close started a quit handshake")
+	}
+}
 
 func TestWebviewLocalRoute167(t *testing.T) {
 	host := &webviewContext167{origin: "http://wails.localhost", session: "session-secret"}

@@ -321,13 +321,19 @@ func (host *webviewContext167) pickFiles(mode string) ([]string, error) {
 		return nil, errors.New("窗口仍在启动，请稍候")
 	}
 	tr := nativeStrings()
-	filter := wailsRuntime.FileFilter{DisplayName: tr("UKS 工程、地图与相关资源"), Pattern: "*.json;*.map;*.jmf;*.rmf;*.wad;*.zip;*.bsp;*.res;*.mdl;*.spr;*.wav;*.mp3;*.tga;*.bmp;*.bik;*.txt"}
-	title := "打开地图、工程或资源"
-	if mode == "wad" {
-		filter = wailsRuntime.FileFilter{DisplayName: tr("GoldSrc WAD 文件"), Pattern: "*.wad"}
-		title = "导入 WAD"
+	spec, ok := openSpecs172[mode]
+	if !ok {
+		return nil, errors.New("请选择支持的打开类型。")
 	}
-	return wailsRuntime.OpenMultipleFilesDialog(ctx, wailsRuntime.OpenDialogOptions{Title: tr(title), Filters: []wailsRuntime.FileFilter{filter}})
+	opts := wailsRuntime.OpenDialogOptions{Title: tr(spec.title), Filters: []wailsRuntime.FileFilter{{DisplayName: tr(spec.label), Pattern: spec.pattern}}}
+	if spec.multiple {
+		return wailsRuntime.OpenMultipleFilesDialog(ctx, opts)
+	}
+	picked, err := wailsRuntime.OpenFileDialog(ctx, opts)
+	if picked == "" || err != nil {
+		return nil, err
+	}
+	return []string{picked}, nil
 }
 
 func (host *webviewContext167) pickSave(name string, project bool) (string, error) {
@@ -361,7 +367,11 @@ func (host *webviewContext167) pickDir(title string) (string, error) {
 	if ctx == nil {
 		return "", errors.New("窗口仍在启动，请稍候")
 	}
-	return wailsRuntime.OpenDirectoryDialog(ctx, wailsRuntime.OpenDialogOptions{Title: nativeStrings()(title)})
+	path, err := wailsRuntime.OpenDirectoryDialog(ctx, wailsRuntime.OpenDialogOptions{Title: nativeStrings()(title)})
+	if err != nil && webviewDialogCanceled167(err) {
+		return "", nil
+	}
+	return path, err
 }
 
 func (host *webviewContext167) changeCompiler(w http.ResponseWriter, r *http.Request, restore bool) {
@@ -398,6 +408,13 @@ func (host *webviewContext167) beforeClose(ctx context.Context) bool {
 	if host.files.busy() {
 		return true
 	}
+	// A native open/save/folder dialog owns this lock. A cancel click closes
+	// that dialog, not the editor window, so never start the quit handshake
+	// while the native dialog is still active.
+	if !host.dialog.TryLock() {
+		return true
+	}
+	host.dialog.Unlock()
 	host.lifecycle.Lock()
 	if host.quitOK {
 		host.lifecycle.Unlock()

@@ -1,4 +1,4 @@
-﻿# Unbobo KZ Studio V1.71 桌面版源码
+﻿# Unbobo KZ Studio V1.72 桌面版源码
 
 ## Windows x64 公开版
 
@@ -14,7 +14,7 @@ VHLT 不随公开构建分发。用户可按 README.txt 第 11 节配置自己�
 
 · Windows 成品用 Wails v2.12.0 和系统 WebView2 Runtime。桌面窗口从内部资源服务读取页面，并在同一进程里调用现有 Go 功能。
 · webview167.go 映射既有本机接口，限制虚拟地址和请求范围。文件和资源接口分别处理授权、读取和写入。webview167_ui.js 提供编辑器调用的原生桥接。大文件使用分片，保存前复核原工程及临时文件。
-· 桌面标题和界面版本沿用 desktop/package.json。appVersion 更新为 1.71，schemaVersion 仍为 2。开发版如果保留 V1.66 至 V1.70 的设置文件，可继续读取 KZ 模式、皮肤和键位。资源目录可在对应版本重新关联。
+· 桌面标题和界面版本沿用 desktop/package.json。appVersion 更新为 1.72，schemaVersion 仍为 2。开发版如果保留 V1.66 至 V1.71 的设置文件，可继续读取 KZ 模式、皮肤和键位。资源目录可在对应版本重新关联。
 · Windows 启动需要微软官方 WebView2 Evergreen Runtime。安装参考 [微软下载说明](https://developer.microsoft.com/microsoft-edge/webview2/#download)。V1.66 可从此前归档取回。
 
 ## 内置语言
@@ -42,7 +42,9 @@ VHLT 不随公开构建分发。用户可按 README.txt 第 11 节配置自己�
 - 更新菜单时，同步检查顶栏“界面说明”、操作帮助、README.txt 和中英文词条。核对普通模式与 KZ 模式的入口、选区相关命令的可用状态，以及切换菜单前后的键盘焦点。
 - 运行 node make.js 后，在本地 Electron 测试环境执行 qa09/menus171.cjs。另用 qa09/workbench16.cjs 和 qa09/keys166.cjs 检查常用操作与快捷键。在 Windows 真机检查系统缩放下的菜单边界和原生文件窗口。
 
-## 验证 V1.71
+## 验证 V1.72
+
+先执行 node make.js，再用离线 Electron 测试环境运行 qa09/cancel172.cjs。它用模拟的文件服务检查纹理选图、取消后重选、裁切、保存和撤销。Go 测试覆盖窗口关闭拦截、目录选择、授权读取和真实错误。Windows 上仍需在文件选择框中分别用取消、Esc 和右上角关闭进行复测，确认编辑器留在原面板，随后能重新选图和撤销。
 
 先运行 node make.js。离线编辑器逻辑由 node testall.js 验证。之后运行 go test -tags webview,desktop,production . 检查本机服务。在 macOS 上执行带 Wails 的测试需要 Xcode Command Line Tools。使用 CGO_ENABLED=1，并将 -framework UniformTypeIdentifiers 加到 CGO_LDFLAGS。Windows 的生产构建本身使用 CGO_ENABLED=0。WebView2 原生输入和 CS 1.6 游戏内回归需要 Windows 真机。
 
@@ -84,7 +86,7 @@ workbench.js 区分两种启动内容并按偏好切换工具、建造提示和�
 - formats.js 处理 MAP、WAD3 和格式分派。native.js 读写 JMF 与 RMF。archive.js 读取 ZIP 与 BSP v30，核对独立 RES、目录与资源引用，publish.js 根据已选资源生成投稿包。assets.js 解析 MDL、SPR、PAK 和 TGA。diagnostics.js 解析门户、碰撞线框和漏点轨迹。
 - ui.html、app.js 和 engine.js 包括路线编辑、署名、贴图和 ZIP 写入。geometry.js、kit.js、rock.js、plate.js 与 sample.js 提供构件、程序纹理和模板。orig 目录含作者提供的示例底图。lidu_materials.js 生成公开示例的同名替代纹理，package/build 目录含 Three.js 离线构建。
 - reference.html、reference.js、airguide.js 和 strafe.js 负责 KZ 速查、坡角和空中转弯计算。jump.js 按固定时间步预测单跳，用轴对齐玩家碰撞体与静态凸体做扫掠检测。
-- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 的第 01 节“欢迎来到 UKS”与开屏共用同一份介绍和鸣谢，修改时请同步更新 welcome.json。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.71。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
+- start.js、theme.css、skins.css、onboarding.html、onboarding.js 与 welcome.json 管理七种固定皮肤和介绍。皮肤写在原有的 theme 字段中，彩色皮肤共用浅色画布。README.txt 的第 01 节“欢迎来到 UKS”与开屏共用同一份介绍和鸣谢，修改时请同步更新 welcome.json。preferences.go 与 backup.go 管理本机偏好和恢复副本。三视图工程沿用 schemaVersion 2，appVersion 为 1.72。导入兼容旧版 version 2 和 schemaVersion 2，不依赖 appVersion。KZ 路线工程仍为 version 1。
 - studio.go 负责本机服务、四阶段编译、纹理和署名核验。build_options.go 负责参数检查、取消任务及读取诊断文件。delivery.go 处理成品与游戏目录。tools_extra.go 处理缺图匹配和报错。ai.go 实现可选的图片生成、图片编辑、单构件与多构件规划。providers.go 管理本次进程中的临时配置、环境变量、供应商白名单与网络传输。providers_plan.go 和 providers_image.go 对接各家模型，providers.html 和 providers_ui.js 负责设置、测试和当前平台提示。设置和测试入口见 README.txt。
 - compiler_ui.js 显示四项编译程序的状态、简短免责声明和许可链接。studio.go 按版本和本机设置检查工具，仅在生成 BSP 时调用编译器。公开版要求使用者自行配置外部 VHLT，恢复默认时只清空 VHLT 的路径。
 

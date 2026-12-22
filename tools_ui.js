@@ -103,8 +103,7 @@ function layoutEditor(){
  configure.onclick=()=>AISettings.open(update);
  chooseImage.onclick=()=>picker.click();
  erase.onclick=()=>{seq++;previewImage='';loading=false;imageText.textContent='参考图可选';picker.value='';b('error').textContent='';update()};
- picker.onchange=async()=>{
-  const f=picker.files[0];picker.value='';if(!f)return;
+ bindImagePicker172(picker,'image',async ([f])=>{
   const id=++seq;loading=true;previewImage='';b('error').textContent='';imageText.textContent='正在读取…';update();
   let url;
   try{
@@ -120,7 +119,7 @@ function layoutEditor(){
    imageText.textContent=c.width+' × '+c.height+' 像素'
   }catch(e){if(id===seq&&live()){imageText.textContent='未选图片';b('error').textContent=e.message}}
   finally{if(url)URL.revokeObjectURL(url);if(id===seq&&live()){loading=false;update()}}
- };
+ },e=>{b('error').textContent=e.message});
  function localOperations(text){
   const rows=text.split(/\n|；|;/).map(v=>v.trim()).filter(Boolean);if(!rows.length||rows.length>24)bad('请输入 1–24 个构件。');
   return rows.map((line,index)=>{

@@ -309,7 +309,25 @@ listen('uv',()=>{let i=selected()[0],f=i.g.fs[fi],a=f.axes.slice(),fs=[3,7,9,10,
  popup('当前面 · '+f.tex,'旋转按相对角度更新现有的 Valve 220 纹理轴。',[['取消'],['应用',()=>{let [u,v,x,y,r]=fs.map(v=>v[1].valueAsNumber);if(![u,v,x,y,r].every(Number.isFinite)||!x||!y)bad('缩放不能为零。');let d=(r-a[8])*Math.PI/180,c=Math.cos(d),s=Math.sin(d),uv=a.slice();for(let j=0;j<3;j++){uv[j]=a[j]*c-a[j+4]*s;uv[j+4]=a[j]*s+a[j+4]*c}uv[3]=u;uv[7]=v;uv.splice(8,3,r,x,y);edit(()=>B.change(i,i.lines.map((row,j)=>j===fi?I.line(f.points,f.tex,uv):row)),'已调整当前面的纹理坐标。')}]], [grid])});
 function paint2(one){let a=selected();if(!a.length||one&&fi<0)bad('请先选择对应的物体或面。');edit(()=>B.paint(a,mat,one?fi:-1),'已贴上 '+mat);MacroUI14.paint(a,one?fi:-1,mat)}
 listen('face',()=>paint2(true));listen('all',()=>paint2(false));
-listen('missing',()=>{let list=missing(),select=el('select');for(let m of list)select.add(new Option(m,m));popup('缺少 '+list.length+' 张纹理','建议导入原图配套 WAD。也可选择一个缺失名称，将全图同名表面替换为 '+mat+'。',[['取消'],['导入 WAD',()=>b('wfile').click()],['替换这个名称',()=>edit(()=>{for(let i of items)if(i.g.fs.some(f=>f.tex===select.value))B.change(i,i.g.fs.map(f=>f.tex===select.value?I.line(f.points,mat,f.axes):f.line))},'已替换 '+select.value)]],[select])});
+listen('missing',()=>{
+ const list=missing(),select=el('select'),dialog=b('modal');
+ for(const m of list)select.add(new Option(m,m));
+ popup('缺少 '+list.length+' 张纹理','建议导入原图配套 WAD。也可选择一个缺失名称，将全图同名表面替换为 '+mat+'。',[
+  ['取消'],['导入 WAD'],['替换这个名称',()=>edit(()=>{for(const i of items)if(i.g.fs.some(f=>f.tex===select.value))B.change(i,i.g.fs.map(f=>f.tex===select.value?I.line(f.points,mat,f.axes):f.line))},'已替换 '+select.value)]
+ ],[select]);
+ // The picker owns only the nested action. Keep this prompt open on cancel.
+ const pick=b('actions').children[1];
+ pick.onclick=()=>guard(async()=>{
+  if(!window.uksDesktop?.nativeOpen){
+   const field=el('input');field.type='file';field.multiple=true;field.accept='.wad';
+   field.onchange=()=>{const files=[...field.files];if(files.length&&dialog.open&&pick.isConnected){dialog.close();readFiles(files)}};
+   field.click();return
+  }
+  const files=await window.uksDesktop.nativeOpen('wad');
+  if(!files.length||!dialog.open||!pick.isConnected)return;
+  dialog.close();await readFiles(files)
+ })
+});
 function canvas(w,h=w){const c=el('canvas');c.width=w;c.height=h;return c}
 function thumb(t){if(!thumbs.has(t)){let c=canvas(t.w,t.h);c.getContext('2d').putImageData(new ImageData(S.textureRGBA(t),t.w,t.h),0,0);thumbs.set(t,c)}return thumbs.get(t)}
 function tiles(){
@@ -883,7 +901,7 @@ function textureResult(){if(!prepared)bad('请先生成预览。');return TexLab
 listen('maker',()=>{b('tex').showModal();texMode(isRef);if(!outputImage&&b('textureEngine').value==='local'&&!isRef)genTex()});
 listen('textMode',()=>texMode(false));listen('imageMode',()=>texMode(true));b('textureEngine').onchange=()=>{invalidateTexture();texMode(isRef)};
 listen('refLoad',()=>b('refFile').click());listen('refCurrent',()=>setRef(thumb(material(mat))));
-b('refFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let url=URL.createObjectURL(f);try{if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>24*1024*1024)bad('请选择不超过 24 MB 的 PNG、JPEG 或 WebP。');setRef(await imageFromURL(url))}catch(e){b('tinfo').textContent=e.message}finally{URL.revokeObjectURL(url);e.target.value=''}};
+bindImagePicker172(b('refFile'),'image',async ([f])=>{const url=URL.createObjectURL(f);try{if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>24*1024*1024)bad('请选择不超过 24 MB 的 PNG、JPEG 或 WebP。');setRef(await imageFromURL(url))}catch(e){b('tinfo').textContent=e.message}finally{URL.revokeObjectURL(url)}},e=>{b('tinfo').textContent=e.message});
 listen('render',genTex);listen('variation',()=>{b('seed').value=Math.floor(Math.random()*1e6);return genTex()});b('repeat').onchange=b('mirror').onchange=previewTex;
 listen('twad',()=>{try{let t=textureResult();saveBlob(t.name+'.wad',S.wad([t]))}catch(e){b('tinfo').textContent=e.message}});
 listen('tadd',()=>{try{let t=textureResult();if(material(t.name)&&!confirm(UKSI18N.translate('同名纹理将会更新整张地图。是否继续？')))return;
