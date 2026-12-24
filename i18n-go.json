@@ -1,4 +1,7 @@
 [
+  ["OBJ 和 MTL 文件不完整或贴图路径无效。","The OBJ and MTL pair is incomplete or a texture path is invalid."],
+  ["无法创建 OBJ 导出文件夹，请选择可写的位置。","Could not create the OBJ export folder. Choose a writable destination."],
+  ["无法写入 OBJ 文件，请检查磁盘空间与权限。","Could not write the OBJ export. Check disk space and permissions."],
   ["原文件已被外部修改、移动或删除。为保护原件，请换一个文件名另存。","The original file was changed, moved or deleted outside UKS. Use Save As and choose a new name to protect the original."],
   ["请选择本机文件。","Choose a local file."],
   ["无法确认所选文件的本机目录。","Could not verify the selected file’s folder."],

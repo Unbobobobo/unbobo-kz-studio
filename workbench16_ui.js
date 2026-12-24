@@ -201,7 +201,7 @@ const Workbench16=(()=>{
  };
  group('outputMenu','检查与发布',[
   ['check',null,null,'Alt+P'],'review171','debug','-',
-  'zip','native','-',['publish171','投稿打包',publish]
+  ['obj174','导出 OBJ + MTL',()=>OBJExportUI.open()],'zip','native','-',['publish171','投稿打包',publish]
  ],{anchor:title,before:b('compile'),refresh(){
   const n=b('publish171'),ready=BuildView.currentLighting();
   n.textContent=kzMode()?'投稿打包':'资源打包';n.disabled=!ready;

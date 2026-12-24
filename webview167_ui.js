@@ -57,8 +57,8 @@
   if(reply.canceled||!reply.files?.length)return [];
   return reply.files.map(wrapFile);
  }
- async function saveBytes(name,bytes,{project=false,handle='',as=false}={}){
-  const result=await send('save-begin',{name,project,handle,as,size:bytes.byteLength});
+ async function saveBytes(name,bytes,{project=false,handle='',as=false,objBundle=false}={}){
+  const result=await send('save-begin',{name,project,handle,as,objBundle,size:bytes.byteLength});
   if(!result.ticket)return result;
   const {ticket}=result;
   try{
@@ -103,6 +103,7 @@
    return ticket?send('claim',{ticket,digest}):Promise.resolve(null);
   },
   saveProject:(name,bytes,handle,as)=>saveBytes(name,bytes,{project:true,handle,as}),
+  exportOBJ:(name,bytes)=>saveBytes(name,bytes,{objBundle:true}),
   save:(name,bytes)=>saveBytes(name,bytes)
  });
  Object.defineProperty(window,'uksDesktop',{value:desktop});

@@ -1,16 +1,16 @@
-# Unbobo KZ Studio V1.73
+# Unbobo KZ Studio V1.74
 
 Unbobo KZ Studio（UKS）是一款面向 Counter-Strike 1.6 的独立 GoldSrc 地图编辑器。它保留三视图和 J.A.C.K. 常用工作习惯，并提供 3D 建造、KZ 地图增强、MAP/RMF/JMF/WAD 兼容、VHLT 外部编译、RES 检查和可选 AI/API。
 
 UKS is an independent GoldSrc map editor for Counter-Strike 1.6. It has KZ mapping tools, 3D editing and optional AI/API integrations.
 
-## V1.73
+## V1.74
 
-[Windows x64 公开版](https://github.com/Unbobobobo/unbobo-kz-studio/releases/download/v1.73/UKS-1.73-Public-Windows-x64.zip) · [更新说明与源码](https://github.com/Unbobobobo/unbobo-kz-studio/releases/tag/v1.73) · [历代版本记录](version%20data.txt)
+[Windows x64 公开版](https://github.com/Unbobobobo/unbobo-kz-studio/releases/download/v1.74/UKS-1.74-Public-Windows-x64.zip) · [更新说明与源码](https://github.com/Unbobobobo/unbobo-kz-studio/releases/tag/v1.74) · [历代版本记录](version%20data.txt)
 
-完整解压 ZIP 后运行 UKS.exe。在“纹理 → UPK 纹理库”可以用默认浏览器打开纹理首页。网站顶部的“模型”可切换到模型目录。下载 WAD 后，用“纹理 → 导入 WAD”加入当前工程。
+完整解压 ZIP 后运行 UKS.exe。在「检查与发布 → 导出 OBJ + MTL」选一次位置，UKS 会把同名的 OBJ 和 MTL 放进一个新文件夹。需要同时导出当前工程已加载的贴图时，可勾选「同时导出 PNG 贴图」。在外部三维软件导入 OBJ 时，请保留同目录的 MTL 和随附的 textures 文件夹。
 
-From the Texture menu, open **UPK Texture Library** in your default browser. Use the site's **Models** tab to browse models. Import downloaded WAD files with **Texture → Import WAD**.
+Choose **Export OBJ + MTL** from **Check & Publish**. UKS saves the matching files in one folder. Enable **Include PNG textures** to include loaded textures. Keep the files together when importing the OBJ.
 
 顶栏“界面说明”会按原工具名显示新位置，并可打开操作帮助。常用编辑工具留在第二工具栏，低频工具按工作流归入文件、编辑、视图、建造、地图、纹理、智能建造和检查与发布。
 
@@ -36,6 +36,6 @@ UKS 自有源码采用 [GPL-3.0-only](LICENSE)。第三方组件和示例资料�
 
 ## 验证范围
 
-本版已通过 JavaScript 和 Go 测试、中英文菜单和键盘回归，以及 Windows x64 交叉构建。纹理库链接在桌面开发环境中验证了从菜单到原生打开网址的流程。
+本版已通过 JavaScript 和 Go 测试、OBJ／MTL 导出和导入校验、中英文菜单回归，以及 Windows x64 交叉构建。Windows 真机验证仍待完成。
 
 UKS 与 J.A.C.K.、Valve Hammer Editor 无官方关联。欢迎通过 [Issues](https://github.com/Unbobobobo/unbobo-kz-studio/issues) 反馈问题，或参阅[贡献指南](CONTRIBUTING.md)参与开发。请不要上传 API 密钥或个人路径。

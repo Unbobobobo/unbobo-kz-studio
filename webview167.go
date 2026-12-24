@@ -80,6 +80,7 @@ func newWebview167() *webviewContext167 {
 		name: webviewTitle167(), origin: webviewOrigin167(), session: token(32), core: http.HandlerFunc(serve),
 	}
 	host.files = newWebviewFiles167(host.pickFiles, host.pickSave)
+	host.files.pickOBJFolder = func() (string, error) { return host.pickDir("选择 OBJ 导出位置") }
 	host.assets = newWebviewAssets167(filepath.Join(desktopHome(), "uks-resources.json"), func() (string, error) {
 		return host.pickDir("关联 CS 1.6 场景资源目录")
 	})

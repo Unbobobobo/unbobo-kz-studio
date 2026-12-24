@@ -76,6 +76,7 @@ type webviewSave167 struct {
 	draft, ticket string
 	handle        string
 	project       bool
+	objBundle     bool
 	expected      webviewFingerprint167
 	received      int64
 	size          int64
@@ -84,14 +85,15 @@ type webviewSave167 struct {
 }
 
 type webviewFiles167 struct {
-	mu       sync.Mutex
-	open     func(mode string) ([]string, error)
-	save     func(name string, project bool) (string, error)
-	grants   map[string]webviewOpenGrant167
-	projects map[string]webviewProjectGrant167
-	active   *webviewSave167
-	prompt   bool
-	closed   bool
+	mu            sync.Mutex
+	open          func(mode string) ([]string, error)
+	save          func(name string, project bool) (string, error)
+	pickOBJFolder func() (string, error)
+	grants        map[string]webviewOpenGrant167
+	projects      map[string]webviewProjectGrant167
+	active        *webviewSave167
+	prompt        bool
+	closed        bool
 }
 
 func newWebviewFiles167(open func(string) ([]string, error), save func(string, bool) (string, error)) *webviewFiles167 {
@@ -531,14 +533,18 @@ func (s *webviewFiles167) claim(ticket, digest string) (string, error) {
 }
 
 type webviewSaveRequest167 struct {
-	Name    string `json:"name"`
-	Project bool   `json:"project"`
-	Handle  string `json:"handle"`
-	As      bool   `json:"as"`
-	Size    int64  `json:"size"`
+	Name      string `json:"name"`
+	Project   bool   `json:"project"`
+	Handle    string `json:"handle"`
+	As        bool   `json:"as"`
+	OBJBundle bool   `json:"objBundle"`
+	Size      int64  `json:"size"`
 }
 
 func (s *webviewFiles167) begin(req webviewSaveRequest167) (string, error) {
+	if req.OBJBundle {
+		return s.beginOBJ174(req)
+	}
 	var limit int64 = webviewExportLimit167
 	if req.Project {
 		limit = webviewProjectLimit167
@@ -608,6 +614,14 @@ func (s *webviewFiles167) begin(req webviewSaveRequest167) (string, error) {
 		root.Close()
 		return "", webviewConflict167
 	}
+	var handle string
+	if prior.file.name != "" {
+		handle = req.Handle
+	}
+	return s.stageSave(req, target, root, expected, handle)
+}
+
+func (s *webviewFiles167) stageSave(req webviewSaveRequest167, target webviewFile167, root *os.Root, expected webviewFingerprint167, handle string) (string, error) {
 	draft := ".uks-" + webviewTicket167() + ".tmp"
 	spool, err := root.OpenFile(draft, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
@@ -616,15 +630,12 @@ func (s *webviewFiles167) begin(req webviewSaveRequest167) (string, error) {
 	}
 	job := &webviewSave167{
 		file: target, root: root, spool: spool, draft: draft, ticket: webviewTicket167(),
-		project: req.Project, expected: expected, size: req.Size, hash: sha256.New(),
+		project: req.Project, objBundle: req.OBJBundle, handle: handle, expected: expected, size: req.Size, hash: sha256.New(),
 	}
 	job.spoolInfo, err = spool.Stat()
 	if err != nil {
 		job.close()
 		return "", errors.New("无法校验新建的临时文件。")
-	}
-	if prior.file.name != "" {
-		job.handle = req.Handle
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -728,6 +739,10 @@ func (s *webviewFiles167) finish(ticket string) (handle, filename string, err er
 	proof, err := webviewProof167(job.root, job.draft, job.size)
 	if err != nil || proof.info == nil || !os.SameFile(job.spoolInfo, proof.info) || proof.info.Size() != job.size || proof.hash != hex.EncodeToString(job.hash.Sum(nil)) {
 		return "", "", errors.New("写入后的文件校验失败，原文件未改动。")
+	}
+	if job.objBundle {
+		name, err := finishOBJ174(job)
+		return "", name, err
 	}
 	var limit int64 = webviewExportLimit167
 	if job.project {

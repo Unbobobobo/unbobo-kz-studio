@@ -60,7 +60,7 @@ app.whenReady().then(async()=>{
    make:['geometry','model','rot','landscape','rockify','room'],
    scene:['map16','sky16','sky','basicEntity','convert','entities','paths','fgd','assets','cameras','jump'],
    material:['maker','txQuick','upkTextures','wad','extract','materialBrush166','uv','uvPlus'],
-   output:['check','review171','debug','zip','native','publish171'],
+   output:['check','review171','debug','obj174','zip','native','publish171'],
    smart:['text171','refineSelected','spatial','layout','vision']
   };
   for(const lang of ['zh-CN','en']){
@@ -92,7 +92,7 @@ app.whenReady().then(async()=>{
   await click('bupkTextures');
   assert.deepEqual(external,[upk,upk],'link requests the texture homepage in a separate window');
   await test("UKS.project()===map171",'opening UPK leaves the current project intact');
-  await pop('output','check');await pop('output','debug');await pop('output','native');
+  await pop('output','check');await pop('output','obj174');await pop('output','debug');await pop('output','native');
   await pop('scene','basicEntity');await pop('make','geometry');
   await menu('output');
   await run("$('breviewFiles171').addEventListener('click',e=>{window.pick171=true;e.preventDefault()},{once:true});true");
