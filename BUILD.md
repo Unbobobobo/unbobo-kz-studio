@@ -11,7 +11,7 @@
     npm ci
     node build-webview.cjs
 
-首次构建需要获取 go.mod 与 go.sum 固定的 Go 依赖。构建会生成界面、运行测试并输出 public/UKS.exe。发布时保持该目录中的使用指南、许可证和第三方许可。Windows 用户也可运行 build.cmd。
+首次构建需要获取 go.mod 与 go.sum 固定的 Go 依赖。构建会生成界面、运行测试并输出 public/UKS.exe。发布时保持该目录中的使用指南、许可证和第三方许可。Windows 也可直接运行 `build.cmd`，由脚本先安装锁定的 npm 依赖，再构建。
 
 VHLT 不随公开构建分发。用户可按 README.txt 第 11 节配置自己的外部编译器。内置 LIDU 的替代材质由源码生成，构建无需原始 WAD。
 
