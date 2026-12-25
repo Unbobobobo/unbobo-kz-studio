@@ -16,7 +16,7 @@ const parts=[...release.split('.').map(Number),0,0];
 if(parts.some(n=>!Number.isInteger(n)||n<0||n>65535))throw Error('UKS 版本号每段数字应在 0–65535 之间。');
 const version=parts.join('.');
 const [ms,ls]=[parts[0]*65536+parts[1],parts[2]*65536+parts[3]];
-const workbench=fs.readFileSync(path.join(base,'workbench.html'),'utf8');
+const workbench=fs.readFileSync(path.join(base,'web','ui','workbench.html'),'utf8');
 const logo=workbench.match(/class="word rowb"[^>]*><svg viewBox="0 0 36 36">(.+?)<\/svg>/)?.[1];
 if(!logo)throw Error('UKS logo not found');
 const shapes=[];

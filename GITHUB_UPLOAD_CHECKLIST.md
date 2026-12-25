@@ -18,7 +18,7 @@
 - [ ] 创建标签 `v1.74`。
 - [ ] 标记为预发布。
 - [ ] 上传 `release/UKS-1.74-Public-Windows-x64.zip` 和 `release/UKS-1.74-GitHub-Source.zip`。
-- [ ] 发布说明使用 `RELEASE_NOTES_V1.74.md`。
+- [ ] 发布说明使用 `docs/releases/RELEASE_NOTES_V1.74.md`。
 - [ ] 说明 Windows 真机、WebView2 和 CS 1.6 游戏内验证仍需外部测试。
 - [ ] 在发布页面提供 VHLT V34 上游链接，不把 VHLT 打进公开 ZIP。
 

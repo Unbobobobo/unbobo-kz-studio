@@ -1,5 +1,7 @@
-const fs=require('fs'),read=p=>fs.readFileSync(p,'utf8');
-const files=['commands168.js','wish.js','geometry.js','kit.js','rock.js','plate.js','lidu_materials.js','engine.js','formats.js','obj.js','model.js','sample.js','geometry_tools.js','strafe.js','advanced.js','transform170.js','vertex107.js','carve.js','native.js','assets.js','scene.js','jump.js','diagnostics.js','archive.js','publish.js','plan_geometry.js','spatial_index.js','spatial.js','landscape.js','landscape_text.js','refine.js','refine_plan.js','vision.js','texlab.js','texset.js','rockify.js','solid110.js','modeltext110.js','snap110.js','surface112.js','polygon113.js','cut113.js','path114.js','paint114.js','kz115.js','kz16.js','kzcheck115.js','cliff12.js','architecture12.js','construction12.js','play13.js','model_light169.js','light13.js','dimension14.js','macro14.js','quick14.js','clip16.js','workbench16.js','sky16.js','route15.js','lamp15.js','lighting15.js'];
+const fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,p),'utf8');
+const {core}=require('./web/modules.cjs');
+const {renderTypedCore}=require('./scripts/typescript-core.cjs');
 const D={fgd:read('UKS-KZ.fgd'),cs16:read('UKS-CS16.fgd'),map:read('orig/ubo_hb_lidu.map')};
-const code='const DATA='+JSON.stringify(D)+';\n'+files.map(read).join('\n');
+const code='const DATA='+JSON.stringify(D)+';\n'+renderTypedCore()+core.map(read).join('\n');
 module.exports={code,read,...new Function('module',code+'\nreturn {K:Studio,UKSCommands,Wish,Vision,TexLab,TexSet,Rockify,Solid110,ModelText,Snap110,Surface112,Polygon113,CutPlane113,Path114,Paint114,KZ115,KZ16,KZCheck115,Cliff12,Architecture12,Construction12,Play13,ModelLight169,Light13,Dimension14,Macro14,QuickTools14,Clip16,Edit16,Sky16,Route15,Lamp15,Lighting15,PlanGeometry,SpatialIndex,Spatial,Landscape,LandscapeText,Refine,RefinePlan,IO,OBJExport,SolidKit,Build,Starter,EditTools,StrafeMath,Advanced,Transform170,Vertex107,Carve,NativeIO,Assets,SceneTools,JumpLab,Diagnostics,KZRead,Publish};')(undefined)};

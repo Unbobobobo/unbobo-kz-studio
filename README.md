@@ -22,9 +22,10 @@ Choose **Export OBJ + MTL** from **Check & Publish**. UKS saves the matching fil
 
 ## 构建
 
-需要 Node.js 22.2+ 和 Go 1.24+。
+需要 Node.js 22.2+（含 npm）和 Go 1.24+。先安装锁定的开发依赖，再构建。
 
 ```text
+npm ci
 node build-webview.cjs
 ```
 
