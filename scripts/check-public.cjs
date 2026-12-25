@@ -9,7 +9,7 @@ function git(args, input) {
 
 const sample = 'orig/ubo_hb_lidu.map';
 const emptySupport = { currency: 'CNY', amountFen: 500, provider: '', jpegBase64: '' };
-const source = /(?:\.(?:[cm]?js|css|html|go|mod|sum|json|md|txt|cmd|fgd|ya?ml|sh|ps1)|(?:^|\/)(?:LICENSE|NOTICE|\.gitignore|\.gitattributes|\.editorconfig|Makefile))$/i;
+const source = /(?:\.(?:[cm]?js|[cm]?ts|css|html|go|mod|sum|json|md|txt|cmd|fgd|ya?ml|sh|ps1)|(?:^|\/)(?:LICENSE|NOTICE|\.gitignore|\.gitattributes|\.editorconfig|Makefile))$/i;
 const privatePath = /(?:^|\/)(?:\.env(?:\..*)?|\.qa[^/]*|personal|public|release|distcache|builds|node_modules|tools|uks-backups|uks-(?:preferences|actions|resources)\.json|UKS\.html|credentials\.json|secrets?\.json)(?:\/|$)/i;
 const secret = /gh[oprsu]_[a-z0-9]{24,}|github_pat_[a-z0-9_]{30,}|sk-[a-z0-9_-]{20,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:api[_-]?key|access[_-]?token|password)["']?\s*[:=]\s*["'][^"'\s]{12,}["']|data:image\/[a-z0-9+.\-]+;base64,[a-z0-9+/]{100,}/i;
 const personal = /\/(?:Users|home)\/[^/\s]+\/|[a-z]:[\\/]+Users[\\/]+[^\\/\s]+[\\/]+/i;
@@ -37,7 +37,7 @@ function main() {
     const [mode, type, oid, size] = meta.split(/\s+/);
     if (type !== 'blob' || !['100644', '100755'].includes(mode) || /[\x00-\x1f\\]/.test(entry.slice(meta.length + 1)))
       throw Error('invalid path, link or submodule: ' + JSON.stringify(name));
-    if (name !== sample && (name.startsWith('orig/') || (name !== 'paths.ini' && !source.test(name)) ||
+    if (name !== sample && (name.startsWith('orig/') || (!['paths.ini', '.githooks/pre-commit'].includes(name) && !source.test(name)) ||
         privatePath.test(name) || (name !== 'support.json' && /(?:^|\/)support\.json$/i.test(name))))
       throw Error('non-public file: ' + name);
     if (Number(size) > 2 * 1024 * 1024) throw Error('oversized source file: ' + name);

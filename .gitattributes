@@ -1,0 +1,7 @@
+* text=auto eol=lf
+# Preserve the existing bytes of Windows instructions and the sample map.
+build.cmd -text
+README.txt -text
+"version data.txt" -text
+orig/** -text
+third_party/** -text
