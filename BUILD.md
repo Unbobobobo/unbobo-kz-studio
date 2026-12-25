@@ -6,8 +6,9 @@
 
 ## Windows x64 公开版
 
-需要 Node.js 22.2+ 和 Go 1.24+。从源码根目录运行下面的命令。Windows 和 macOS 都能构建 Windows x64 包。
+需要 Node.js 22.2+（含 npm）和 Go 1.24+。Windows 和 macOS 都能从源码根目录构建 Windows x64 包。
 
+    npm ci
     node build-webview.cjs
 
 首次构建需要获取 go.mod 与 go.sum 固定的 Go 依赖。构建会生成界面、运行测试并输出 public/UKS.exe。发布时保持该目录中的使用指南、许可证和第三方许可。Windows 用户也可运行 build.cmd。
@@ -43,7 +44,7 @@ VHLT 不随公开构建分发。用户可按 README.txt 第 11 节配置自己�
 
 ## V1.74 OBJ + MTL 导出
 
-obj.js 以地图固体面生成 Wavefront 网格。顶点沿用世界坐标与 Z 轴朝上，UV 投影与 3D 视口一致。同一固体共享角点，各面使用独立 UV。材料缺失时保留网格和材质名。默认跳过天空、触发区和辅助面。
+web/core/typed/obj.ts 以地图固体面生成 Wavefront 网格。web/core/obj.js 将旧工作台所用的数据适配到该模块。顶点沿用世界坐标与 Z 轴朝上，UV 投影与 3D 视口一致。同一固体共享角点，各面使用独立 UV。材料缺失时保留网格和材质名。默认跳过天空、触发区和辅助面。
 
 obj_ui.js 调用现有分块写入流程，webview_obj174.go 核对同名文件和相对路径后输出到新文件夹。默认两个文件，勾选后加入当前加载的 PNG 贴图。在浏览器预览中下载 ZIP，解压后使用。node tests/obj.test.js 核对法线、UV、材质和贴图路径。Go 的 TestOBJBundle174 检查取消、同名目录、路径范围和失败回滚。
 

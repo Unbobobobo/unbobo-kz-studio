@@ -66,6 +66,7 @@ const templates = Object.freeze({
   textureLab: 'web/ui/texlab.html',
 });
 
+const typedCore = Object.freeze({obj: 'web/core/typed/obj.ts'});
 const three = 'third_party/three/build/three.min.js';
 
-module.exports = Object.freeze({core, workbenchPlugins, editorStyles, themeStyles, scripts, templates, three});
+module.exports = Object.freeze({core, workbenchPlugins, editorStyles, themeStyles, scripts, templates, typedCore, three});

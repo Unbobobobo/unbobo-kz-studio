@@ -12,6 +12,7 @@ const registered = [
   ...modules.themeStyles,
   ...Object.values(modules.scripts),
   ...Object.values(modules.templates),
+  ...Object.values(modules.typedCore),
   modules.three,
 ];
 assert.equal(new Set(registered).size, registered.length, 'Duplicate web module');
@@ -31,8 +32,15 @@ for (const [folder, extension] of Object.entries(folders)) {
     .filter(name => extension.test(name))
     .map(name => folder + '/' + name)
     .sort();
-  assert.deepEqual(registered.filter(file => file.startsWith(folder + '/')).sort(), expected, folder);
+  assert.deepEqual(registered.filter(file => path.posix.dirname(file) === folder).sort(), expected, folder);
 }
+
+const typedFolder = 'web/core/typed';
+const typedSources = fs.readdirSync(path.join(root, typedFolder), {recursive: true, withFileTypes: true})
+  .filter(entry => entry.isFile() && entry.name.endsWith('.ts'))
+  .map(entry => path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+  .sort();
+assert.deepEqual(Object.values(modules.typedCore).sort(), typedSources, typedFolder);
 
 // Keep I/O and rendering outside the core. Existing geometry tests can
 // exercise this layer without loading a UI, host or network service.
