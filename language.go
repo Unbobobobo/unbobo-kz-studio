@@ -10,7 +10,7 @@ import (
 // Use the same small offline catalog as the editor. Native dialog captions
 // and filters belong to UKS. Windows provides the standard dialog buttons.
 //
-//go:embed i18n-native.json
+//go:embed web/i18n/i18n-native.json
 var nativeCatalog []byte
 
 var nativeRows = func() map[string][2]string {
