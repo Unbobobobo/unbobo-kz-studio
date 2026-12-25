@@ -17,7 +17,7 @@ VHLT 不随公开构建分发。用户可按 README.txt 第 11 节配置自己�
 ## 桌面壳和工程兼容
 
 · Windows 成品用 Wails v2.12.0 和系统 WebView2 Runtime。桌面窗口从内部资源服务读取页面，并在同一进程里调用现有 Go 功能。
-· webview167.go 映射既有本机接口，限制虚拟地址和请求范围。文件和资源接口分别处理授权、读取和写入。webview167_ui.js 提供编辑器调用的原生桥接。大文件使用分片，保存前复核原工程及临时文件。
+· webview167.go 映射既有本机接口，限制虚拟地址和请求范围。文件和资源接口分别处理授权、读取和写入。web/bridge/webview167_ui.js 提供编辑器调用的原生桥接。大文件使用分片，保存前复核原工程及临时文件。
 · 桌面标题和界面版本沿用 desktop/package.json。appVersion 更新为 1.74，schemaVersion 仍为 2。开发版如果保留 V1.66 至 V1.73 的设置文件，可继续读取 KZ 模式、皮肤和键位。资源目录可在对应版本重新关联。
 · Windows 启动需要微软官方 WebView2 Evergreen Runtime。安装参考 [微软下载说明](https://developer.microsoft.com/microsoft-edge/webview2/#download)。V1.66 可从此前归档取回。
 
