@@ -83,10 +83,10 @@ const Save16=(()=>{
    return reply?.handle||null
   }catch{return null}
  }
- function bind(handle){
+ function bind(handle,key=projectKey14,name=file){
   if(!handle)return;
-  handles.set(projectKey14,{handle,name:file});
-  dirty=false;inspect()
+  handles.set(key,{handle,name});
+  if(key===projectKey14){dirty=false;inspect()}
  }
  async function save(as=false){
   if(writing)bad('正在保存，请稍候。');
@@ -101,6 +101,7 @@ const Save16=(()=>{
    if(reply.handle)handles.set(key,{handle:reply.handle,name});
    if(id===revision&&key===projectKey14){
     dirty=false;inspect();msg((as?'工程已另存为 ':'工程已保存 ')+(reply.filename||name+'.uks.json')+'，包含自定义 WAD 贴图。')
+    return true
    }else msg('快照已保存，当前工程的修改仍需保存。')
   }finally{writing=false}
  }

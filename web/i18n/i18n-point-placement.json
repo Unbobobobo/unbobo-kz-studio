@@ -1,0 +1,16 @@
+[
+  ["模型或精灵","Model or sprite"],
+  ["模型或精灵路径","Model or sprite path"],
+  ["模型或精灵路径 · model","Model or sprite path · model"],
+  ["播放速率","Playback rate"],
+  ["请选择点实体类别。","Choose a point entity class."],
+  ["请单击可见的固体表面放置点实体。","Click a visible brush face to place the point entity."],
+  ["落点超出可用表面，请重新选点。","The point falls outside the surface. Pick another location."],
+  ["选择 MDL / SPR…","Choose MDL / SPR…"],
+  ["请选择 MDL 模型或 SPR 精灵。","Choose an MDL model or SPR sprite."],
+  ["点实体类别","Point entity class"],
+  ["3D 单击固体表面放置，右键点实体改类别和属性。二维视图沿用起面值。","Click a brush face in 3D to place an entity. Right-click the point to edit its class and properties. 2D views use the base plane."],
+  ["请在点实体类别下拉框中更换类别。","Use the point entity class list to change classes."],
+  ["请使用 models/ 下的 MDL 路径或 sprites/ 下的 SPR 路径。","Enter an MDL path under models/ or an SPR path under sprites/."],
+  ["切换类别保留位置、名称和目标，其余参数使用所选类别的设置。","Changing classes keeps the position, name and target. Other settings come from the selected class."]
+]

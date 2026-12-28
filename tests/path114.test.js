@@ -108,6 +108,11 @@ if(process.argv[2]==='--vhlt'){
  const bin=path.resolve(process.argv[3]),dir=fs.mkdtempSync(path.join(os.tmpdir(),'uks-path114-')),name='path114';
  try{
   const doc=[I.ent()],posts=check([[-400,-200,0],[-400,312,0]],{kind:'pillar'});
+  const linked=require('../boot').Construction12.preview({
+   kind:'road',mat:'KB_TILE',pts:[[-1024,-128,0],[-704,-128,32],[-704,192,32]],
+   linkedTop:{edge:'left',width:16,height:128,mat:'SKY'}
+  });
+  doc[0].solids.push(...linked.blocks);
   for(const r of [bends,rotated,posts,zig,slope])doc[0].solids.push(...r.blocks);
   B.room(doc);
   fs.writeFileSync(path.join(dir,'studio.wad'),S.wad([...S.lib([121,153,162]),S.sealTexture]));
@@ -126,6 +131,8 @@ if(process.argv[2]==='--vhlt'){
   for(let i=start;i<start+size;i+=12)vertices.push([0,4,8].map(k=>data.readFloatLE(i+k)));
   for(const r of [bends,rotated,posts,zig,slope])for(const g of r.solids)for(const p of g.fs[0].poly)
    assert.ok(vertices.some(v=>close(p,v,.025)),p+' missing in BSP');
+  assert.ok(data.includes(Buffer.from('SKY\0')),'Missing SKY wall');
+  assert.ok(vertices.some(v=>v[0]<-640&&v[2]>130&&v[2]<200),'Missing linked upper wall');
   console.log('3D 路径 VHLT 实编译通过 · 旋转平台、立柱、折墙和斜墙，BSP v30 顶点、光照与署名已核对')
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 }

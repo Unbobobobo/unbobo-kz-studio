@@ -132,6 +132,11 @@ const BuildView=(()=>{
  $('buildLog').onclick=async()=>{try{const text=await fetchDebug('log');saveBlob((sourceName||'uks')+'.log',new Blob([text],{type:'text/plain'}))}catch(e){showBuildError(e.message)}};
  $('buildDebug').onclick=()=>{$('build').close();open()};
  function clear(){layer=null;b('debug').classList.remove('active')}
+ function changeProject(){
+  clear();previous=null;sourceName='';sourceRev=-1;
+  btn.innerHTML=caption;classic.innerHTML=oldLabel;
+  displayResult()
+ }
  function paint(){draw();highlight()}
  function attach(data,name){
   layer={...data,name};b('debug').classList.add('active');
@@ -188,5 +193,5 @@ const BuildView=(()=>{
  const lightingButton=el('button','查看编译光照');lightingButton.id='buildLighting';lightingButton.hidden=true;
  $('buildDebug').before(lightingButton);
  lightingButton.onclick=()=>{if(currentLighting()){$('build').close();guard(()=>Preview13.bake())}else showBuildError('该结果与当前工程不匹配，请重新编译。')};
- return {open,clear,lightBytes,currentLighting,draw:drawLines,lines,openBuild,compile,options,attach,get busy(){return busy},get layer(){return layer}}
+ return {open,clear,changeProject,lightBytes,currentLighting,draw:drawLines,lines,openBuild,compile,options,attach,get busy(){return busy},get layer(){return layer}}
 })();

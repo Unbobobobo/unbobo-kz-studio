@@ -23,7 +23,7 @@ const ArchiveView=(()=>{
    if(bsps.length&&bsps[0].size>R.ENTRY_LIMIT)bad('单张 BSP 上限为 128 MiB。');
    return load(res[0],files.filter(f=>f!==res[0]))
  }
- async function load(input,companions=[]){
+ async function load(input,companions=[],keepCurrent=false){
    if(!input)return;
    if(!/\.(zip|bsp|res)$/i.test(input.name))bad('请选择 RES、GoldSrc BSP 或地图 ZIP。');
    const single=/\.bsp$/i.test(input.name),res=/\.res$/i.test(input.name),kzEnhanced=UKSPrefs.prefs.kzEnhanced;
@@ -148,7 +148,7 @@ const ArchiveView=(()=>{
          apply.disabled=size>R.SELECT_LIMIT||list.some(f=>f.size>R.ENTRY_LIMIT)||selectedWads().length>64||
            preview.checked&&(resources.length>Resource16.maxFiles||!!portable&&resources.some(a=>a.size>Resource16.assetLimit));
          state.textContent=apply.disabled?(portable?'选择内容超限。'+portable.sizes:'选择内容超限。单项最多 128 MiB，合计 192 MiB，最多 64 个 WAD 和 1024 个预览资源。'):
-           '预计读取 '+mb(size)+'。确认后将切换工程，Ctrl+Z 可恢复原地图。'+(preview.checked?'外部资源仅用于这份工程。':'')
+           '预计读取 '+mb(size)+'。确认后将在地图标签中打开。'+(preview.checked?'外部资源仅用于这份工程。':'')
        };
        wad.onchange=preview.onchange=refresh;refresh();
        apply.onclick=async()=>{
@@ -162,7 +162,7 @@ const ArchiveView=(()=>{
            if(portable&&preview.checked)Object.assign(a,await Resource16.restore(z,a.files[0].bytes,portable,signal));
            if(!current())return;
            if(rev!==revision)bad('解压期间工程已变更，请重新确认导入。');
-           importContent(a.files,true);
+           MapTabs.open(a.files,{quiet:true,keepCurrent});
            const miss=missing(),alerts=!!miss.length||!!a.issues?.length;
            const summary='已打开 '+f.p+'。'+(portable?(preview.checked?'已核对随包资源。':'仅载入工程。'):'载入 '+(a.files.length-1)+' 个 WAD。')+
             (miss.length?'还缺 '+miss.length+' 张贴图，请导入原 WAD。':'')+(a.issues?.length?'尚有 '+a.issues.length+' 项资源需复核。':'');

@@ -19,6 +19,10 @@ async function imageFile172(file){
 }
 
 function bindImagePicker172(input,mode,receive,report){
+ return bindFilePicker172(input,mode,receive,report,imageFile172)
+}
+
+function bindFilePicker172(input,mode,receive,report,prepareSingle){
  let pending=false;
  input.onchange=()=>{
   const files=Array.from(input.files);input.value='';
@@ -44,7 +48,7 @@ function bindImagePicker172(input,mode,receive,report){
    }
    // Multi-file tools consume each ticket just before decoding that image.
    // A cancelled picker never enters the loader or resets existing work.
-   const picked=input.multiple?files:[await imageFile172(files[0])];
+   const picked=input.multiple||!prepareSingle?files:[await prepareSingle(files[0])];
    if(active())await receive(picked)
   }catch(err){if(active())report(err)}
   finally{pending=false;dialog?.removeEventListener('close',closed)}

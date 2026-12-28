@@ -3,11 +3,12 @@
 // single-brush descending doors. Entity properties stay solely on each door.
 const Construction12=(()=>{
  'use strict';
- const labels={platform:'平台',pillar:'立柱',wall:'连续墙',cliff:'岩壁',stairs:'台阶',rail:'护栏',arcade:'连拱门'};
+ const labels={platform:'平台',pillar:'立柱',wall:'连续墙',cliff:'岩壁',road:'道路',stairs:'台阶',rail:'护栏',arcade:'连拱门'};
  const defaults={
   platform:{width:96,depth:96,height:24,spacing:192,rise:0,count:0,orient:true},
   pillar:{width:32,depth:32,height:144,spacing:128,rise:0,count:0,orient:true},
   wall:{width:16,height:128},
+  road:{width:128,height:16},
   cliff:{side:'both',style:'layered',width:64,height:256,rightHeight:256,roughness:24,rightRoughness:24,clearance:80,spacing:128,seed:7,gap:0},
   stairs:{width:96,depth:32,rise:12,height:16},
   rail:{width:8,height:56,spacing:128,depth:6},
@@ -19,7 +20,8 @@ const Construction12=(()=>{
   if(!x||typeof x.kind!=='string'||!Object.hasOwn(defaults,x.kind)||typeof x.mat!=='string'||!Paint114.allowed(x.mat)||
      !Array.isArray(x.pts)||x.pts.length<2||x.pts.length>64||!Array.from(x.pts).every(validPoint))fail('路径点或材质无效，请检查参数。');
   const {kind,pts,mat}=x,closed=!!x.closed;
-  if(closed&&(kind!=='wall'||pts.length<3))fail('只有三个节点以上的连续墙可以闭合。');
+  const strip=kind==='wall'||kind==='road';
+  if(closed&&(!strip||pts.length<3))fail('连续墙或道路至少需要三个节点才能闭合。');
   const heights=x.heights??pts.map(()=>0);
   if(!Array.isArray(heights)||heights.length!==pts.length||Array.from(heights).some(n=>!Number.isFinite(n)||Math.abs(n)>4096))fail('节点增高值无效。');
   const params={};
@@ -30,17 +32,23 @@ const Construction12=(()=>{
    params[key]=v
   }
   if(x.binding!==undefined&&(x.binding!=='bhop'||kind!=='platform'))fail('只有整排平台可关联 Bhop 跳台。');
-  return {kind,closed,mat,pts:pts.map(p=>p.slice()),params,heights:heights.slice(),...(x.binding==='bhop'?{binding:'bhop'}:{})}
+  const config={kind,closed,mat,pts:pts.map(p=>p.slice()),params,heights:heights.slice(),...(x.binding==='bhop'?{binding:'bhop'}:{})};
+  if(x.linkedTop!==undefined){
+   if(!strip)fail('只有连续墙和道路可以加建上层墙。');
+   config.linkedTop=UKSTypedCore.linkedPath.normalize(x.linkedTop,closed,params.width,Paint114.allowed)
+  }
+  return config
  }
  function preview(x){
-  const {kind,closed,mat,pts,params,heights}=normalize(x);
+  const {kind,closed,mat,pts,params,heights,linkedTop}=normalize(x);
   const api=kind==='cliff'?Cliff12:['arcade','stairs','rail'].includes(kind)?Architecture12:Path114;
   if(Object.hasOwn(params,'count')){
    const n=params.count;
    if(!Number.isInteger(n)||n<0||n===1||n>256)fail('件数请填 2–256，填 0 则按中心间距布置。');
    if(n)params.spacing=pts.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]),0)/(n-1)
   }
-  const result=api.preview(closed?[...pts,pts[0]]:pts,{kind,mat,...params,heights});
+  const shape=kind==='road'?'wall':kind;
+  const result=api.preview(closed?[...pts,pts[0]]:pts,{kind:shape,mat,...params,heights,linkedTop});
   if(!result.blocks.length||result.blocks.length>256)fail('一次建造需生成 1–256 块固体，请调整路径。');
   return result
  }
@@ -106,7 +114,7 @@ const Construction12=(()=>{
  function text(raw,initial='cliff',presets=defaults){
   if(typeof raw!=='string'||raw.length>1600)fail('路径指令过长。');
   let s=raw.normalize('NFKC').replace(/[\s，。,.、；;！!]/g,m=>m==='.'?m:'').replace(/([0-9])u/ig,'$1');
-  const nouns=[['cliff',/岩壁|岩墙|崖壁|山壁/],['arcade',/连拱门|拱廊|连续拱门/],['stairs',/楼梯|台阶|阶梯/],['rail',/护栏|栏杆/],['wall',/连续墙|围墙/],['pillar',/立柱/],['platform',/平台|跳台/]];
+  const nouns=[['cliff',/岩壁|岩墙|崖壁|山壁/],['arcade',/连拱门|拱廊|连续拱门/],['stairs',/楼梯|台阶|阶梯/],['rail',/护栏|栏杆/],['wall',/连续墙|围墙/],['road',/道路|路面|公路/],['pillar',/立柱/],['platform',/平台|跳台/]];
   const matches=nouns.filter(([,re])=>re.test(s));
   if(matches.length>1)fail('一次只能调整一种路径构件。');
   const kind=matches[0]?.[0]||initial;
@@ -134,6 +142,7 @@ const Construction12=(()=>{
    s=s.replace(/换个?造型|换一批|换个?种子|再来一次/g,()=>{set('seed',(params.seed+1)%1000000);return ''});
   }
   const mapping={件数:'count',数量:'count',梯宽:'width',台座厚度:'height',柱宽:'width',栏高:'height',横杆厚度:'depth',墩宽:'width',拱墙厚度:'depth',跨度:'spacing',踏步深度:'depth',厚度:'width',高度:'height',高:'height',宽度:'width',宽:'width',厚:'width',基厚:'width',墙厚:'width',深:'depth',深度:'depth',步深:'depth',墙深:'depth',杆厚:'depth',每级升高:'rise',每件升降:'rise',升高:'rise',级高:'rise',间距:'spacing',柱距:'spacing',跨距:'spacing',岩段长度:'spacing',段长:'spacing',起伏:'roughness',粗糙度:'roughness',预留:'clearance',净空:'clearance',种子:'seed',开口:'gap',开口宽:'gap'};
+  if(kind==='road')Object.assign(mapping,{路宽:'width',路厚:'height',厚度:'height',厚:'height'});
   const pat=new RegExp('('+Object.keys(mapping).sort((a,b)=>b.length-a.length).join('|')+')(-?[0-9]+(?:[.][0-9]+)?)','g');
   s=s.replace(pat,(_,label,value)=>{
    const k=mapping[label];set(k,+value);if(k==='spacing'&&Object.hasOwn(params,'count'))set('count',0);

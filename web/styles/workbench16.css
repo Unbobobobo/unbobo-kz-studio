@@ -1,6 +1,6 @@
 /* Two visible rows. The rest of the tools remain keyboard-accessible. */
-#bench {grid-template-rows:50px 48px 0 minmax(280px,1fr) auto 27px}
-#bench:has(#brefineBar:not([hidden])){grid-template-rows:50px 48px 0 minmax(246px,1fr) auto 27px}
+#bench {grid-template-rows:50px 48px var(--map-tabs-height,0px) minmax(280px,1fr) auto 27px}
+#bench:has(#brefineBar:not([hidden])){grid-template-rows:50px 48px var(--map-tabs-height,0px) minmax(246px,1fr) auto 27px}
 #bench .aibar{grid-row:5}
 #bench .footb{grid-row:6}
 #bench .bar16{gap:2px;flex:none}

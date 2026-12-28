@@ -17,6 +17,8 @@
   ["选择 VHLT 编译器目录","Choose VHLT compiler folder"],
   ["选择一张图片","Select an image"],
   ["选择纹理图片","Select texture images"],
+  ["选择模型或精灵","Choose a model or sprite"],
+  ["MDL 模型与 SPR 精灵","MDL models and SPR sprites"],
   ["图片文件","Image files"],
   ["选择底图文件","Choose a backdrop image"],
   ["选择天空盒六面图","Choose skybox faces"],

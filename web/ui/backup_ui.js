@@ -1,6 +1,13 @@
 // The EXE stores backup generations independently of browser ports. Normal saves are untouched.
 const Backup=(()=>{
- const timers={},generations={edit:0,route:0},lastSaved={edit:0,route:0};let chain=Promise.resolve(),latest=0;
+ const edits=new WeakMap(),route={revision:0,saved:0};
+ let chain=Promise.resolve(),latest=0;
+ function progress(kind){
+  if(kind==='route')return route;
+  if(!edits.has(projectKey14))edits.set(projectKey14,{revision:0,saved:0});
+  return edits.get(projectKey14)
+ }
+ const pendingBackup=kind=>progress(kind).revision!==progress(kind).saved;
  const indicator=b('backStatus');
  let routeHash=project(),routeSaved=routeHash;
  function captureRoute(flushNow=false){
@@ -14,27 +21,30 @@ const Backup=(()=>{
  const mark=(t,w=false)=>{indicator.textContent=t;indicator.classList.toggle('warn',w)};
  function changed(kind){
   if(!host)return;
-  generations[kind]++;
-  clearTimeout(timers[kind]);mark('待备份');
-  timers[kind]=setTimeout(()=>flush(kind),3500)
+  const state=progress(kind);
+  state.revision++;
+  clearTimeout(state.timer);mark('待备份');
+  state.timer=setTimeout(()=>{if(state===progress(kind))flush(kind)},3500)
  }
  function flush(kind='edit',force=false){
   if(!host)return Promise.resolve();
-  const rev=generations[kind];
-  if(!force&&lastSaved[kind]===rev)return chain;
-  clearTimeout(timers[kind]);
+  const state=progress(kind),rev=state.revision;
+  clearTimeout(state.timer);
+  if(!force&&(state.saved===rev||state.queued===rev))return chain;
   let data,name;
   try{data=kind==='edit'?project2():project();name=kind==='edit'?file:fileBase()}catch(e){mark('备份失败',true);indicator.title=e.message;return force?Promise.reject(e):chain}
+  state.queued=rev;
   mark('备份中');
   const task=chain.then(async()=>{
    let res=await api('backup',{Action:'save',Kind:kind,Name:name,Project:JSON.parse(data)});
    if(!res.OK)throw Error(res.Detail||'保存副本失败。');
-   lastSaved[kind]=rev;
+   state.saved=rev;
    latest=Date.now();const t=new Date(latest).toLocaleTimeString('zh-CN',{hour12:false,hour:'2-digit',minute:'2-digit'});
-   mark(Object.keys(generations).some(k=>generations[k]!==lastSaved[k])?'待备份':'已备份 '+t);
+   mark(pendingBackup('edit')||pendingBackup('route')?'待备份':'已备份 '+t);
    return res
   });
-  chain=task.catch(e=>{mark('备份失败',true);indicator.title=e.message});
+  chain=task.catch(e=>{mark('备份失败',true);indicator.title=e.message})
+   .finally(()=>{if(state.queued===rev)delete state.queued});
   return force?task:chain
  }
  async function list(){const r=await api('backup',{Action:'list'});if(!r.OK)throw Error(r.Detail);return r.List}
@@ -66,8 +76,8 @@ const Backup=(()=>{
  }
  function start(){
   if(!host){mark('离线');return}
-  list().then(entries=>{if(entries.length&&!latest&&!generations.edit)mark(entries.length+' 份副本')}).catch(()=>mark('备份不可用',true));
-  const periodic=()=>{if(!$('classic').hidden)captureRoute();for(const k of ['edit','route'])if(generations[k]!==lastSaved[k])flush(k)};
+  list().then(entries=>{if(entries.length&&!latest&&!progress('edit').revision)mark(entries.length+' 份副本')}).catch(()=>mark('备份不可用',true));
+  const periodic=()=>{if(!$('classic').hidden)captureRoute();for(const k of ['edit','route'])if(pendingBackup(k))flush(k)};
   setInterval(periodic,30000);document.addEventListener('visibilitychange',()=>{if(document.hidden)periodic()});
   setInterval(()=>{if(!$('classic').hidden)captureRoute()},750)
  }

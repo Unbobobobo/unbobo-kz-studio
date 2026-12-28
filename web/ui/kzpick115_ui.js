@@ -64,10 +64,7 @@ const KZPick115=(()=>{
     f=Surface112.frame(null,[0,0,z]);p=D.onPlane(e,f)
    }
    // Keep the snapped marker on the face, including small or angled brushes.
-   let uv=Surface112.uv(f,p,+b('snap').value),base=Surface112.point(f,uv);
-   if(f.edges.some(edge=>vec.dot(edge.inside,vec.sub(base,edge.p))<-.001)){
-    uv=Surface112.uv(f,p);base=Surface112.point(f,uv)
-   }
+   const {uv,base}=UKSTypedCore.pointPlacement.surfaceAnchor(f,p,+b('snap').value,Surface112);
    const point=Surface112.point(f,uv,spawn()?0:amount).map(round);
    if(!point.every(n=>Number.isFinite(n)&&Math.abs(n)<=4095))bad('坐标越界，请减小离面距离或重新选点。');
    if(!spawn()&&blocked(point))bad('取点位于实心块内，请调整离面距离或换个位置。');

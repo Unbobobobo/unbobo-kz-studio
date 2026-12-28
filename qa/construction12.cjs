@@ -97,7 +97,18 @@ app.whenReady().then(async()=>{
  await check("field('Count',1);!ready()&&pbtn('Spacing').value===''", "No stale spacing after invalid count");
  await check("field('Count',4);ready()", "Count recovered");
  await check("hit12('Apply');key('Escape');rows()[0].members.length===4&&!$('blinkedPath').hidden","Count committed");
- const pixel=await run("pix([96,0,24])");
+ // The first click changes the selection and puts transform handles over
+ // its centre. Choose a visible part of the top face clear of those handles.
+ const pixel=await run(`(()=>{
+  const id=rows()[0].members.at(-1);
+  UKS.choose(id);$('bfocus').click();
+  const {center,size,hi}=UKS.items[id].g;
+  for(const x of [-.3,.3])for(const y of [.3,-.3]){
+   const [clientX,clientY]=pix([center[0]+size[0]*x,center[1]+size[1]*y,hi[2]]);
+   if(document.elementFromPoint(clientX,clientY)===v&&!UKS.Gizmo170.hit({clientX,clientY}))return [clientX,clientY]
+  }
+ })()`);
+ assert.ok(pixel,'No exposed point on the platform top');
  for(const clickCount of [1,2]){
   for(const type of ['mouseDown','mouseUp']){c.sendInputEvent({type,x:pixel[0],y:pixel[1],button:'left',clickCount});await wait(55)}
  }
@@ -121,7 +132,21 @@ app.whenReady().then(async()=>{
   await check("field('Width',pathValue('Width')+2);ready()&&UKS.project()===arch","Resize "+kind);
   await check("hit12('Apply');rows().length===1&&UKS.project()!==arch","Replace "+kind);
  }
+ await run("make();hit12('Road');plot([...L12,[-288,192,0]]);true");await wait(100);
+ await check("choose12('TopEdge','left');pathValue('Width')===128&&pbtn('TopMaterial').value==='SKY'&&ready()&&good()&&same()","Open road with an upper SKY wall");
+ await check("hit12('Close');pbtn('TopEdge').value==='inner'&&ready()","Closing preserves the physical top edge");
+ await check("choose12('TopEdge','outer');field('TopWidth',192);!ready()&&same()","Wall cannot overhang its base");
+ await check("field('TopWidth',16);field('TopHeight',240);ready()&&same()","Recover after an invalid edit");
+ await snap('road-sky');
+ await check("hit12('Apply');key('Escape');rows()[0].members.length===8&&rows()[0].linkedTop.edge==='outer'&&UKS.selected().slice(4).every(i=>i.g.fs.every(f=>f.tex==='SKY'))","Build road and wall together");
+ await check("window.road=UKS.project();restore12(road);UKS.choose(1);hit12('Edit');pbtn('TopEdge').value==='outer'&&pathValue('TopHeight')===240&&ready()","Reopen saved road");
+ await check("choose12('TopMaterial','UKS_ALLOY');field('Height',24);field('Width',80);field('X',-256);ready()&&UKS.project()===road","Base edits preview both layers");
+ await check("hit12('Apply');rows().length===1&&rows()[0].pts[0][0]===-256&&rows()[0].linkedTop.mat==='UKS_ALLOY'&&UKS.selected().slice(4).every(i=>Math.abs(i.g.lo[2]-24)<.001&&Math.abs(i.g.hi[2]-264)<.001&&i.g.fs.every(f=>f.tex==='UKS_ALLOY'))","Update base, upper texture and geometry");
+ await check("window.both=UKS.project();$('bundo').click();UKS.project()===road","Undo both layers at once");
+ await check("$('bredo').click();UKS.project()===both","Redo both layers at once");
  w.setContentSize(1024,640);await wait(220);
+ await check("UKS.choose(1);hit12('Edit');ready()&&good()","Compact linked path inspector");
+ await run("key('Escape');key('Escape');true");
  await check("key('5');hit12('Cliff');good()","Compact inspector");
  await snap('compact');
  assert.deepEqual(failures,[]);

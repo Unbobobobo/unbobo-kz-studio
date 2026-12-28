@@ -1,0 +1,23 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {UKSTypedCore} = require('../boot');
+const {planOpen} = UKSTypedCore.mapTabs;
+const starter = {hasSecond: false, replaceStarter: true};
+const oneMap = {hasSecond: false, replaceStarter: false};
+const twoMaps = {hasSecond: true, replaceStarter: false};
+const first = {name: 'climb.uks.json'}, second = {name: 'climb.map'};
+const wad = {name: 'rocks.WAD'};
+
+const pair = planOpen([first, second], starter);
+assert.deepEqual(pair.groups, [[first], [second]]);
+assert.equal(pair.keepCurrent, false);
+assert.equal(pair.canBindFile, true);
+const shared = planOpen([first, wad, second], starter);
+assert.deepEqual(shared.groups, [[first, wad], [second, wad]]);
+assert.equal(shared.canBindFile, false);
+assert.equal(planOpen([second], oneMap).keepCurrent, true);
+assert.equal(planOpen([wad], twoMaps).kind, 'textures');
+assert.throws(() => planOpen([first, second, first], starter), /两张地图/);
+assert.throws(() => planOpen([first, second], oneMap), /两张地图/);
+assert.throws(() => planOpen([second], twoMaps), /两张地图/);
+console.log('PASS map capacity, slot ownership, standalone file handles and WAD routing');

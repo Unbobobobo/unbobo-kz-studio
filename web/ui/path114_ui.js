@@ -7,8 +7,8 @@ function createPath114(D){
  const coords=el('div',null,'pathCoords'),hint=el('div',null,'pathHint'),pick=el('select');
  const C=Construction12,labels=C.labels,modes={},fields={},presets=structuredClone(C.defaults);
  const titles={platform:{count:'件数 · 0 自动'},pillar:{count:'件数 · 0 自动'},wall:{width:'墙厚'},cliff:{width:'基厚',height:'左侧高',spacing:'岩段长度',rightHeight:'右侧高',roughness:'左起伏',rightRoughness:'右起伏',gap:'中间开口',clearance:'预留净空',seed:'随机种子'},
-  stairs:{width:'梯宽',depth:'踏步深度',rise:'每级升高',height:'台座厚度'},rail:{width:'柱宽',depth:'横杆厚度',height:'栏高',spacing:'柱距'},arcade:{width:'墩宽',depth:'拱墙厚度',height:'总高',spacing:'跨距'}};
- const notes={wall:'沿中心线向两侧展开。至少三点可闭合。',cliff:'从起点向前看分左右。节点增高只调墙顶，Z 调整整段基底。',stairs:'按各段均分踏步。节点须等高，负升高可下行。',rail:'沿坡布置立柱与双横杆，柱距按各段均分。',arcade:'每跨自动生成八段拱腹。节点须等高，跨距按各段均分。'};
+  road:{width:'路宽',height:'路厚'},stairs:{width:'梯宽',depth:'踏步深度',rise:'每级升高',height:'台座厚度'},rail:{width:'柱宽',depth:'横杆厚度',height:'栏高',spacing:'柱距'},arcade:{width:'墩宽',depth:'拱墙厚度',height:'总高',spacing:'跨距'}};
+ const notes={cliff:'从起点向前看分左右。节点增高只调墙顶，Z 调整整段基底。',stairs:'按各段均分踏步。节点须等高，负升高可下行。',rail:'沿坡布置立柱与双横杆，柱距按各段均分。',arcade:'每跨自动生成八段拱腹。节点须等高，跨距按各段均分。'};
  let heights=[],editing=null,replacing=null,oldPlaceholder='',oldPromptTitle='';
  let shaded=true;
  const viewToggle=wbtn('实材',()=>{shaded=!shaded;viewToggle.textContent=shaded?'实材':'线框';viewToggle.setAttribute('aria-pressed',String(shaded));D.repaint();focus()},'smallb');
@@ -31,10 +31,13 @@ function createPath114(D){
  nodeGuide.id='bpathGuide';nodeGuide.textContent='按 5 进入 · 点出路径，Enter 确认';
  let kind='platform',pts=[],current=-1,closed=false,stroke=null,hover=null,plan=null,problem='',pointerError='';
  let geometry=null,source=null,index=null,wasExpanded=false;
- const focus=()=>v3.focus({preventScroll:true}),wall=()=>kind==='wall';
+ const focus=()=>v3.focus({preventScroll:true}),wall=()=>kind==='wall'||kind==='road';
+ const blankTop=()=>({edge:'off',width:8,height:256,mat:'SKY'});
+ let linkedTop=blankTop();
+ const linked=()=>wall()&&linkedTop.edge!=='off';
  // Keep draft undo separate from the map, including after undoing the first knot.
  const past=[],future=[];
- const snapshot=()=>structuredClone({pts,current,closed,kind,presets,heights,mat});
+ const snapshot=()=>structuredClone({pts,current,closed,kind,presets,heights,mat,linkedTop});
  function remember(prev){
   if(!prev||(!prev.pts.length&&!pts.length))return;
   const now=snapshot();now.current=prev.current;
@@ -46,7 +49,7 @@ function createPath114(D){
   const a=backward?past:future,b=backward?future:past;
   if(!a.length)return;
   b.push(snapshot());
-  const state=a.pop();({pts,current,closed,kind,heights,mat}=state);inspect();Object.assign(presets,state.presets);
+  const state=a.pop();({pts,current,closed,kind,heights,mat,linkedTop}=state);inspect();Object.assign(presets,state.presets);
   configure();update();syncHistory();focus()
  }
  function adjust(fn){
@@ -68,7 +71,7 @@ function createPath114(D){
  const reverse=action('Reverse','反向','从另一端开始布置',()=>{
   pts.reverse();heights.reverse();current=pts.length-1-current;update()
  });
- const close=action('Close','闭合','连接最后一个节点与首点，形成完整的墙体',()=>{closed=!closed;update()});
+ const close=action('Close','闭合','连接最后一个节点与首点，形成闭合路径',()=>{setClosed(!closed);update()});
  const remove=action('Remove','删点','移除当前节点',()=>drop(current));
  const insert=action('Insert','插点','在当前节点与下一点的中间插入节点',()=>{
   if(current<0||(!closed&&current===pts.length-1)||pts.length===64)return;
@@ -81,11 +84,11 @@ function createPath114(D){
  for(const [id,label] of Object.entries(labels)){
   modes[id]=action(id[0].toUpperCase()+id.slice(1),label,'沿路径布置'+label,()=>{
    if(id===kind||editing)return;
-   kind=id;if(!wall())closed=false;
+   kind=id;if(!wall())setClosed(false);
    if(kind==='cliff'&&mat==='KB_TILE'&&material('UKS_SHALE')){mat='UKS_SHALE';inspect()}
    configure();update()
   });
-  (['stairs','rail','arcade'].includes(id)?archTabs:tabs).append(modes[id])
+  (['road','stairs','rail','arcade'].includes(id)?archTabs:tabs).append(modes[id])
  }
  function number(id,label,box,lo,hi,changed,title){
   const group=el('label'),text=el('span',label),input=el('input');
@@ -113,6 +116,45 @@ function createPath114(D){
   fields[k]=number(k[0].toUpperCase()+k.slice(1),titles.cliff[k],sizes,lo,hi,n=>presets.cliff[k]=n,titles.cliff[k])
  }
  fields.seed.input.step=1;
+ const linkedPanel=el('div',null,'pathLinkedTop');
+ const edgePick=showLabel(el('select'),'沿顶边加墙','TopEdge');
+ const topRow=el('div',null,'pathLinkedFields');
+ const topWidth=number('TopWidth','上层墙厚',topRow,1,8190,n=>linkedTop.width=n,'上层墙厚');
+ const topHeight=number('TopHeight','上层墙高',topRow,1,8190,n=>linkedTop.height=n,'上层墙高');
+ const topMaterial=showLabel(el('select'),'上层贴图','TopMaterial');
+ const matLabel=el('label');
+ matLabel.append(el('span','上层贴图'),topMaterial);topRow.append(matLabel);
+ linkedPanel.append(lab10('沿顶边加墙',edgePick),topRow);
+ sizes.after(linkedPanel);
+ function configureEdges(){
+  const sides=closed?[['outer','外沿'],['inner','内沿']]:[['left','左沿'],['right','右沿']];
+  edgePick.replaceChildren(new Option('不加墙','off'),...sides.map(([id,label])=>new Option(label,id)));
+  edgePick.value=linkedTop.edge
+ }
+ function configureTop(){
+  linkedPanel.hidden=!wall();
+  if(linkedPanel.hidden)return;
+  configureEdges();
+  topRow.hidden=!linked();
+  if(topRow.hidden)return;
+  topWidth.input.value=linkedTop.width;
+  topHeight.input.value=linkedTop.height;
+  const names=new Set(['SKY',...texNames().filter(Paint114.allowed),linkedTop.mat]);
+  const choices=document.createDocumentFragment();
+  for(const name of names)choices.append(UKSI18N.protect(new Option(name,name)));
+  topMaterial.replaceChildren(choices);
+  topMaterial.value=linkedTop.mat
+ }
+ function setClosed(value){
+  if(closed===value)return;
+  if(linkedTop.edge!=='off')linkedTop.edge=UKSTypedCore.linkedPath.changeClosure(pts,linkedTop.edge,value);
+  closed=value;configureEdges()
+ }
+ edgePick.onchange=()=>adjust(()=>{
+  if(!linked()&&edgePick.value!=='off')linkedTop.width=Math.min(linkedTop.width,presets[kind].width||8);
+  linkedTop.edge=edgePick.value;configureTop();validate();focus()
+ });
+ topMaterial.onchange=()=>adjust(()=>{linkedTop.mat=topMaterial.value;validate();focus()});
  const nodeH=number('NodeHeight','节点增高',nodeExtras,-4096,4096,n=>{if(current>=0)heights[current]=n},'当前节点额外的墙顶高度，负数降低');
  const resetH=action('ResetHeight','归零','清除当前节点的增高值',()=>{if(current>=0)heights[current]=0;update()});
  nodeExtras.append(resetH);
@@ -148,16 +190,17 @@ function createPath114(D){
   variant.hidden=nodeExtras.hidden=kind!=='cliff';
   side.value=presets.cliff.side;style.value=presets.cliff.style;
   close.hidden=!wall();reverse.hidden=wall();
+  configureTop();
   lineTitle.textContent=bhop()?'编辑 Bhop 路径':editing?'编辑路径 · '+labels[kind]:'路径建造';
   reverse.title=bhop()?'反向后，第一块实体随起点移至另一端。各块的参数仍按原序号保留。':'从另一端开始布置';
   apply.textContent=editing?'更新 ↵':'建造 ↵';clear.textContent=editing?'取消':'清空';
-  hint.textContent=bhop()?'保持 '+editing.members.length+' 块，按路径顺序保留每块参数。反向时实体跟随起点换端。':notes[kind]||'拖动节点平移，Shift 拖动升降。间距沿水平折线计算。';
+  hint.textContent=bhop()?'保持 '+editing.members.length+' 块，按路径顺序保留每块参数。反向时实体跟随起点换端。':wall()?'按箭头方向区分左右。闭合后可沿内外边加墙，拖动底层节点可一起调整。':notes[kind]||'拖动节点平移，Shift 拖动升降。间距沿水平折线计算。';
   nodeGuide.textContent=bhop()?'单独移动、切割或贴图会解除整排关联。Esc 放弃当前预览。':editing?'更新会替换原构件。按 Esc 放弃，保留原图。':kind==='cliff'?'底栏可输入“左边高 384，右边高 256”。':'可随时切换构件。保存 UKS 工程可继续编辑。';
   if(D.active())b('prompt').placeholder=bhop()?'试试“宽 112，每件升降 8”':kind==='cliff'?'试试“左侧再高一点，右侧平缓一些，中间留一个出口”':'试试“沿这条路径生成两侧岩壁，预留 96”'
  }
  function syncPoints(){
   const n=pts.length;
-  if(n<3)closed=false;
+  if(n<3)setClosed(false);
   if(pick.options.length!==Math.max(1,n)||pick.disabled!==!n){
    const list=n?pts.map((_,i)=>new Option('节点 '+(i+1)+' / '+n,String(i))):[new Option('未放点','-1')];
    pick.replaceChildren(...list)
@@ -180,7 +223,7 @@ function createPath114(D){
   const summary=plan?pts.length+' 点 · '+round(plan.length)+' u · '+plan.blocks.length+' 块':pts.length?'1 点 · 继续放点，拖动可修改':'点选首点 · Alt 使用水平起面';
   summary12.classList.toggle('bad',!!reason);
   info.textContent=reason||(plan?round(plan.length)+' u  ·  '+plan.blocks.length+' 块':pts.length?'再点一个位置':'在视口放置首点');
-  batch.textContent=reason?'':mat;
+  batch.textContent=reason?'':linked()?mat+' + '+linkedTop.mat:mat;
   viewFit.disabled=!plan;revisit.hidden=!!pts.length||!!editing||!record();
   if(presets[kind].count)fields.spacing.input.value=plan?round(plan.length/(presets[kind].count-1)):'';
   D.status(reason||summary,!!reason);
@@ -192,18 +235,23 @@ function createPath114(D){
    if(pts.length&&axes3.some(x=>!Number.isFinite(x.valueAsNumber)||!x.validity.valid))bad('节点坐标须在 ±4095 u 以内。');
    if(!material(mat))bad('缺少 '+mat+'，请先选材或导入 WAD。');
    if(!Paint114.allowed(mat))bad('请选择普通建造纹理。');
+   if(linked()&&!material(linkedTop.mat))bad('上层墙贴图缺失，请另选贴图或导入 WAD。');
    if(pts.length<2)return;
    if(editing)validateRecord(editing);
    plan=C.preview(config());
    if(bhop())try{C.checkBhop(editing,items,plan)}catch(err){problem=err.message}
    if(items.length-(editing?.members.length||0)+plan.blocks.length>45000)bad('超过 45000 个物体，请减少路径分段。');
    if(items!==source){index=SpatialIndex.create(replacing?items.filter(it=>!replacing.has(it.id)):items);source=items}
-   const lines=[],faces=[],uv=[],tex=material(mat);
+   const batches=new Map(),topLine=[];
+   if(plan.topEdge)for(let i=1;i<plan.topEdge.length;i++)topLine.push(...plan.topEdge[i-1],...plan.topEdge[i]);
    for(const [i,g] of plan.solids.entries()){
     if(!problem){
      const obstacle=index.query(g).find(it=>SpatialIndex.overlap(g,it.g));
      if(obstacle)problem='第 '+(i+1)+' 块与对象 #'+(obstacle.id+1)+' 穿插，请改点位或尺寸。'
     }
+    const name=g.fs[0].tex;
+    if(!batches.has(name))batches.set(name,{name,lines:[],faces:[],uv:[],tex:material(name)});
+    const {lines,faces,uv,tex}=batches.get(name);
     for(const {poly:p,axes:a} of g.fs){
      const u=a.slice(0,3),v=a.slice(4,7);
      for(let j=1;j<p.length-1;j++)for(const pt of [p[0],p[j],p[j+1]]){
@@ -215,7 +263,7 @@ function createPath114(D){
      }
     }
    }
-   geometry={lines,faces,uv,tex}
+   geometry={batches:[...batches.values()],topLine}
   }catch(err){problem=err.message;plan=null}
  }
  function validate(){pointerError='';check();display();D.repaint()}
@@ -230,6 +278,7 @@ function createPath114(D){
  }
  function cancel(){
   const redrawing=!!editing;
+  setClosed(false);
   editing=replacing=null;index=source=null;heights=[];pts=[];closed=false;current=-1;hover=stroke=null;pointerError='';past.length=future.length=0;syncHistory();
   if(D.active()){configure();update();if(redrawing)world3()}
  }
@@ -237,7 +286,7 @@ function createPath114(D){
   b('prompt').placeholder=oldPlaceholder;b('prompt').title=oldPromptTitle;
   panel.hidden=true;inspector.classList.remove('pathEditing');
   if(wasExpanded&&!inspector.classList.contains('txExpanded'))b('txExpand').click();
-  source=index=null
+  source=index=null;linkedTop=blankTop()
  }
  function interrupt(){
   if(stroke){
@@ -249,8 +298,8 @@ function createPath114(D){
   if(i<0||i>=pts.length)return;
   heights.splice(i,1);pts.splice(i,1);current=Math.min(i,pts.length-1);update()
  }
- function undoPoint(){if(closed){closed=false;update()}else drop(pts.length-1)}
- function config(){return {pts,heights,closed,kind,params:presets[kind],mat}}
+ function undoPoint(){if(closed){setClosed(false);update()}else drop(pts.length-1)}
+ function config(){return {pts,heights,closed,kind,params:presets[kind],mat,...(linked()?{linkedTop}:{})}}
  function record(ids=selIds){
   if(!ids.length)return null;
   const row=sceneMeta.constructions?.find(r=>r.members.includes(ids[0]));
@@ -293,6 +342,7 @@ function createPath114(D){
   const saved=C.normalize(row);
   if(!D.active())return;
   kind=extend?'cliff':saved.kind;pts=saved.pts;heights=saved.heights;current=0;closed=saved.closed;
+  linkedTop=saved.linkedTop||blankTop();
   editing=extend?null:row;replacing=editing?new Set(row.members):null;
   source=index=null;past.length=future.length=0;
   if(extend){if(material('UKS_SHALE'))mat='UKS_SHALE'}
@@ -329,7 +379,7 @@ function createPath114(D){
   if(!draft)load(saved,extend);
   adjust(()=>{
    if(next.kind==='cliff'&&kind!=='cliff'&&mat==='KB_TILE'&&material('UKS_SHALE'))mat='UKS_SHALE';
-   kind=next.kind;if(!wall())closed=false;
+   kind=next.kind;if(!wall())setClosed(false);
    presets[kind]=next.params;configure();update()
   });
   inspect();inspector.scrollTop=0;focus();
@@ -460,7 +510,10 @@ function createPath114(D){
    c.stroke()
   };
   c.save();c.strokeStyle=problem?'#ec564d':uksLightCanvas()?'#0864bd':'#6bd6ff';
-  if(geometry){c.globalAlpha=.55;plot(geometry.lines);c.globalAlpha=1}
+  if(geometry){
+   c.save();c.globalAlpha=.55;for(const batch of geometry.batches)plot(batch.lines);
+   c.globalAlpha=1;c.strokeStyle=problem?'#ec564d':'#d69322';c.lineWidth=2;plot(geometry.topLine);c.restore()
+  }
   c.setLineDash([5,3]);c.lineWidth=1.6;plot(segments());c.setLineDash([]);
   pts.forEach((p,i)=>{
    const [x,y]=xy(v,[p[a],p[b]]);
@@ -471,17 +524,19 @@ function createPath114(D){
  function draw3(g){
   const p=hover?.p||pts[current],grid=p&&{f:frame(p[2]),a:p};
   const {lines,good}=surfaceTool.guides(g,grid),color=problem||pointerError?0xf35e54:good;
-  if(geometry){
-   const geo=geom3(geometry.faces);
-   if(shaded&&!problem){
-    const map=new T.CanvasTexture(thumb(geometry.tex));map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;
-    geo.setAttribute('uv',new T.Float32BufferAttribute(geometry.uv,2));geo.computeVertexNormals();
+  for(const batch of geometry?.batches||[]){
+   const geo=geom3(batch.faces);
+   if(shaded&&!problem&&batch.name!=='SKY'){
+    const map=new T.CanvasTexture(thumb(batch.tex));map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;
+    geo.setAttribute('uv',new T.Float32BufferAttribute(batch.uv,2));geo.computeVertexNormals();
     g.add(new T.Mesh(geo,new T.MeshLambertMaterial({map,side:T.FrontSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})))
    }else{
-    const m=new T.Mesh(geo,new T.MeshBasicMaterial({color,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}));
-    m.renderOrder=71;g.add(m);lines(geometry.lines,color,.85)
+    const tint=batch.name==='SKY'&&!problem?0x6faeff:color;
+    const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:tint,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}));
+    m.renderOrder=71;g.add(m);lines(batch.lines,tint,.85)
    }
   }
+  if(geometry?.topLine.length)lines(geometry.topLine,problem?color:0xffb84a);
   function dots(ps,tint,size,order){
    if(!ps.length)return;
    const m=new T.Points(geom3(ps),new T.PointsMaterial({color:tint,size,sizeAttenuation:false,depthTest:false,depthWrite:false,transparent:true}));

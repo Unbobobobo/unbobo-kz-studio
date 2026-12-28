@@ -40,11 +40,11 @@
   }
   return bytes;
  }
- function wrapFile({name,ticket,size}){
+ function wrapFile({name,ticket,size,assetPath=''}){
   if(typeof name!=='string'||typeof ticket!=='string'||!Number.isSafeInteger(size)||size<0||size>350*1024*1024)
    throw Error('本机文件信息无效，请重新选择。');
   const file=Object.freeze({
-   name,size,webkitRelativePath:'',
+   name,size,webkitRelativePath:assetPath,
    async arrayBuffer(signal){return (await download('read',ticket,size,signal)).buffer},
    async text(){return new TextDecoder().decode(await this.arrayBuffer())}
   });
