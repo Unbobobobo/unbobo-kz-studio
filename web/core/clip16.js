@@ -166,6 +166,7 @@ const Clip16=(()=>{
  // ordinary brushes continue to use the editor's current texture lock.
  function pastePath(r,moved,indices,delta,rename){
   const config={...r,pts:r.pts.map(p=>add(p,delta)),mat:rename.get(r.mat)||r.mat};
+  if(r.linkedTop)config.linkedTop={...r.linkedTop,mat:rename.get(r.linkedTop.mat)||r.linkedTop.mat};
   const result=Construction12.preview(config),{blocks,solids}=result;
   if(config.binding==='bhop')Construction12.checkBhop(config,moved,result);
   const sameFace=(a,b)=>a.tex===b.tex&&a.poly.length===b.poly.length&&

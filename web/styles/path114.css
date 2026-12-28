@@ -25,6 +25,13 @@
 /* V1.2 — grouped tools share the same geometry, keyboard and preview controls. */
 #bench #bpathPanel .pathTop12{display:grid;gap:6px}
 #bench #bpathPanel .pathTabs:not(.architecture12){grid-template-columns:1fr 1fr 1.25fr 1fr}
+#bench #bpathPanel .architecture12{grid-template-columns:repeat(4,minmax(0,1fr))}
+#bench #bpathPanel .pathTabs button{white-space:normal;overflow-wrap:anywhere}
+#bench #bpathPanel .pathLinkedTop{display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--border)}
+#bench #bpathPanel .pathLinkedTop>label{grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;color:var(--light)}
+#bench #bpathPanel .pathLinkedFields{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:6px;font-size:11px;color:var(--light)}
+#bench #bpathPanel .pathLinkedTop :is(input,select){width:100%;min-width:0}
+#bench #bpathPanel .pathLinkedFields label{align-content:space-between}
 #bench #bpathPanel .pathTabs button{min-width:0;padding:5px 2px}
 #bench #bpathPanel .pathTabs button.active{font-weight:650;box-shadow:inset 0 -2px 0 currentColor}
 #bench #bpathPanel .pathVariant12{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding-block:8px;border-block:1px solid var(--border)}

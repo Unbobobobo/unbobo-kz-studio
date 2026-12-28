@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {Construction12:C,IO,Build:B,SceneTools:Scene,Diagnostics,SpatialIndex:X,K:S}=require('../boot');
 const plain=x=>JSON.parse(JSON.stringify(x));
 const origin=[0,0,0],start=[[0,0,0],[768,0,0]],mat='KB_SIDE';
-const kinds=['platform','pillar','wall','cliff','stairs','rail','arcade'];
+const kinds=['platform','pillar','wall','cliff','stairs','rail','arcade','road'];
 const frozen=plain(C.defaults);
 assert.deepEqual(Object.keys(C.defaults).sort(),kinds.slice().sort());
 assert.deepEqual(Object.keys(C.labels).sort(),kinds.slice().sort());

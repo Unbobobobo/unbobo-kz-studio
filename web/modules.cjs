@@ -69,6 +69,7 @@ const templates = Object.freeze({
 
 const typedCore = Object.freeze({
   obj: 'web/core/typed/obj.ts',
+  linkedPath: 'web/core/typed/linked-path.ts',
   pointPlacement: 'web/core/typed/point-placement.ts',
 });
 const three = 'third_party/three/build/three.min.js';
