@@ -30,7 +30,7 @@ const workbenchPlugins = inFolder('web/ui', [
   'vision_ui.js', 'texlab_ui.js', 'archive_ui.js', 'publish_ui.js', 'flight_ui.js',
   'preview13_ui.js', 'macro14_ui.js', 'dimension14_ui.js', 'quick14_ui.js', 'lighting15_view.js',
   'lighting15_ui.js', 'sky16_ui.js', 'workbench16_ui.js', 'gizmo170_ui.js', 'obj_ui.js',
-  'point_placement_ui.js',
+  'point_placement_ui.js', 'map_tabs_ui.js',
 ]);
 
 const editorStyles = inFolder('web/styles', [
@@ -41,7 +41,7 @@ const editorStyles = inFolder('web/styles', [
 ]);
 
 const themeStyles = inFolder('web/styles', [
-  'skins.css', 'workbench16.css', 'sky16.css', 'i18n.css', 'gizmo170.css',
+  'skins.css', 'workbench16.css', 'sky16.css', 'i18n.css', 'gizmo170.css', 'map_tabs.css',
 ]);
 
 const scripts = Object.freeze({
@@ -71,6 +71,7 @@ const typedCore = Object.freeze({
   obj: 'web/core/typed/obj.ts',
   linkedPath: 'web/core/typed/linked-path.ts',
   pointPlacement: 'web/core/typed/point-placement.ts',
+  mapTabs: 'web/core/typed/map-tabs.ts',
 });
 const three = 'third_party/three/build/three.min.js';
 

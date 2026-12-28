@@ -1,0 +1,36 @@
+#bench.twoMaps { --map-tabs-height: 35px }
+#bench.twoMaps .topb #bfileName { display: none }
+#bench #bmapTabs {
+ grid-row: 3;
+ grid-column: 1 / -1;
+ display: flex;
+ align-items: stretch;
+ gap: 3px;
+ padding: 3px 10px 0;
+ background: var(--bg);
+ border-bottom: 1px solid var(--border);
+}
+#bmapTabs .mapTab {
+ display: flex;
+ align-items: center;
+ min-width: 0;
+ max-width: 46%;
+ border-radius: 6px 6px 0 0;
+ border: 1px solid transparent;
+ border-bottom: 0;
+}
+#bmapTabs .current {
+ background: var(--surf);
+ border-color: var(--border);
+ box-shadow: inset 0 2px var(--mint);
+}
+#bench #bmapTabs .tabName {
+ min-width: 0;
+ height: 100%;
+ padding: 4px 10px;
+ color: var(--light);
+}
+#bmapTabs .tabName span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#bench #bmapTabs .current .tabName { color: var(--mint); font-weight: 650 }
+#bench #bmapTabs .tabClose { padding: 0; height: 22px; width: 22px; margin-right: 4px; font-size: 16px }
+#bench #bmapTabs .tabClose:hover { background: color-mix(in srgb, currentColor 14%, transparent) }

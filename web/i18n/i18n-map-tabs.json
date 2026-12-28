@@ -1,0 +1,15 @@
+[
+  ["在另一标签打开…","Open in Other Tab…"],
+  ["关闭当前地图","Close Current Map"],
+  ["关闭地图","Close Map"],
+  ["地图标签","Map tabs"],
+  ["打开两张地图、跨图复制","Open two maps and copy between them"],
+  ["文件 → 打开，Ctrl+Tab 切换地图","File → Open, Ctrl+Tab to switch maps"],
+  ["当前地图 · {0}","Current map · {0}"],
+  ["最多同时打开两张地图。请先关闭一张地图，或减少本次选择的文件。","Up to two maps can be open. Close a map first or select fewer files."],
+  ["请先结束飞行、预览、录制或当前任务，再切换地图。","Finish flying, previewing, recording or the current task before switching maps."],
+  ["“{0}”有未保存的修改。是否保存后再关闭？","“{0}” has unsaved changes. Save before closing?"],
+  ["放弃修改","Discard Changes"],
+  ["保存并关闭","Save and Close"],
+  ["预计读取 {0}。确认后将在地图标签中打开。{1}","Estimated read size {0}. Confirm to open in a map tab. {1}"]
+]

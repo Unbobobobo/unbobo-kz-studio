@@ -54,7 +54,7 @@ app.whenReady().then(async()=>{
   await test("$('bmodal').open&&$('bdesc').textContent.includes('Ctrl+3')",'old help available');await key('Escape');
   await click('#bprecise171 summary');await test("$('bn00').offsetWidth>0&&$('bn10').offsetWidth>0",'numeric fields');await click('#bprecise171 summary');
   const groups={
-   file:['new','open','menuSave166','saveAs','portable165','backup'],
+   file:['new','open','openOther','closeMap','menuSave166','saveAs','portable165','backup'],
    edit:['menuUndo166','menuRedo166','selectAll166','menuCopy166','menuCut166','menuPaste166','menuPasteHere166','dup','delete','lock16','unlock16','groups','menuUngroup166','macro14'],
    view:['isolate','fit','center3','center2','restoreView166','scaleIn','scaleOut'],
    make:['geometry','model','rot','landscape','rockify','room'],

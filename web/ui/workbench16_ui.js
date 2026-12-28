@@ -162,8 +162,11 @@ const Workbench16=(()=>{
   return button
  }
  group('fileMenu','文件',[
-  ['new',null,null,'Ctrl+N'],['open',null,null,'Ctrl+O'],['menuSave166','保存',()=>b('save').click(),'Ctrl+S'],
-  ['saveAs',null,null,'Ctrl+Shift+S'],'-',['portable165','导出可携工程 ZIP…',()=>Resource16.portable()],'backup']);
+  ['new',null,null,'Ctrl+N'],['open',null,null,'Ctrl+O'],'openOther',
+  ['closeMap','关闭当前地图',()=>MapTabs.closeCurrent()],'-',
+  ['menuSave166','保存',()=>b('save').click(),'Ctrl+S'],
+  ['saveAs',null,null,'Ctrl+Shift+S'],'-',['portable165','导出可携工程 ZIP…',()=>Resource16.portable()],'backup'],
+  {refresh(){b('openOther').disabled=MapTabs.full}});
  group('editMenu','编辑',[
   ['menuUndo166','撤销',()=>b('undo').click(),'Ctrl+Z'],['menuRedo166','重做',()=>b('redo').click(),'Ctrl+Y'],'-',
   ['selectAll166','全选可见对象',()=>selectAll166(),'Ctrl+A'],
@@ -227,6 +230,7 @@ const Workbench16=(()=>{
  function guide(){
   const panel=el('div',null,'uiGuide171');
   const rows=[
+   ['打开两张地图、跨图复制','文件 → 打开，Ctrl+Tab 切换地图'],
    ['定位、隔离、全图、同步缩放','视图'],
    ['复制并偏移、删除、分组、锁定、操作录制','编辑'],
    ['旋转 90°、快速建模、地形工坊、岩石化、加外壳','建造'],

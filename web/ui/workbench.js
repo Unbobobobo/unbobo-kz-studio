@@ -11,7 +11,7 @@ const icons={
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[k]+'"/></svg>';
 q('[data-ic]').forEach(n=>n.insertAdjacentHTML('afterbegin',icon(n.dataset.ic)));
 const baseLib=new Map(S.lib([121,153,162]).concat(Starter.library()).map(t=>[t.name,t])),thumbs=new WeakMap(),baseDoc=()=>[I.ent()],demo=Starter.demo;
-let isolated=null,surfaceTool=null,directTool=null,Preview13=null,DimensionUI14=null,Quick14=null,Gizmo170=null,projectKey14={};
+let isolated=null,surfaceTool=null,directTool=null,Preview13=null,DimensionUI14=null,Quick14=null,Gizmo170=null,MapTabs=null,projectKey14={};
 const projectsWithHiddenDetail166=new WeakSet();
 const hideDetail166=()=>jackKeys166()&&projectsWithHiddenDetail166.has(projectKey14);
 const toolLabel=UKSPrefs.keyLabel;
@@ -56,7 +56,7 @@ function edit(fn,notice,fit=false,after){
  }
  if(isolated){if(file!==prev.file||items.length!==prev.doc.reduce((n,e,i)=>n+Math.max(e.solids.length,i?1:0),0)||isolated.some((id,j)=>items[id]?.e!==iso[j]))isolated=null}history.push(prev);if(history.length>60)history.shift();next=[];revision++;dirty=true;Backup.changed('edit');JumpView.clear();BuildView.clear();cleanPlan();inspection=null;drag=poly=null;refreshAll(fit);msg(notice)
 }
-function travel2(back){if(Preview13?.immersive)return;if(Gizmo170?.dragging)cancelGesture();directTool?.cancel();surfaceTool?.cancel();let a=back?history:next,c=back?next:history;if(!a.length)return;let s=a.pop(),fit=s.file!==file;c.push(snapState());isolated=null;loadState(s);revision++;dirty=true;Backup.changed('edit');JumpView.clear();BuildView.clear();cleanPlan();drag=poly=inspection=null;refreshAll(fit);MacroUI14.history(back);msg(back?'已撤销上一步。':'已重做。')}
+function travel2(back){if(Preview13?.immersive)return;if(Gizmo170?.dragging)cancelGesture();directTool?.cancel();surfaceTool?.cancel();let a=back?history:next,c=back?next:history;if(!a.length)return;let s=a.pop(),fit=s.file!==file;if(dirty&&s.projectKey14!==projectKey14)Backup.flush('edit');c.push(snapState());isolated=null;loadState(s);revision++;dirty=true;Backup.changed('edit');JumpView.clear();BuildView.clear();cleanPlan();drag=poly=inspection=null;refreshAll(fit);MacroUI14.history(back);msg(back?'已撤销上一步。':'已重做。')}
 function syncHistory(){
  const draft=directTool?.historyState;
  for(const [id,stack,label] of [['undo',history,'撤销'],['redo',next,'重做']]){
@@ -103,8 +103,14 @@ listen('dup',()=>Repeat112.copy());
 listen('rot',()=>{if(selIds.length)Repeat112.rotate(axes[active])});
 listen('room',()=>{if(items.some(i=>i.cls==='info_player_start')&&items.length>5)popup('添加封闭外壳','当前地图已有出生点。加外壳会在全部物体外再建一层房间，请确认是否需要。',[['取消'],['添加外壳',room]]);else room()});
 function room(){edit(()=>{B.room(doc,kzMode());selIds=[]},'已补齐房间外壳，并检查出生点与照明。',true)}
-function setDoc(d,name,library=new Map(),meta=null){projectKey14={};MacroUI14.stop();directTool?.stop();surfaceTool?.reset();FaceDrag.stop();VisionUI.clear();TextureLabUI.clear();stopSingle();refSource=null;invalidateTexture();b('ref').getContext('2d').clearRect(0,0,42,42);if(dirty)Backup.flush('edit');doc=d;setSceneMeta(meta,B.flatten(d));file=name;custom=library;selIds=[];fi=-1;mat='KB_TILE';setMode2('select');b('search').value=''}
-listen('new',()=>{let f=el('input');f.value='untitled';f.maxLength=40;f.style.width='100%';function create(k){if(!/^[\w-]{1,40}$/.test(f.value))bad('请使用英文字母、数字、横线或下划线命名。');edit(()=>{setDoc(k===2?demo():baseDoc(),f.value);if(k===1)B.room(doc,kzMode());b('level').value=0;b('thick').value=32},'已新建 '+f.value+'，上一份地图可用 Ctrl+Z 恢复。',true);if(k!==2)setMode2('block')}
+function setDoc(d,name,library=new Map(),meta=null){if(dirty)Backup.flush('edit');projectKey14={};MacroUI14.stop();directTool?.stop();surfaceTool?.reset();FaceDrag.stop();VisionUI.clear();TextureLabUI.clear();stopSingle();refSource=null;invalidateTexture();b('ref').getContext('2d').clearRect(0,0,42,42);doc=d;setSceneMeta(meta,B.flatten(d));file=name;custom=library;selIds=[];fi=-1;mat='KB_TILE';setMode2('select');b('search').value=''}
+listen('new',()=>{let f=el('input');f.value='untitled';f.maxLength=40;f.style.width='100%';function create(k){
+ if(!/^[\w-]{1,40}$/.test(f.value))bad('请使用英文字母、数字、横线或下划线命名。');
+ const fresh=k===2?demo():baseDoc();
+ if(k===1)B.room(fresh,kzMode());
+ MapTabs.create(fresh,f.value);
+ if(k!==2)setMode2('block')
+}
 popup('新建地图',kzMode()?'输入工程名，选择从空白、带灯光与出生点的房间或 KZ 示例开始。':'普通 CS 1.6 地图。基础房间带照明和两队各一个出生点，也可从完全空白开始。',[...(kzMode()?[['KZ 示例',()=>create(2)]]:[]),['基础房间',()=>create(1)],['完全空白',()=>create(0)]],[f]);f.onkeydown=e=>{if(e.key==='Enter')b('actions').lastElementChild.click()};f.select()});
 function field(label,value,type='number'){let n=el('label',label),x=el('input');x.type=type;x.value=value;n.append(x);return [n,x]}
 for(const size of [0,1]){let row=el('div',null,'trip');b('trans').append(el('span',size?'尺寸　/ u':'最小坐标　/ u','labelb'),row);
@@ -114,6 +120,7 @@ function inspect(){
  let a=selected(),box=B.bounds(a),it=a[0],one=a.length===1,f=one&&it.g.fs[fi];
  LandUI.inspect();RefineUI.inspect();Repeat112.inspect();directTool?.inspectPath();
  b('fileName').textContent=file+(dirty?' •':'');b('fileName').title=file+' · 双击重命名';b('selnum').textContent=a.length?'已选 '+a.length+' 项':'未选择';
+ MapTabs?.sync();
  b('isolate').textContent=isolated?'全部显示':'隔离';b('isolate').classList.toggle('active',!!isolated);b('isolate').disabled=!isolated&&!a.length;
  b('meter').hidden=!(a.length===2&&a.every(i=>!i.point));
  if(!b('meter').hidden){let m=measure(a[0].g,a[1].g);b('meter').textContent='水平净距 '+m.gap+' u　顶高差 '+(m.dz>0?'+':'')+m.dz+' u';b('meter').title='中心距 '+m.centers+' u · 按水平轮廓与最高点计算，仅作几何参考。'}
@@ -597,7 +604,7 @@ function refreshAll(fit=false){
  if(fit){resizeAll();fit2();fit3()}else{draw();world3()}let m=missing();b('missing').hidden=!m.length;b('missing').textContent='缺少 '+m.length+' 张贴图 · 解决';b('missing').title=m.join(', ');
  tiles();inspect();directTool?.refresh()
 }
-function importContent(files,quiet=false,handle16=null){
+function decodeImport(files){
  let maps=files.filter(f=>!/\.wad$/i.test(f.name));if(maps.length>1)bad('一次可打开一份地图和多份配套 WAD。');
  let note=[],d=null,meta=null,project16=false,lib=maps.length?new Map():new Map(custom),name=file;
  if(maps.length){let f=maps[0];name=f.name.replace(/\.[^.]+$/,'').replace(/[^\w-]/g,'_').slice(0,45)||'untitled';
@@ -614,40 +621,54 @@ function importContent(files,quiet=false,handle16=null){
  }else{let result=I.parseFile(f.name,f.bytes);d=result.all;meta=result.meta||null;note.push(result.format+' · '+result.count+' 个 Brush，'+(d.length-1)+' 个实体。',...result.warnings);if(result.wad)note.push('原 WAD 引用　'+result.wad.split(';').filter(Boolean).map(n=>n.split(/[\\/]/).pop()).join('、').slice(0,400))}
  }
  for(let f of files.filter(f=>/\.wad$/i.test(f.name))){let r=I.readWAD(f.bytes),over=0;for(let t of r.items){if(lib.has(t.name)||baseLib.has(t.name))over++;t.source16=f.name.split(/[\\/]/).pop().slice(0,128);lib.set(t.name,t)}note.push(f.name+'　读入 '+r.items.length+' 张，跳过 '+r.skipped+' 项，同名覆盖 '+over+' 张。')}
+ return {d,name,lib,meta,project16,note}
+}
+function importContent(files,quiet=false,handle16=null){
  if(!files.length)return;
+ if(files.filter(f=>!/\.wad$/i.test(f.name)).length>1)return MapTabs.open(files,{quiet});
+ const {d,name,lib,meta,project16,note}=decodeImport(files);
  Save16.snapshot(d||doc,lib,name,d?meta:sceneMeta,'{{UKS_NUMBER}}',false,true);
  edit(()=>{if(d)setDoc(d,name,lib,meta);else{custom=lib;b('search').value=''}},'已载入 '+files.length+' 份文件。',!!d);
  if(project16&&files.length===1&&handle16)Save16.bind(handle16);
+ reportImport(note,quiet)
+}
+function reportImport(note,quiet){
  let m=missing();if(m.length)note.push('缺少 '+m.length+' 张贴图。请再导入原 WAD 或在材质库中替换。');
  if(!quiet&&note.length)popup('导入结果',note.join('\n'),m.length&&(features?.ready||features?.game)?[['关闭'],['从游戏目录匹配',async()=>{await resolveLocal();if(missing().length)bad('仍有 '+missing().length+' 张未找到，请手动导入配套 WAD。')}]]:[['知道了']])
 }
-async function readFiles(list,reportsOnly=false){
+async function readFiles(list,reportsOnly=false,keepCurrent=false){
  try{
   list=Array.from(list);
   if(list.some(f=>/\.res$/i.test(f.name)))return await ArchiveView.checkFiles(list);
   if(list.some(f=>/\.(zip|bsp)$/i.test(f.name))){
    if(list.length!==1)bad('每次请选择一份 ZIP 或 BSP。普通源文件可与 WAD 一起导入。');
-   return await ArchiveView.load(list[0])
+   return await ArchiveView.load(list[0],[],keepCurrent)
   }
   if(reportsOnly)bad('请选一份 RES 和配套资源，或单独选择一个 BSP 或 ZIP。');
-  const a=[],start=revision;
+  const start=revision;
+  const plan=MapTabs.plan(list,keepCurrent);
+  const a=[];
   for(const f of list){
    if(f.size>128*1024*1024)bad('单个工程或 WAD 上限为 128 MiB。');
-   a.push({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})
+   const bytes=new Uint8Array(await f.arrayBuffer());
+   const handle=plan.kind==='maps'&&plan.canBindFile?await Save16.openHandle(f,bytes):null;
+   a.push({name:f.name,bytes,handle})
   }
-  const handle=list.length===1?await Save16.openHandle(list[0],a[0].bytes):null;
   if(start!==revision)bad('读取期间工程发生变化，请重新选择文件。');
-  importContent(a,false,handle)
+  MapTabs.open(a,{keepCurrent})
  }catch(e){popup('未导入',e.message)}
 }
-for(const [button,input,mode,reportsOnly] of [['open','files','map'],['wad','wfile','wad'],['review171','reviewFiles171','map',true]]){
+for(const [button,input,mode,reportsOnly,keepCurrent] of [['open','files','map'],['openOther','otherFiles','map',false,true],['wad','wfile','wad'],['review171','reviewFiles171','map',true]]){
  listen(button,async()=>{
+  if(keepCurrent)MapTabs.requireSpace();
   const nativeOpen=window.uksDesktop?.nativeOpen;
   if(!nativeOpen){b(input).click();return}
+  const start=revision;
   const chosen=await nativeOpen(mode);
-  if(chosen.length)await readFiles(chosen,reportsOnly);
+  if(chosen.length&&start!==revision)bad('读取期间工程发生变化，请重新选择文件。');
+  if(chosen.length)await readFiles(chosen,reportsOnly,keepCurrent);
  });
- b(input).onchange=e=>{const files=[...e.target.files];e.target.value='';if(files.length)readFiles(files,reportsOnly)};
+ b(input).onchange=e=>{const files=[...e.target.files];e.target.value='';if(files.length)readFiles(files,reportsOnly,keepCurrent)};
 }
 b('views').ondragover=e=>e.preventDefault();b('views').ondrop=e=>{e.preventDefault();if(Preview13?.immersive)return;readFiles([...e.dataTransfer.files])};
 function project2(verify=false){return Save16.snapshot(doc,custom,file,sceneMeta,'{{UKS_NUMBER}}',verify===true)}
@@ -693,7 +714,7 @@ $('directFiles').onchange=async e=>{
  let entries=[...e.target.files];e.target.value='';if(!entries.length)return;
  try{
   let files=[];for(let f of entries){if(f.size>128*1024*1024)bad('单个文件上限 128 MB。');files.push({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})}
-  if(!files.some(f=>/\.(map|rmf|jmf|json)$/i.test(f.name)))bad('请选择一份地图文件及配套 WAD。');
+  if(files.filter(f=>/\.(map|rmf|jmf|json)$/i.test(f.name)).length!==1)bad('请选择一份地图文件及配套 WAD。');
   if(files.some(f=>/\.(rmf|jmf)$/i.test(f.name))&&!confirm(UKSI18N.translate('将载入可编辑的 Brush 和实体并立即编译。分组和相机等编辑信息仅保留在工程中。BSP 不包含编辑器信息。继续吗？')))return;
   importContent(files,true);$('buildCurrent').textContent=file;
   await resolveLocal();if(missing().length)bad('缺少配套 WAD 纹理，请关闭此窗口，在“纹理”菜单点“导入 WAD”后再生成 BSP。\n'+missing().slice(0,18).join('、'));
@@ -1068,6 +1089,7 @@ document.addEventListener('keydown',e=>{
  const jack=jackKeys166(),typing=e.target.isContentEditable||e.target.closest?.('input,textarea,select,[contenteditable]');
  if(mod&&k==='s'&&!e.altKey&&!(jack&&e.shiftKey)){e.preventDefault();if(!e.repeat)guard(()=>Save16.save(e.shiftKey));return}
  if(typing)return;
+ if(mod&&k==='tab'&&!e.altKey){e.preventDefault();if(!e.repeat)guard(MapTabs.toggle);return}
  // Handle both aliases before Backspace reaches any geometry tool.
  if(!mod&&e.altKey&&k==='backspace'){
   e.preventDefault();
@@ -1110,7 +1132,7 @@ document.addEventListener('keydown',e=>{
  if(k.startsWith('arrow')&&selIds.length){e.preventDefault();let delta=[0,0,0];delta[axes[active][/up|down/.test(k)?1:0]]=(/up|right/.test(k)?1:-1)*(e.shiftKey?1:+b('snap').value);guard(()=>Repeat112.move(delta))}
 });
 function needsCloseConfirmation(){
- return dirty||unconfirmedPath()||Backup.routeUnsaved()||BuildView.busy||Save16.writing;
+ return dirty||MapTabs?.otherDirty||unconfirmedPath()||Backup.routeUnsaved()||BuildView.busy||Save16.writing;
 }
 window.UKSWebView?.respondToClose(needsCloseConfirmation);
 window.addEventListener('beforeunload',e=>{
