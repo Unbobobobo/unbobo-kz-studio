@@ -30,6 +30,7 @@ const workbenchPlugins = inFolder('web/ui', [
   'vision_ui.js', 'texlab_ui.js', 'archive_ui.js', 'publish_ui.js', 'flight_ui.js',
   'preview13_ui.js', 'macro14_ui.js', 'dimension14_ui.js', 'quick14_ui.js', 'lighting15_view.js',
   'lighting15_ui.js', 'sky16_ui.js', 'workbench16_ui.js', 'gizmo170_ui.js', 'obj_ui.js',
+  'point_placement_ui.js',
 ]);
 
 const editorStyles = inFolder('web/styles', [
@@ -66,7 +67,10 @@ const templates = Object.freeze({
   textureLab: 'web/ui/texlab.html',
 });
 
-const typedCore = Object.freeze({obj: 'web/core/typed/obj.ts'});
+const typedCore = Object.freeze({
+  obj: 'web/core/typed/obj.ts',
+  pointPlacement: 'web/core/typed/point-placement.ts',
+});
 const three = 'third_party/three/build/three.min.js';
 
 module.exports = Object.freeze({core, workbenchPlugins, editorStyles, themeStyles, scripts, templates, typedCore, three});

@@ -249,7 +249,14 @@ Quick14=(()=>{
   return {it,index,point:f?h.point.toArray():plane?.toArray(),normal:f?.n||[0,0,1],face:!!f}
  }
  function view(e){
-  const hit=viewTarget(e);open(e,v3,hit.it,hit.index,hit.point,hit.normal)
+  const hit=viewTarget(e);
+  const marker=PointPlacement.pickMarker(e);
+  const point=marker||(hit.it?.point?hit.it:null);
+  if(mode==='point'&&point){
+   choose([point.id]);Workbench16.properties(point.id);return
+  }
+  if(marker)open(e,v3,marker,-1,marker.g.center,[0,0,1]);
+  else open(e,v3,hit.it,hit.index,hit.point,hit.normal)
  }
  // Recompute from the current camera at paste time, including after a zoom.
  let cursor=null;

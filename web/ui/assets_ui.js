@@ -397,6 +397,21 @@ const AssetView=(()=>{
   if(changed){rebuildIndex();if(redraw)world3()}
   return skipped
  }
+ function label(path){
+  let raw=mapped.get(path)||path;
+  raw=raw.replace(/\\/g,'/');const hit=raw.match(/(?:^|\/)((?:models|sprites|sound|gfx\/env)\/.+)$/i);
+  return hit?hit[1]:path.slice(0,path.length-raw.length)+raw
+ }
+ function pointResources(){
+  return [...files.keys()].filter(key=>/\.(mdl|spr)$/i.test(key)).map(label)
+ }
+ async function loadPointResource(file){
+  const key=canon(file.webkitRelativePath||file.name),previous=files.get(key);
+  const result=await load([file]);
+  if(!key||!files.has(key)||files.get(key)===previous)bad(result);
+  if(!lookup(key))bad(errors.get(key)||result);
+  return label(key)
+ }
  function open(){
   const panel=el('div'),bar=el('div',null,'rowb'),picker=el('input'),add=el('button','载入资源','primary'),remove=el('button','清空预览库'),
    stats=el('div',null,'note'),issues=el('div',null,'banner'),report=el('div',null,'note'),select=el('select'),search=el('input'),meta=el('div',null,'note'),
@@ -409,11 +424,6 @@ const AssetView=(()=>{
   preview.style.cssText='width:132px;height:84px;border-radius:6px;background:#122431;border:1px solid var(--border);flex:none';card.append(preview,control);control.append(meta,action);
   bar.append(add,remove,picker,stats);panel.append(bar,opt,search,select,card,report,issues);
   issues.style.cssText='max-height:88px;overflow:auto';issues.id='bassetIssues';
-  function label(path){
-   let raw=mapped.get(path)||path;
-   raw=raw.replace(/\\/g,'/');const hit=raw.match(/(?:^|\/)((?:models|sprites|sound|gfx\/env)\/.+)$/i);
-   return hit?hit[1]:path.slice(0,path.length-raw.length)+raw
-  }
   function statusText(){
    stats.textContent=files.size+' 项 · 视口匹配 '+seenCount+' 个实体'+(sky?' · 天空已加载':'');
    const missing=new Set();
@@ -478,5 +488,5 @@ const AssetView=(()=>{
   panel.prepend(Resource16.block(refresh));
   popup('场景资源与预览','可载入 MDL、SPR、TGA、PAK、WAV 或 MP3。资源随当前工程切换，声音仅核对文件。换电脑时请从“文件”导出可携工程 ZIP，嵌套路径建议关联 cstrike 目录。',[['完成']],[panel]);refresh()
  }
- return {open,load,clear,reset,populate,studioModels,surface,align,key,info,skyCatalog,linked16,local165,project165}
+ return {open,load,pointResources,loadPointResource,clear,reset,populate,studioModels,surface,align,key,info,skyCatalog,linked16,local165,project165}
 })();

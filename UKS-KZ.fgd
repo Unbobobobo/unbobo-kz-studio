@@ -119,6 +119,14 @@
  body(integer) : "子模型" : 0
  skin(integer) : "皮肤" : 0
 ]
+@PointClass base(NameAndTarget,Display,Direction) = cycler_sprite : "模型或精灵"
+[
+ model(string) : "模型或精灵路径"
+ framerate(string) : "播放速率" : "1"
+ scale(string) : "缩放" : "1"
+ body(integer) : "子模型" : 0
+ skin(integer) : "皮肤" : 0
+]
 @PointClass base(NameAndTarget,Display) = env_sprite : "精灵"
 [
  model(sprite) : "精灵路径"

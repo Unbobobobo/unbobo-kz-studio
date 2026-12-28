@@ -46,9 +46,10 @@ type webviewFile167 struct {
 }
 
 type webviewOpened167 struct {
-	Name   string `json:"name"`
-	Ticket string `json:"ticket"`
-	Size   int64  `json:"size"`
+	AssetPath string `json:"assetPath,omitempty"`
+	Name      string `json:"name"`
+	Ticket    string `json:"ticket"`
+	Size      int64  `json:"size"`
 }
 
 type webviewOpenGrant167 struct {
@@ -250,13 +251,14 @@ type pickerSpec172 struct {
 }
 
 var openSpecs172 = map[string]pickerSpec172{
-	"map":      {"打开地图、工程或资源", "UKS 工程、地图与相关资源", "*.json;*.map;*.jmf;*.rmf;*.wad;*.zip;*.bsp;*.res;*.mdl;*.spr;*.wav;*.mp3;*.tga;*.bmp;*.bik;*.txt", true, webviewOpenLimit167},
-	"wad":      {"导入 WAD", "GoldSrc WAD 文件", "*.wad", true, webviewOpenLimit167},
-	"image":    {"选择一张图片", "图片文件", "*.png;*.jpg;*.jpeg;*.webp", false, 24 << 20},
-	"images":   {"选择纹理图片", "图片文件", "*.png;*.jpg;*.jpeg;*.webp", true, 24 << 20},
-	"backdrop": {"选择底图文件", "图片文件", "*.png;*.jpg;*.jpeg;*.webp;*.bmp", false, 24 << 20},
-	"skyFaces": {"选择天空盒六面图", "图片文件", "*.tga;*.png;*.jpg;*.jpeg;*.webp", true, 24 << 20},
-	"panorama": {"选择天空盒全景图", "图片文件", "*.tga;*.png;*.jpg;*.jpeg;*.webp", false, 64 << 20},
+	"pointAsset": {"选择模型或精灵", "MDL 模型与 SPR 精灵", "*.mdl;*.spr", false, 64 << 20},
+	"map":        {"打开地图、工程或资源", "UKS 工程、地图与相关资源", "*.json;*.map;*.jmf;*.rmf;*.wad;*.zip;*.bsp;*.res;*.mdl;*.spr;*.wav;*.mp3;*.tga;*.bmp;*.bik;*.txt", true, webviewOpenLimit167},
+	"wad":        {"导入 WAD", "GoldSrc WAD 文件", "*.wad", true, webviewOpenLimit167},
+	"image":      {"选择一张图片", "图片文件", "*.png;*.jpg;*.jpeg;*.webp", false, 24 << 20},
+	"images":     {"选择纹理图片", "图片文件", "*.png;*.jpg;*.jpeg;*.webp", true, 24 << 20},
+	"backdrop":   {"选择底图文件", "图片文件", "*.png;*.jpg;*.jpeg;*.webp;*.bmp", false, 24 << 20},
+	"skyFaces":   {"选择天空盒六面图", "图片文件", "*.tga;*.png;*.jpg;*.jpeg;*.webp", true, 24 << 20},
+	"panorama":   {"选择天空盒全景图", "图片文件", "*.tga;*.png;*.jpg;*.jpeg;*.webp", false, 64 << 20},
 }
 
 func webviewOpenExtension167(name, mode string) bool {
@@ -362,6 +364,30 @@ func (s *webviewFiles167) pickOpen(mode string) ([]webviewOpened167, error) {
 	return s.grantOpen(paths, mode)
 }
 
+// Return only a validated GoldSrc resource name. Never expose the absolute
+// path or any folders above the closest matching models/ or sprites/ root.
+func pointAssetPath(file webviewFile167) string {
+	root := "models"
+	if strings.EqualFold(filepath.Ext(file.name), ".spr") {
+		root = "sprites"
+	}
+	relative := file.name
+	for dir := file.dir; len(relative) < webviewAssetPathLimit167; dir = filepath.Dir(dir) {
+		if strings.EqualFold(filepath.Base(dir), root) {
+			relative = root + "/" + relative
+			if webviewAssetValidPath167(relative) {
+				return relative
+			}
+			return ""
+		}
+		if dir == filepath.Dir(dir) {
+			break
+		}
+		relative = filepath.Base(dir) + "/" + relative
+	}
+	return ""
+}
+
 // Only trusted native pick or drop handlers may submit OS paths here.
 func (s *webviewFiles167) grantOpen(paths []string, mode string) ([]webviewOpened167, error) {
 	spec, ok := openSpecs172[mode]
@@ -394,7 +420,11 @@ func (s *webviewFiles167) grantOpen(paths []string, mode string) ([]webviewOpene
 		file.Close()
 		id := webviewTicket167()
 		grants = append(grants, webviewOpenGrant167{target, info, expires})
-		result = append(result, webviewOpened167{target.name, id, info.Size()})
+		opened := webviewOpened167{Name: target.name, Ticket: id, Size: info.Size()}
+		if mode == "pointAsset" {
+			opened.AssetPath = pointAssetPath(target)
+		}
+		result = append(result, opened)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

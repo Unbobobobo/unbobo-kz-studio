@@ -15,6 +15,10 @@ app.whenReady().then(async()=>{
  const errors=[],opened=[],calls=[];
  let next=[],reads=0,pause=null;
  const png=fs.readFileSync(path.resolve(__dirname,'../desktop/uks.png'));
+ const samples=new Map([
+  ['models/props/sign.mdl',require('../tests/model_light169.test.js').panel()],
+  ['sprites/fx/glow.spr',require('../tests/assets.test.js').sprite()]
+ ]);
  const page=fs.readFileSync(path.resolve(__dirname,'../UKS.html'),'utf8').replace('<head>','<head><script>window.runtime={EventsOn(){}}</script><meta name="uks-webview-session" content="'+'a'.repeat(64)+'">');
  const json=data=>new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});
  wc.on('console-message',e=>{if(e.level==='error')errors.push(e.message)});
@@ -28,12 +32,15 @@ app.whenReady().then(async()=>{
   if(u.pathname==='/desktop167/open'){
    const {mode}=await req.json();opened.push(mode);
    if(pause)await pause;
-   const files=next.splice(0).map((name,i)=>({name,ticket:'image-'+i,size:png.length}));
+   const files=next.splice(0).map((name,i)=>samples.has(name)
+    ? {name:path.basename(name),ticket:name,size:samples.get(name).length,assetPath:name}
+    : {name,ticket:'image-'+i,size:png.length});
    return json({files})
   }
   if(u.pathname==='/desktop167/read'){
    reads++;const start=Number(u.searchParams.get('offset')),n=Number(u.searchParams.get('length'));
-   return new Response(png.subarray(start,start+n),{headers:{'Content-Type':'application/octet-stream'}})
+   const data=samples.get(u.searchParams.get('ticket'))||png;
+   return new Response(data.subarray(start,start+n),{headers:{'Content-Type':'application/octet-stream'}})
   }
   if(u.pathname==='/desktop167/save-begin')return json({ok:false,canceled:true});
   if(u.pathname==='/desktop167/compiler-pick'||u.pathname==='/desktop167/assets-select')return json({canceled:true});
@@ -93,7 +100,28 @@ app.whenReady().then(async()=>{
   assert.ok(!calls.some(s=>/quit-state|save-chunk|save-finish/.test(s)));
   await run("$('bxyView').focus();true");await run("$('bundo').click();true");
   await check('!unexpected172&&UKS.project()===clean172','undo after cancel');
-  assert.deepEqual(errors,[]);console.log('PASS v1.72 • native cancel/retry, images, crop, Esc, save, directories, retained edit & undo');
+  await run(`
+   const fixture = [IO.ent(), Build.point('cycler_sprite',[0,0,16])];
+   UKS.importContent([{name:'points.map',bytes:new TextEncoder().encode(IO.rawMap(fixture))}],true);
+   UKS.choose(0);
+   window.modelInput=()=>document.querySelector('#bfields [data-key16=model]');
+   $('bprops').click();
+   modelInput().value='models/manual/keep.mdl';
+   modelInput().dispatchEvent(new Event('input'));
+   true
+  `);
+  await cancel('bpointChoose','pointAsset','bmodal');
+  await check("modelInput().value==='models/manual/keep.mdl'",'cancel lost the manually entered path');
+  for(const resource of samples.keys()){
+   next=[resource];
+   await click('bpointChoose');
+   await until("modelInput().value==='"+resource+"' && !$('bpointChoose').disabled");
+   await run("$('bactions').lastElementChild.click();true");
+   await until("!$('bmodal').open && UKS.selected()[0].e.kv.model==='"+resource+"'");
+   await check(resource.endsWith('.mdl')?'UKS.AssetView.info().studio.shown===1':'UKS.AssetView.info().motions===1','preview missing '+resource);
+   if(resource.endsWith('.mdl'))await click('bprops');
+  }
+  assert.deepEqual(errors,[]);console.log('PASS native cancel/retry, images, MDL/SPR paths and previews, crop, Esc, save, directories, retained edit & undo');
   clearTimeout(timer);app.exit(0)
  }catch(e){console.error(e.stack,errors,opened);clearTimeout(timer);app.exit(1)}
 });

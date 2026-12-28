@@ -61,6 +61,65 @@ func TestPickerCancel172(t *testing.T) {
 	}
 }
 
+func TestPointAssetPicker(t *testing.T) {
+	base := filepath.Join(t.TempDir(), "private-directory")
+	var chosen string
+	service := newWebviewFiles167(func(mode string) ([]string, error) {
+		if mode != "pointAsset" {
+			t.Fatal("unexpected picker scope")
+		}
+		return []string{chosen}, nil
+	}, nil)
+	defer service.close()
+
+	// An empty selection leaves no ticket or pending dialog.
+	if files, err := service.pickOpen("pointAsset"); err != nil || len(files) != 0 || service.busy() {
+		t.Fatal("cancelled resource picker must be retriable", err)
+	}
+	for _, tc := range []struct{ selected, suggested string }{
+		{"cstrike/Models/props/Lamp.MDL", "models/props/Lamp.MDL"},
+		{"cstrike/sprites/Lights/Glow.spr", "sprites/Lights/Glow.spr"},
+		{"loose/fx.spr", ""},
+		{"models/not a game folder/fx.mdl", ""},
+		{"sprites/con/name.spr", ""},
+		{"models/other/wrong-kind.spr", ""},
+		{"models/cache/cstrike/models/trees/pine.mdl", "models/trees/pine.mdl"},
+	} {
+		chosen = makeWebviewAssetFile167(t, base, tc.selected, []byte("sample"))
+		result, err := service.pickOpen("pointAsset")
+		if err != nil || len(result) != 1 || result[0].Name != filepath.Base(chosen) || result[0].AssetPath != tc.suggested {
+			t.Fatalf("asset suggestion mismatch: %s %+v %v", tc.selected, result, err)
+		}
+		body, err := json.Marshal(result)
+		if err != nil || bytes.Contains(body, []byte("private-directory")) {
+			t.Fatal("renderer received a private folder")
+		}
+		data, err := service.read(result[0].Ticket, 0, 6)
+		if err != nil || string(data) != "sample" {
+			t.Fatal("chosen resource could not be read", err)
+		}
+	}
+
+	ordinary, err := service.grantOpen([]string{chosen}, "map")
+	if err != nil || len(ordinary) != 1 || ordinary[0].AssetPath != "" {
+		t.Fatal("ordinary open scope must keep its original response", err)
+	}
+	if _, err := service.grantOpen([]string{chosen, chosen}, "pointAsset"); err == nil {
+		t.Fatal("point resource picker accepted multiple files")
+	}
+	for _, name := range []string{"dummy.map", "bad.spr.exe", "bad.png", "empty.wad"} {
+		if webviewOpenExtension167(name, "pointAsset") {
+			t.Fatal("point resource picker accepted", name)
+		}
+	}
+	if err := os.Truncate(chosen, (64<<20)+1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.pickOpen("pointAsset"); err == nil {
+		t.Fatal("point picker must enforce the single resource size cap")
+	}
+}
+
 func TestImagePickerRetry172(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "试用.JPG")
