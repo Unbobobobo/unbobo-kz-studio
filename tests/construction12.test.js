@@ -202,4 +202,4 @@ assert.deepEqual(C.defaults,frozen);
  B.move([first],[0,0,8]);assert.deepEqual(C.read([replacement],B.flatten([...new Set(loaded.map(it=>it.e))])),[]);
 }
 console.log('Bhop 路径通过 · 整排逆序绑定、独立实体参数、行程、件数、几何变动和跨工程回读');
-console.log('路径参数通过 · 七种构件工程保存与 MAP 指纹、二次建造、解除关联、重排、手改、删除、实体转换及双侧岩壁文字调整');
+console.log('路径参数通过 · 构件工程保存与 MAP 指纹、二次建造、解除关联、重排、手改、删除、实体转换及双侧岩壁文字调整');
