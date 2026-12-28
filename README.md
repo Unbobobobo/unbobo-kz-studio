@@ -6,17 +6,19 @@ UKS is an independent GoldSrc map editor for Counter-Strike 1.6. It has KZ mappi
 
 ## V1.75
 
-在 3D 里用「点实体」单击固体表面，短按右键修改类别和属性。cycler_sprite 可以直接选取 MDL 模型或 SPR 精灵。
+[Windows x64 公开版下载](https://github.com/Unbobobobo/unbobo-kz-studio/releases/download/v1.75/UKS-1.75-Public-Windows-x64.zip) · [更新说明与源码](https://github.com/Unbobobobo/unbobo-kz-studio/releases/tag/v1.75) · [历代版本记录](version%20data.txt)
 
-「文件 → 打开」可同时选择两张源图。用 Ctrl+Tab 切换，Ctrl+C 复制选区，在另一张图里用 Ctrl+V 粘贴。按 5 画折线，选择「连续墙」或「道路」，通过「沿顶边加墙」添加联动的上层墙。保留 .uks.json 便于继续编辑路径。
+完整解压 ZIP 后运行 **UKS.exe**。本版为 Windows x64 预发布版。
 
-Place point entities directly on 3D brush faces, choose MDL or SPR files for cycler_sprite, and copy selections between two map tabs. Press 5 to draw a wall or road and attach a second wall along its top edge. Save the UKS project to keep the path editable.
+- **3D 点实体**。选择「点实体」，单击固体表面放置，再短按右键修改类别和属性。`cycler_sprite` 支持 MDL 模型和 SPR 精灵。
+- **双图编辑**。在「文件 → 打开」同时选择两张源图。用 Ctrl+C 复制选区，Ctrl+Tab 切换地图，Ctrl+V 粘贴。两张地图各自保存和撤销。
+- **联动墙**。按 5 画折线，选择「连续墙」或「道路」，通过「沿顶边加墙」生成上层墙。保存为 `.uks.json` 后可以继续编辑路径。
 
-## V1.74 下载与导出说明
+Place point entities directly on 3D brush faces, choose MDL or SPR files for `cycler_sprite`, and copy selections between two map tabs. Press 5 to draw a wall or road and attach a second wall along its top edge. Save the UKS project to keep the path editable.
 
-[Windows x64 公开版](https://github.com/Unbobobobo/unbobo-kz-studio/releases/download/v1.74/UKS-1.74-Public-Windows-x64.zip) · [更新说明与源码](https://github.com/Unbobobobo/unbobo-kz-studio/releases/tag/v1.74) · [历代版本记录](version%20data.txt)
+## 导出 OBJ + MTL
 
-完整解压 ZIP 后运行 UKS.exe。在「检查与发布 → 导出 OBJ + MTL」选一次位置，UKS 会把同名的 OBJ 和 MTL 放进一个新文件夹。需要同时导出当前工程已加载的贴图时，可勾选「同时导出 PNG 贴图」。在外部三维软件导入 OBJ 时，请保留同目录的 MTL 和随附的 textures 文件夹。
+在「检查与发布 → 导出 OBJ + MTL」选一次位置，UKS 会把同名的 OBJ 和 MTL 放进一个新文件夹。需要同时导出当前工程已加载的贴图时，可勾选「同时导出 PNG 贴图」。在外部三维软件导入 OBJ 时，请保留同目录的 MTL 和随附的 textures 文件夹。
 
 Choose **Export OBJ + MTL** from **Check & Publish**. UKS saves the matching files in one folder. Enable **Include PNG textures** to include loaded textures. Keep the files together when importing the OBJ.
 
@@ -45,6 +47,6 @@ UKS 自有源码采用 [GPL-3.0-only](LICENSE)。第三方组件和示例资料�
 
 ## 验证范围
 
-本版已通过 JavaScript 和 Go 测试、OBJ／MTL 导出和导入校验、中英文菜单回归，以及 Windows x64 交叉构建。Windows 真机验证仍待完成。
+本版已通过 TypeScript 类型检查、JavaScript 和 Go 测试、双图编辑与 3D 操作回归，以及 Windows x64 交叉构建。已在 macOS 上用 VHLT 编译测试地图，Windows 真机与 CS 1.6 游戏内验证仍待完成。
 
 UKS 与 J.A.C.K.、Valve Hammer Editor 无官方关联。欢迎通过 [Issues](https://github.com/Unbobobobo/unbobo-kz-studio/issues) 反馈问题，或参阅[贡献指南](CONTRIBUTING.md)参与开发。请不要上传 API 密钥或个人路径。
